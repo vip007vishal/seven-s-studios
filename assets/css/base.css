@@ -1,0 +1,90 @@
+/* Reset + typography */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; background: var(--obsidian); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+html.is-locked, html.is-locked body { overflow: hidden; }
+
+body {
+  font-family: var(--f-body);
+  font-size: var(--t-body);
+  line-height: 1.65;
+  background: var(--obsidian);
+  color: var(--white);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+img, video, svg, canvas { display: block; max-width: 100%; }
+img { height: auto; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+ul, ol { list-style: none; }
+
+:focus-visible { outline: 2px solid var(--accent, var(--violet)); outline-offset: 4px; }
+::selection { background: var(--violet); color: var(--obsidian); }
+
+h1, h2, h3, h4 { font-family: var(--f-display); font-weight: 500; line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
+em, .serif { font-family: var(--f-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+
+.mega { font-size: var(--t-mega); line-height: 0.9; letter-spacing: -0.055em; }
+.xl { font-size: var(--t-xl); line-height: 0.95; letter-spacing: -0.045em; }
+.l { font-size: var(--t-l); line-height: 1; letter-spacing: -0.035em; }
+.m { font-size: var(--t-m); line-height: 1.1; }
+.s { font-size: var(--t-s); line-height: 1.35; letter-spacing: -0.01em; }
+
+.meta {
+  font-family: var(--f-mono);
+  font-size: var(--t-meta);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+.muted { color: var(--muted); }
+.accent { color: var(--accent); }
+.lede { font-size: var(--t-s); line-height: 1.55; max-width: 34ch; color: var(--muted); }
+
+.wrap { padding-inline: var(--gutter); }
+.section { padding-block: var(--section); position: relative; }
+.rule { border: 0; border-top: 1px solid var(--line); }
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-bottom: clamp(48px, 7vw, 112px);
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip-link {
+  position: fixed; left: 16px; top: -80px; z-index: 300;
+  background: var(--white); color: var(--obsidian); padding: 12px 18px; border-radius: 4px;
+}
+.skip-link:focus { top: 16px; }
+
+/* word masks created by motion.js */
+.w { display: inline-block; overflow: clip; vertical-align: top; padding: 0.04em 0.08em 0.14em; margin: -0.04em -0.08em -0.14em; }
+.w > span { display: inline-block; will-change: transform; }
+
+/* line masks written in HTML */
+.mask { display: block; overflow: clip; padding-block: 0.06em 0.14em; margin-block: -0.06em -0.14em; }
+.mask > span { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Elements waiting to slide in must never widen the page (clip keeps sticky + pinning intact). */
+main > section, main > nav, .site-foot { overflow-x: clip; }

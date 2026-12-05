@@ -1,0 +1,50 @@
+/* SEVEN'S STUDIOS — design tokens: "The digital creative laboratory" */
+:root {
+  /* colour */
+  --obsidian: #09090d;
+  --graphite: #15151c;
+  --slate: #20212b;
+  --ivory: #f3f0e9;
+  --white: #faf9f5;
+  --grey: #a5a2ad;
+  --violet: #9878ff;
+  --violet-deep: #5536c9;   /* violet that stays readable on ivory */
+  --lavender: #c0aeff;
+  --mint: #a8ded0;
+
+  /* type */
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --f-serif: "Instrument Serif", "Times New Roman", serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+
+  --t-mega: clamp(3.4rem, 11.5vw, 12.5rem);
+  --t-xl: clamp(2.8rem, 7.6vw, 8rem);
+  --t-l: clamp(2.2rem, 5vw, 5rem);
+  --t-m: clamp(1.6rem, 2.8vw, 2.75rem);
+  --t-s: clamp(1.15rem, 1.5vw, 1.4rem);
+  --t-body: clamp(0.98rem, 0.35vw + 0.9rem, 1.1rem);
+  --t-meta: 0.72rem;
+
+  /* space */
+  --gutter: clamp(20px, 4.2vw, 72px);
+  --section: clamp(96px, 13vw, 200px);
+  --nav-h: 76px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --d-micro: 240ms;
+  --d-ui: 380ms;
+  --d-reveal: 900ms;
+}
+
+/* Section environments. Each section picks one; components read --bg/--fg/... */
+:root,
+.env-obsidian { --bg: var(--obsidian); --fg: var(--white); --muted: var(--grey); --line: rgba(250, 249, 245, 0.14); --accent: var(--violet); }
+.env-graphite { --bg: var(--graphite); --fg: var(--white); --muted: var(--grey); --line: rgba(250, 249, 245, 0.13); --accent: var(--lavender); }
+.env-ivory    { --bg: var(--ivory);    --fg: #121218;      --muted: #56535f;     --line: rgba(18, 18, 24, 0.16);   --accent: var(--violet-deep); }
+.env-violet   { --bg: #2a2344;         --fg: var(--white); --muted: #bdb5da;     --line: rgba(250, 249, 245, 0.18); --accent: var(--lavender); }
+.env-grey     { --bg: #d7d5d9;         --fg: #121218;      --muted: #47454f;     --line: rgba(18, 18, 24, 0.2);    --accent: #4527b5; }
+
+[class*="env-"] { background-color: var(--bg); color: var(--fg); }

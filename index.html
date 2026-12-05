@@ -1,3124 +1,430 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SEVEN'S STUDIOS</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <link rel="icon" type="image/x-icon" href="/favicon.ico">
-
-
-    <link rel="apple-touch-icon" sizes="180x180" href="/ati.png">
-
-
-    <link rel="icon" type="image/png" sizes="192x192" href="c192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="c512.png">
-
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Seven's Studios — Ideas. Designed. Engineered.</title>
+    <meta name="description" content="Seven's Studios is a creative technology studio in Madurai: graphic design, web and app development, video production, VFX and 3D animation.">
+    <meta name="theme-color" content="#09090d">
+    <meta property="og:title" content="Seven's Studios — Ideas. Designed. Engineered.">
+    <meta property="og:description" content="Seven's Studios is a creative technology studio in Madurai: graphic design, web and app development, video production, VFX and 3D animation.">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="f16.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="f32.png">
-
-
-    <link rel="manifest" href="/site.webmanifest">
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
-        rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
-    <style>
-        :root {
-            --primary: #8a4fff;
-            --primary-dark: #6b2beb;
-            --secondary: #ff4f9a;
-            --accent: #00e6cc;
-            --dark: #0f0c1d;
-            --darker: #090714;
-            --light: #f0f0ff;
-            --gray: #a0a0c0;
-            --transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            --shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-            --glow: 0 0 15px rgba(138, 79, 255, 0.5);
-            --glass: rgba(25, 22, 46, 0.6);
-            --cosmic-blue: #0c0b1d;
-            --nebula-purple: #3a1ca8;
-            --star-yellow: #ffcc00;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, var(--cosmic-blue) 0%, #1a1a2e 50%, var(--cosmic-blue) 100%);
-            color: var(--light);
-            line-height: 1.7;
-            overflow-x: hidden;
-            background-image:
-                radial-gradient(at 10% 20%, rgba(25, 25, 112, 0.2) 0px, transparent 50%),
-                radial-gradient(at 90% 80%, rgba(75, 0, 130, 0.2) 0px, transparent 50%);
-        }
-
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background:
-                radial-gradient(circle at 10% 20%, rgba(85, 0, 255, 0.05) 0%, transparent 20%),
-                radial-gradient(circle at 90% 80%, rgba(255, 0, 111, 0.05) 0%, transparent 20%),
-                url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="black"/><circle cx="10" cy="20" r="0.5" fill="white" opacity="0.6"/><circle cx="15" cy="50" r="0.5" fill="white" opacity="0.6"/><circle cx="20" cy="30" r="0.3" fill="white" opacity="0.6"/><circle cx="30" cy="70" r="0.2" fill="white" opacity="0.6"/><circle cx="80" cy="40" r="0.4" fill="white" opacity="0.6"/><circle cx="85" cy="60" r="0.3" fill="white" opacity="0.6"/><circle cx="90" cy="20" r="0.6" fill="white" opacity="0.6"/></svg>');
-            background-size: cover;
-            z-index: -1;
-            pointer-events: none;
-        }
-
-        h1,
-        h2,
-        h3,
-        h4 {
-            font-family: 'Playfair Display', serif;
-            font-weight: 700;
-            line-height: 1.2;
-            background: linear-gradient(90deg, var(--light), var(--accent));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .container {
-            width: 90%;
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 15px;
-        }
-
-        .btn {
-            display: inline-block;
-            padding: 14px 32px;
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: white;
-            border-radius: 50px;
-            text-decoration: none;
-            font-weight: 600;
-            transition: var(--transition);
-            border: none;
-            cursor: pointer;
-            font-size: 16px;
-            box-shadow: var(--shadow);
-            position: relative;
-            overflow: hidden;
-            z-index: 1;
-        }
-
-        .btn::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(135deg, var(--secondary), var(--primary));
-            z-index: -1;
-            opacity: 0;
-            transition: var(--transition);
-        }
-
-        .btn:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--glow);
-        }
-
-        .btn:hover::before {
-            opacity: 1;
-        }
-
-        .btn-secondary {
-            background: transparent;
-            border: 2px solid var(--primary);
-            color: var(--light);
-        }
-
-
-        #particles-js {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            top: 0;
-            left: 0;
-            z-index: -1;
-        }
-
-
-        header {
-            background: rgba(15, 12, 29, 0.8);
-            backdrop-filter: blur(10px);
-            position: fixed;
-            width: 100%;
-            top: 0;
-            z-index: 1000;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
-            border-bottom: 1px solid rgba(138, 79, 255, 0.1);
-        }
-
-        .navbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 20px 0;
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            font-size: 26px;
-            font-weight: 700;
-            text-decoration: none;
-            background: linear-gradient(90deg, var(--primary), var(--accent));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            font-family: 'Playfair Display', serif;
-        }
-
-        .logo i {
-            margin-right: 10px;
-            font-size: 28px;
-        }
-
-        .nav-links {
-            display: flex;
-            list-style: none;
-        }
-
-        .nav-links li {
-            margin-left: 30px;
-        }
-
-        .nav-links a {
-            text-decoration: none;
-            color: var(--gray);
-            font-weight: 500;
-            transition: var(--transition);
-            position: relative;
-        }
-
-        .nav-links a:hover {
-            color: var(--accent);
-        }
-
-        .nav-links a::after {
-            content: '';
-            position: absolute;
-            bottom: -5px;
-            left: 0;
-            width: 0;
-            height: 2px;
-            background: var(--accent);
-            transition: var(--transition);
-        }
-
-        .nav-links a:hover::after {
-            width: 100%;
-        }
-
-        .mobile-toggle {
-            display: none;
-            font-size: 24px;
-            cursor: pointer;
-            color: var(--light);
-        }
-
-
-        .hero {
-            padding: 250px 0 120px;
-            position: relative;
-            overflow: hidden;
-            text-align: center;
-        }
-
-        .hero-content {
-            max-width: 800px;
-            margin: 0 auto;
-            position: relative;
-            z-index: 2;
-        }
-
-        .hero h1 {
-            font-size: 4.5rem;
-            margin-bottom: 20px;
-            line-height: 1.1;
-            animation: fadeInUp 1s ease;
-        }
-
-        .hero p {
-            font-size: 1.2rem;
-            margin-bottom: 40px;
-            color: var(--gray);
-            max-width: 600px;
-            margin: 0 auto 40px;
-            animation: fadeInUp 1s ease 0.2s forwards;
-            opacity: 0;
-        }
-
-        .hero-buttons {
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            animation: fadeInUp 1s ease 0.4s forwards;
-            opacity: 0;
-        }
-
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-
-        #hero-3d {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -1;
-            pointer-events: none;
-        }
-
-
-        .section {
-            padding: 100px 0;
-            position: relative;
-        }
-
-        .section-title {
-            text-align: center;
-            margin-bottom: 80px;
-        }
-
-        .section-title h2 {
-            font-size: 3.5rem;
-            margin-bottom: 20px;
-            position: relative;
-            display: inline-block;
-        }
-
-        .section-title h2::after {
-            content: '';
-            position: absolute;
-            bottom: -15px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 100px;
-            height: 4px;
-            background: linear-gradient(90deg, var(--primary), var(--accent));
-            border-radius: 2px;
-        }
-
-        .section-title p {
-            max-width: 700px;
-            margin: 30px auto 0;
-            color: var(--gray);
-            font-size: 1.1rem;
-        }
-
-        .services-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 2%;
-        }
-
-        .service-card {
-            background: var(--glass);
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: var(--shadow);
-            transition: var(--transition);
-            padding: 40px 30px;
-            text-align: center;
-            position: relative;
-            z-index: 1;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(138, 79, 255, 0.1);
-            transform: translateY(0);
-        }
-
-        .service-card::before {
-            content: '';
-            position: absolute;
-            top: -2px;
-            left: -2px;
-            right: -2px;
-            bottom: -2px;
-            background: linear-gradient(45deg, var(--primary), transparent, var(--accent));
-            z-index: -1;
-            border-radius: 22px;
-            opacity: 0;
-            transition: var(--transition);
-        }
-
-        .service-card:hover {
-            transform: translateY(-15px);
-            box-shadow: var(--glow);
-        }
-
-        .service-card:hover::before {
-            opacity: 1;
-        }
-
-        .service-icon {
-            width: 90px;
-            height: 90px;
-            background: rgba(138, 79, 255, 0.1);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 30px;
-            font-size: 36px;
-            color: var(--accent);
-            transition: var(--transition);
-            border: 2px solid rgba(138, 79, 255, 0.2);
-        }
-
-        .service-card:hover .service-icon {
-            transform: scale(1.1);
-            background: rgba(138, 79, 255, 0.2);
-            box-shadow: 0 0 20px rgba(138, 79, 255, 0.3);
-        }
-
-        .service-card h3 {
-            font-size: 1.8rem;
-            margin-bottom: 20px;
-        }
-
-        .service-card p {
-            color: var(--gray);
-            margin-bottom: 30px;
-            min-height: 80px;
-        }
-
-        .service-card .btn {
-            background: transparent;
-            border: 2px solid var(--primary);
-            padding: 10px 25px;
-        }
-
-        .service-card .btn:hover {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-        }
-
-
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 3000;
-            overflow-y: auto;
-        }
-
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(15, 12, 29, 0.95);
-            backdrop-filter: blur(10px);
-        }
-
-        .modal-container {
-            position: relative;
-            max-width: 800px;
-            margin: 80px auto;
-            background: var(--glass);
-            border-radius: 20px;
-            padding: 40px;
-            box-shadow: var(--shadow);
-            border: 1px solid rgba(138, 79, 255, 0.2);
-            z-index: 2;
-            backdrop-filter: blur(20px);
-            transform: translateY(-20px);
-            opacity: 0;
-            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.5s ease;
-        }
-
-
-        .modal-3d-container {
-            height: 300px;
-            border-radius: 15px;
-            overflow: hidden;
-            background: rgba(15, 12, 29, 0.3);
-            border: 1px solid rgba(138, 79, 255, 0.2);
-            margin: 20px 0;
-        }
-
-        .modal-container.active {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-        }
-
-        .modal-title {
-            font-size: 2.2rem;
-            background: linear-gradient(90deg, var(--light), var(--accent));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .modal-close {
-            background: transparent;
-            border: none;
-            color: var(--light);
-            font-size: 1.5rem;
-            cursor: pointer;
-            transition: var(--transition);
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .modal-close:hover {
-            background: rgba(138, 79, 255, 0.2);
-            color: var(--accent);
-            transform: rotate(90deg);
-        }
-
-        .modal-body {
-            max-height: 70vh;
-            overflow-y: auto;
-            padding-right: 15px;
-        }
-
-        .modal-service-icon {
-            width: 80px;
-            height: 80px;
-            background: rgba(138, 79, 255, 0.1);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 20px;
-            font-size: 32px;
-            color: var(--accent);
-            border: 2px solid rgba(138, 79, 255, 0.2);
-        }
-
-        .modal-content h4 {
-            font-family: 'Inter', sans-serif;
-            font-weight: 600;
-            font-size: 1.4rem;
-            margin: 25px 0 15px;
-            color: var(--accent);
-            background: none;
-            -webkit-text-fill-color: var(--accent);
-        }
-
-        .modal-content p,
-        .modal-content ul {
-            margin-bottom: 20px;
-            color: var(--gray);
-        }
-
-        .modal-content ul {
-            padding-left: 30px;
-        }
-
-        .modal-content li {
-            margin-bottom: 10px;
-            position: relative;
-            padding-left: 25px;
-        }
-
-        .modal-content li:before {
-            content: "•";
-            color: var(--primary);
-            position: absolute;
-            left: 0;
-            font-size: 1.5rem;
-            line-height: 1;
-        }
-
-        .modal-actions {
-            display: flex;
-            justify-content: center;
-            margin-top: 30px;
-            gap: 15px;
-        }
-
-
-        .modal-3d-container {
-            width: 100%;
-            height: 300px;
-            margin: 20px 0;
-            border-radius: 15px;
-            overflow: hidden;
-            position: relative;
-            background: rgba(15, 12, 29, 0.3);
-            border: 1px solid rgba(138, 79, 255, 0.2);
-        }
-
-
-        .modal-body::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        .modal-body::-webkit-scrollbar-thumb {
-            background: var(--primary);
-            border-radius: 4px;
-        }
-
-        .modal-body::-webkit-scrollbar-track {
-            background: rgba(138, 79, 255, 0.1);
-            border-radius: 4px;
-        }
-
-
-        .comp-vid {
-            position: relative;
-            width: 100%;
-            height: 140%;
-            left: 0%;
-            background-color: #0b00337c;
-            backdrop-filter: blur(10px);
-        }
-
-        .comp-vid video {
-            position: absolute;
-            top: 20%;
-            width: 80%;
-            height: auto;
-            left: 10%;
-        }
-
-        @media (max-width: 480px) {
-            .comp-vid {}
-
-        }
-
-
-
-
-        .features {
-            position: relative;
-        }
-
-        .features::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background:
-                radial-gradient(circle at 20% 30%, rgba(138, 79, 255, 0.05) 0%, transparent 40%),
-                radial-gradient(circle at 80% 70%, rgba(255, 79, 154, 0.05) 0%, transparent 40%);
-            z-index: -1;
-        }
-
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
-        }
-
-        .feature-card {
-            background: var(--glass);
-            border-radius: 20px;
-            box-shadow: var(--shadow);
-            transition: var(--transition);
-            padding: 40px 30px;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(138, 79, 255, 0.1);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .feature-card:hover {
-            transform: translateY(-10px);
-            box-shadow: var(--glow);
-            border-color: rgba(138, 79, 255, 0.3);
-        }
-
-        .feature-icon {
-            width: 70px;
-            height: 70px;
-            background: rgba(138, 79, 255, 0.1);
-            border-radius: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 25px;
-            font-size: 30px;
-            color: var(--accent);
-            transition: var(--transition);
-        }
-
-        .feature-card:hover .feature-icon {
-            transform: rotate(10deg) scale(1.1);
-            background: rgba(138, 79, 255, 0.2);
-        }
-
-        .feature-card h3 {
-            font-size: 1.6rem;
-            margin-bottom: 20px;
-        }
-
-        .feature-card p {
-            color: var(--gray);
-        }
-
-
-        .stats {
-            background: rgba(15, 12, 29, 0.6);
-            padding: 70px 0;
-            border-top: 1px solid rgba(138, 79, 255, 0.1);
-            border-bottom: 1px solid rgba(138, 79, 255, 0.1);
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 0px;
-            text-align: center;
-        }
-
-        .stat-card {
-            padding: 30px;
-        }
-
-        .stat-card img {
-            width: 70%;
-            height: auto;
-        }
-
-        .stat-card h3 {
-            font-size: 3.5rem;
-            margin-bottom: 10px;
-        }
-
-        .stat-card p {
-            color: var(--gray);
-            font-weight: 500;
-        }
-
-
-        .testimonials {
-            position: relative;
-            overflow: hidden;
-        }
-
-        .testimonial-slider {
-            max-width: 800px;
-            margin: 0 auto;
-            position: relative;
-        }
-
-        .testimonial {
-            background: var(--glass);
-            border-radius: 25px;
-            box-shadow: var(--shadow);
-            padding: 50px;
-            text-align: center;
-            display: none;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(138, 79, 255, 0.1);
-        }
-
-        .testimonial.active {
-            display: block;
-            animation: fadeIn 0.8s ease;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .testimonial-content {
-            font-size: 1.2rem;
-            font-style: italic;
-            color: var(--light);
-            margin-bottom: 40px;
-            position: relative;
-            line-height: 1.8;
-        }
-
-        .testimonial-content::before,
-        .testimonial-content::after {
-            content: '"';
-            font-size: 5rem;
-            color: var(--primary);
-            opacity: 0.2;
-            position: absolute;
-            font-family: serif;
-            line-height: 1;
-        }
-
-        .testimonial-content::before {
-            top: -30px;
-            left: -20px;
-        }
-
-        .testimonial-content::after {
-            bottom: -70px;
-            right: -20px;
-        }
-
-        .client-info {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .client-avatar {
-            width: 70px;
-            height: 70px;
-            border-radius: 50%;
-            overflow: hidden;
-            margin-right: 20px;
-            border: 3px solid var(--primary);
-            box-shadow: 0 0 15px rgba(138, 79, 255, 0.3);
-        }
-
-        .client-avatar img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .client-details h4 {
-            font-size: 1.4rem;
-            margin-bottom: 5px;
-            text-align: left;
-        }
-
-        .client-details p {
-            color: var(--accent);
-            font-size: 1rem;
-            text-align: left;
-        }
-
-        .testimonial-nav {
-            display: flex;
-            justify-content: center;
-            margin-top: 40px;
-            gap: 15px;
-        }
-
-        .testimonial-nav button {
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            background: var(--glass);
-            border: 1px solid rgba(138, 79, 255, 0.2);
-            color: var(--light);
-            cursor: pointer;
-            transition: var(--transition);
-            font-size: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .testimonial-nav button:hover {
-            background: var(--primary);
-            transform: translateY(-5px);
-        }
-
-
-        .contact {
-            padding: 100px 0;
-            background:
-                radial-gradient(circle at 10% 20%, rgba(138, 79, 255, 0.05) 0%, transparent 30%),
-                radial-gradient(circle at 90% 80%, rgba(255, 79, 154, 0.05) 0%, transparent 30%);
-        }
-
-        .contact-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 50px;
-        }
-
-        .contact-info h3 {
-            font-size: 2.2rem;
-            margin-bottom: 30px;
-        }
-
-        .contact-detail {
-            display: flex;
-            margin-bottom: 25px;
-            align-items: flex-start;
-        }
-
-        .contact-icon {
-            width: 50px;
-            height: 50px;
-            background: rgba(138, 79, 255, 0.1);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-right: 20px;
-            color: var(--accent);
-            font-size: 20px;
-        }
-
-        .contact-text h4 {
-            font-size: 1.3rem;
-            margin-bottom: 5px;
-        }
-
-        .contact-text p,
-        .contact-text a {
-            color: var(--gray);
-            text-decoration: none;
-            transition: var(--transition);
-        }
-
-        .contact-text a:hover {
-            color: var(--accent);
-        }
-
-        .contact-container {
-            background: rgba(12, 11, 29, 0.8);
-            backdrop-filter: blur(10px);
-            border-radius: 16px;
-            box-shadow: 0 12px 30px rgba(31, 6, 118, 0.3);
-            overflow: hidden;
-            max-width: 500px;
-            width: 100%;
-            padding: 40px 30px;
-            position: relative;
-            border: 1px solid rgba(58, 28, 168, 0.3);
-        }
-
-        .contact-container::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(58, 28, 168, 0.1) 0%, transparent 70%);
-            z-index: -1;
-        }
-
-        .contact-header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        .contact-header h2 {
-            color: #f0f0ff;
-            font-size: 28px;
-            font-weight: 600;
-            margin-bottom: 8px;
-            background: linear-gradient(to right, #a0a0c0, #f0f0ff);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .contact-header p {
-            color: #7b7b7b;
-            font-size: 16px;
-        }
-
-        .notification {
-            display: none;
-            position: fixed;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%);
-            background-color: #1f0676;
-            color: #f0f0ff;
-            padding: 12px 20px;
-            border-radius: 10px;
-            font-family: 'Poppins', sans-serif;
-            font-size: 0.95rem;
-            z-index: 9999;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-            transition: opacity 0.3s ease;
-        }
-
-        .notification i {
-            margin-right: 8px;
-        }
-
-        .notification.show {
-            display: block;
-            opacity: 1;
-        }
-
-        .notification.error {
-            background-color: #a83232;
-            color: #fff;
-        }
-
-        .form-group-s {
-            margin-bottom: 25px;
-            position: relative;
-        }
-
-        .form-control-s {
-            font-family: 'Poppins', 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
-            background-color: rgba(20, 2, 50, 0.3);
-            width: 100%;
-            padding: 16px 20px;
-            border: 2px solid rgba(58, 28, 168, 0.4);
-            border-radius: 12px;
-            font-size: 1rem;
-            transition: all 0.3s ease;
-            color: #f0f0ff;
-            outline: none;
-        }
-
-        .form-control-s::placeholder {
-            color: #7b7b7b;
-            opacity: 0.8;
-        }
-
-        .form-control-s:focus {
-            border-color: #3a1ca8;
-            box-shadow: 0 0 0 4px rgba(58, 28, 168, 0.2);
-        }
-
-        .form-group-s i {
-            position: absolute;
-            right: 20px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #7b7b7b;
-            font-size: 18px;
-        }
-
-        .form-control-s option {
-            font-family: 'Poppins', 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
-            background: transparent;
-            background-color: transparent;
-            padding: 10px;
-        }
-
-        #reason {
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            appearance: none;
-            background-color: transparent;
-            color: #7b7b7b;
-            cursor: pointer;
-        }
-
-
-        textarea.form-control-s {
-            height: 120px;
-            resize: vertical;
-            padding-top: 15px;
-        }
-
-        .btns {
-            font-family: 'Poppins', 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
-            display: block;
-            width: 100%;
-            padding: 16px;
-            background: linear-gradient(135deg, rgba(31, 6, 118, 0.3) 0%, rgba(20, 2, 50, 0.5) 100%);
-            color: #a0a0c0;
-            border: 2px solid #3a1ca8;
-            border-radius: 12px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.4s ease;
-            position: relative;
-            overflow: hidden;
-            z-index: 1;
-        }
-
-        .btns::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 0%;
-            height: 100%;
-            background: linear-gradient(135deg, #1f0676 0%, #3a1ca8 100%);
-            transition: all 0.4s ease;
-            z-index: -1;
-        }
-
-        .btns:hover {
-            color: #f0f0ff;
-            transform: translateY(-3px);
-            box-shadow: 0 8px 20px rgba(31, 6, 118, 0.4);
-        }
-
-        .btns:hover::before {
-            width: 100%;
-        }
-
-        .btns:active {
-            transform: translateY(0);
-        }
-
-        .btns i {
-            margin-right: 10px;
-            font-size: 20px;
-        }
-
-        .form-group-s:hover .form-control-s {
-            border-color: #3a1ca8;
-        }
-
-        .form-footer {
-            text-align: center;
-            margin-top: 25px;
-            color: #7b7b7b;
-            font-size: 14px;
-        }
-
-        .form-footer a {
-            color: #a0a0c0;
-            text-decoration: none;
-            transition: all 0.3s;
-        }
-
-        .form-footer a:hover {
-            color: #f0f0ff;
-            text-decoration: underline;
-        }
-
-        @media (max-width: 480px) {
-            .contact-container {
-                padding: 30px 20px;
-            }
-
-            .contact-header h2 {
-                font-size: 24px;
-            }
-
-            .form-control-s {
-                padding: 14px 18px;
-            }
-        }
-
-        .custom-select-wrapper {
-            font-family: 'Poppins', sans-serif;
-            position: relative;
-            user-select: none;
-            width: 100%;
-            margin-bottom: 25px;
-        }
-
-        .custom-select-trigger {
-            font-family: 'Poppins', sans-serif;
-            background: transparent;
-            background-color: rgba(20, 2, 50, 0.3);
-            border: 2px solid rgba(58, 28, 168, 0.4);
-            padding: 16px 20px;
-            font-size: 1rem;
-            border-radius: 12px;
-            color: #676767;
-            cursor: pointer;
-        }
-
-        .custom-select-trigger:hover {
-            border-color: #3a1ca8;
-        }
-
-        .custom-options {
-            font-family: 'Poppins', sans-serif;
-            position: absolute;
-            top: 110%;
-            left: 0%;
-            right: 0%;
-            width: 100%;
-            background: rgba(20, 2, 50, 0.4);
-            border: 2px solid rgba(58, 28, 168, 0.4);
-            border-radius: 12px;
-            font-size: 1rem;
-            color: #a0a0c0;
-            z-index: 999;
-            display: none;
-            backdrop-filter: blur(5px);
-
-
-            max-height: none;
-            overflow: visible;
-        }
-
-        .custom-option {
-            padding: 8px 16px;
-            cursor: pointer;
-            color: #f0f0ff;
-            transition: background 0.3s;
-        }
-
-        .custom-option {
-            line-height: 1.2;
-        }
-
-        .custom-option {
-            display: block;
-            padding: 12px 20px;
-            cursor: pointer;
-            color: #f0f0ff;
-            transition: background 0.3s;
-            font-family: 'Poppins', sans-serif;
-        }
-
-        .custom-option:hover {
-            background: rgba(58, 28, 168, 0.3);
-            border-radius: 11px;
-            border-color: #3a1ca8;
-        }
-
-
-        .custom-select-trigger.selected {
-            color: #f0f0ff;
-        }
-
-
-        .footer {
-            text-align: center;
-            padding: 20px;
-            color: #777;
-            font-size: 0.85rem;
-            background-color: #f8f8f8;
-            border-top: 1px solid #eee;
-        }
-
-        @media (max-width: 768px) {
-            .content {
-                flex-direction: column;
-            }
-
-            .info {
-                margin-right: 0;
-                margin-bottom: 20px;
-            }
-        }
-
-
-
-        .portfolio-showcase {
-            padding: 80px 0;
-            background: rgba(15, 12, 29, 0.6);
-        }
-
-        .portfolio-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
-        }
-
-        .portfolio-item {
-            position: relative;
-            border-radius: 15px;
-            overflow: hidden;
-            height: 300px;
-            box-shadow: var(--shadow);
-            transition: var(--transition);
-        }
-
-        .portfolio-overlay {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: linear-gradient(to top, rgba(15, 12, 29, 0.9), transparent);
-            padding: 30px 20px 20px;
-            transform: translateY(50px);
-            opacity: 0;
-            transition: var(--transition);
-        }
-
-        .portfolio-item:hover .portfolio-overlay {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
-        .portfolio-overlay h4 {
-            font-size: 1.3rem;
-            margin-bottom: 10px;
-        }
-
-        .portfolio-overlay p {
-            color: var(--gray);
-            font-size: 0.9rem;
-        }
-
-
-        .portfolio-3d-container {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -1;
-        }
-
-        .portfolio-content {
-            position: relative;
-            z-index: 2;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-end;
-            padding: 20px;
-            color: white;
-            background: rgba(15, 12, 29, 0.5);
-        }
-
-
-        footer {
-            background: rgba(9, 7, 20, 0.9);
-            padding: 80px 0 30px;
-            border-top: 1px solid rgba(138, 79, 255, 0.1);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .footer-content {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 40px;
-            margin-bottom: 60px;
-            position: relative;
-            z-index: 2;
-        }
-
-        .footer-column h3 {
-            font-size: 1.5rem;
-            margin-bottom: 25px;
-            position: relative;
-            padding-bottom: 15px;
-        }
-
-        .footer-column h3::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 50px;
-            height: 3px;
-            background: linear-gradient(90deg, var(--primary), var(--accent));
-        }
-
-        .footer-column img {
-            top: 20%;
-            width: 50%;
-            height: auto;
-        }
-
-        .footer-links {
-            list-style: none;
-        }
-
-        .footer-links li {
-            margin-bottom: 15px;
-        }
-
-        .footer-links a {
-            color: var(--gray);
-            text-decoration: none;
-            transition: var(--transition);
-            display: flex;
-            align-items: center;
-        }
-
-        .footer-links a i {
-            margin-right: 10px;
-            color: var(--accent);
-            font-size: 12px;
-        }
-
-        .footer-links a:hover {
-            color: var(--accent);
-            transform: translateX(5px);
-        }
-
-        .social-links {
-            display: flex;
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        .social-links a {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 45px;
-            height: 45px;
-            background: rgba(138, 79, 255, 0.1);
-            border-radius: 12px;
-            color: var(--accent);
-            text-decoration: none;
-            transition: var(--transition);
-            font-size: 18px;
-        }
-
-        .social-links a:hover {
-            background: var(--primary);
-            transform: translateY(-5px);
-            color: white;
-        }
-
-        .footer-bottom {
-            text-align: center;
-            padding-top: 30px;
-            border-top: 1px solid rgba(138, 79, 255, 0.1);
-            color: var(--gray);
-            font-size: 0.9rem;
-            position: relative;
-            z-index: 2;
-        }
-
-
-        @media (max-width: 992px) {
-            .hero h1 {
-                font-size: 3.5rem;
-            }
-
-            .modal-container {
-                width: 90%;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .mobile-toggle {
-                display: block;
-            }
-
-            .nav-links {
-                position: fixed;
-                top: 80px;
-                left: 0;
-                width: 100%;
-                background: rgba(15, 12, 29, 0.95);
-                flex-direction: column;
-                align-items: center;
-                padding: 30px 0;
-                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-                transform: translateY(-150%);
-                transition: var(--transition);
-                backdrop-filter: blur(10px);
-            }
-
-            .nav-links.active {
-                transform: translateY(0);
-            }
-
-            .nav-links li {
-                margin: 15px 0;
-            }
-
-            .hero {
-                padding: 150px 0 80px;
-            }
-
-            .section {
-                padding: 80px 0;
-            }
-
-            .hero h1 {
-                font-size: 2.8rem;
-            }
-
-            .hero-buttons {
-                flex-direction: column;
-                align-items: center;
-            }
-
-            .services-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-                gap: 1%;
-            }
-
-            .modal-container {
-                padding: 30px 20px;
-                margin: 5% auto;
-            }
-
-            .modal-title {
-                font-size: 1.8rem;
-            }
-
-            .modal-body {
-                max-height: 60vh;
-            }
-
-            .modal-actions {
-                flex-direction: column;
-                align-items: center;
-            }
-
-
-            #hero-3d,
-            #footer-3d {
-                display: none;
-            }
-        }
-
-
-        .cosmic-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: -1;
-        }
-
-        .galaxy-container {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-        }
-
-        .cosmic-title {
-            position: relative;
-            display: inline-block;
-        }
-
-        .cosmic-title::after {
-            content: '';
-            position: absolute;
-            bottom: -10px;
-            left: 0;
-            width: 100%;
-            height: 3px;
-            background: linear-gradient(90deg, var(--primary), var(--accent));
-            border-radius: 2px;
-            animation: cosmicGlow 3s infinite alternate;
-        }
-
-        @keyframes cosmicGlow {
-            0% {
-                box-shadow: 0 0 5px var(--primary);
-            }
-
-            100% {
-                box-shadow: 0 0 20px var(--accent);
-            }
-        }
-
-        .black-hole {
-            position: absolute;
-            width: 300px;
-            height: 300px;
-            border-radius: 50%;
-            background: radial-gradient(circle, #000000 30%, transparent 70%),
-                radial-gradient(circle, #8a4fff 10%, transparent 40%);
-            filter: blur(10px);
-            animation: rotateBlackHole 30s infinite linear;
-            z-index: -1;
-            opacity: 0.2;
-        }
-
-        @keyframes rotateBlackHole {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-
-        .star {
-            position: absolute;
-            background: rgb(255, 255, 255);
-            border-radius: 50%;
-            animation: twinkle 3s infinite alternate;
-        }
-
-        @keyframes twinkle {
-            0% {
-                opacity: 0.3;
-            }
-
-            100% {
-                opacity: 1;
-            }
-        }
-
-        .cosmic-bg {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -2;
-        }
-    </style>
+    <link rel="icon" type="image/png" sizes="192x192" href="c192.png">
+    <link rel="apple-touch-icon" href="ati.png">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/tokens.css">
+    <link rel="stylesheet" href="assets/css/base.css">
+    <link rel="stylesheet" href="assets/css/components.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <script>
+        (function (d) {
+            try {
+                if (sessionStorage.getItem('s7-transit')) { sessionStorage.removeItem('s7-transit'); d.classList.add('is-arriving'); }
+                if(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('s7-intro'))d.classList.add('intro-pending');
+            } catch (e) {}
+        })(document.documentElement);
+    </script>
 </head>
-
-<body>
-
-    <div id="particles-js"></div>
-
-
-    <div class="cosmic-overlay">
-        <div class="black-hole" style="top: 30%; left: 20%;"></div>
-        <div class="black-hole" style="top: 70%; left: 80%; transform: scale(0.7);"></div>
+<body class="page-home">
+<div class="intro" role="dialog" aria-label="Seven's Studios introduction">
+    <div class="intro-stage">
+        <svg class="intro-mark" viewBox="-200 -200 1400 1400" aria-hidden="true">
+            <defs>
+                <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#8fd8e6"/><stop offset=".38" stop-color="#f4f2ff"/>
+                    <stop offset=".55" stop-color="#9878ff"/><stop offset="1" stop-color="#3d2b7a"/>
+                </linearGradient>
+                <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                </linearGradient>
+                <clipPath id="glyph-clip"><path d="M464.3 0.0 L563.3 1.2 L564.4 2.3 L599.0 5.8 L622.0 12.7 L626.6 12.7 L658.8 24.2 L661.1 26.5 L669.2 28.8 L694.5 41.4 L710.6 50.6 L714.0 54.1 L719.8 56.4 L730.1 64.4 L737.1 67.9 L741.7 72.5 L744.0 72.5 L788.8 108.2 L794.6 115.1 L808.4 126.6 L841.8 161.1 L868.2 193.3 L892.4 229.0 L894.7 235.9 L901.6 246.3 L913.1 272.7 L918.9 290.0 L922.3 308.4 L903.9 307.2 L902.8 306.1 L889.0 306.1 L887.8 304.9 L862.5 304.9 L861.3 303.8 L837.2 303.8 L836.0 302.6 L764.7 303.8 L764.7 295.7 L769.3 273.9 L769.3 246.3 L764.7 226.7 L764.7 220.9 L750.9 186.4 L745.1 176.1 L727.8 151.9 L701.4 125.4 L664.6 100.1 L641.5 88.6 L616.2 79.4 L612.8 79.4 L604.7 75.9 L600.1 75.9 L595.5 73.6 L574.8 71.3 L566.7 69.0 L556.4 69.0 L555.2 67.9 L534.5 66.7 L533.4 65.6 L445.9 65.6 L444.8 66.7 L434.4 66.7 L433.3 67.9 L402.2 71.3 L383.8 75.9 L373.4 80.6 L366.5 81.7 L342.3 93.2 L327.4 102.4 L311.3 115.1 L291.7 135.8 L279.1 156.5 L271.0 178.4 L271.0 186.4 L269.9 187.6 L271.0 208.3 L279.1 224.4 L300.9 246.3 L323.9 261.2 L379.2 286.5 L391.8 290.0 L420.6 301.5 L441.3 307.2 L448.2 310.7 L467.8 315.3 L487.3 322.2 L509.2 326.8 L521.9 331.4 L535.7 333.7 L551.8 339.5 L569.0 342.9 L580.6 347.5 L593.2 349.8 L596.7 352.1 L603.6 353.3 L634.6 363.6 L638.1 365.9 L648.4 368.2 L654.2 371.7 L666.9 375.1 L672.6 378.6 L689.9 384.3 L700.2 390.1 L720.9 398.2 L723.2 400.5 L729.0 401.6 L731.3 403.9 L733.6 403.9 L738.2 407.4 L740.5 407.4 L798.0 437.3 L803.8 441.9 L811.9 445.3 L821.1 452.2 L830.3 456.8 L863.6 479.9 L884.3 496.0 L915.4 523.6 L944.2 557.0 L946.5 562.7 L956.8 577.7 L966.1 597.2 L970.7 611.0 L971.8 623.7 L973.0 624.9 L973.0 654.8 L967.2 681.2 L953.4 714.6 L936.1 743.4 L917.7 768.7 L905.1 782.5 L901.6 788.3 L897.0 791.7 L893.6 797.5 L841.8 849.3 L779.6 902.2 L749.7 924.1 L719.8 943.6 L695.6 957.4 L679.5 964.3 L668.0 971.2 L662.3 972.4 L650.7 978.1 L643.8 979.3 L623.1 987.3 L609.3 989.6 L599.0 993.1 L587.5 994.2 L581.7 996.5 L500.0 1000.0 L410.2 996.5 L397.6 993.1 L390.7 993.1 L381.5 989.6 L375.7 989.6 L355.0 982.7 L351.6 982.7 L348.1 980.4 L332.0 975.8 L323.9 971.2 L318.2 970.1 L281.4 951.7 L258.3 936.7 L252.6 934.4 L244.5 927.5 L242.2 927.5 L234.2 920.6 L218.1 910.2 L175.5 875.7 L153.6 856.2 L99.5 800.9 L75.4 771.0 L57.0 743.4 L38.6 706.6 L30.5 680.1 L28.2 652.5 L27.0 651.3 L27.0 641.0 L28.2 639.8 L51.2 641.0 L52.4 642.1 L114.5 642.1 L115.7 641.0 L137.5 641.0 L138.7 639.8 L187.0 637.5 L188.1 639.8 L185.8 643.3 L184.7 653.6 L181.2 662.8 L181.2 668.6 L177.8 681.2 L176.6 727.3 L177.8 728.4 L177.8 737.6 L181.2 749.1 L181.2 753.7 L183.5 757.2 L187.0 772.2 L203.1 805.5 L214.6 822.8 L228.4 840.0 L248.0 859.6 L262.9 871.1 L264.1 873.4 L280.2 884.9 L309.0 902.2 L350.4 919.4 L358.5 920.6 L379.2 927.5 L416.0 932.1 L417.1 933.3 L481.6 934.4 L482.7 933.3 L509.2 933.3 L510.4 932.1 L519.6 932.1 L528.8 929.8 L547.2 928.7 L580.6 920.6 L596.7 914.8 L616.2 905.6 L628.9 897.6 L646.1 883.8 L666.9 858.5 L677.2 838.9 L685.3 810.1 L684.1 783.7 L676.1 765.2 L670.3 757.2 L650.7 737.6 L639.2 728.4 L599.0 704.3 L594.4 703.1 L563.3 687.0 L529.9 673.2 L524.2 672.0 L521.9 669.7 L515.0 668.6 L502.3 662.8 L439.0 642.1 L429.8 641.0 L414.8 635.2 L405.6 634.1 L379.2 624.9 L374.6 624.9 L364.2 620.3 L350.4 616.8 L330.8 608.7 L321.6 606.4 L315.9 603.0 L310.1 601.8 L304.4 598.4 L298.6 597.2 L264.1 582.3 L207.7 553.5 L202.0 548.9 L178.9 536.2 L141.0 509.8 L112.2 485.6 L89.2 462.6 L76.5 447.6 L60.4 424.6 L50.1 405.1 L50.1 402.8 L47.8 400.5 L46.6 393.6 L42.0 382.0 L38.6 363.6 L38.6 338.3 L46.6 301.5 L60.4 270.4 L82.3 235.9 L107.6 203.7 L134.1 174.9 L178.9 132.3 L215.8 101.3 L251.4 74.8 L292.9 48.3 L330.8 28.8 L366.5 15.0 L396.4 6.9 L407.9 5.8 L414.8 3.5 L435.6 2.3 L436.7 1.2Z"/></clipPath>
+            </defs>
+            <circle class="i-ring" cx="500" cy="500" r="682" pathLength="1"/>
+            <circle class="i-ring" cx="500" cy="500" r="600" pathLength="1"/>
+            <path class="i-fill" d="M464.3 0.0 L563.3 1.2 L564.4 2.3 L599.0 5.8 L622.0 12.7 L626.6 12.7 L658.8 24.2 L661.1 26.5 L669.2 28.8 L694.5 41.4 L710.6 50.6 L714.0 54.1 L719.8 56.4 L730.1 64.4 L737.1 67.9 L741.7 72.5 L744.0 72.5 L788.8 108.2 L794.6 115.1 L808.4 126.6 L841.8 161.1 L868.2 193.3 L892.4 229.0 L894.7 235.9 L901.6 246.3 L913.1 272.7 L918.9 290.0 L922.3 308.4 L903.9 307.2 L902.8 306.1 L889.0 306.1 L887.8 304.9 L862.5 304.9 L861.3 303.8 L837.2 303.8 L836.0 302.6 L764.7 303.8 L764.7 295.7 L769.3 273.9 L769.3 246.3 L764.7 226.7 L764.7 220.9 L750.9 186.4 L745.1 176.1 L727.8 151.9 L701.4 125.4 L664.6 100.1 L641.5 88.6 L616.2 79.4 L612.8 79.4 L604.7 75.9 L600.1 75.9 L595.5 73.6 L574.8 71.3 L566.7 69.0 L556.4 69.0 L555.2 67.9 L534.5 66.7 L533.4 65.6 L445.9 65.6 L444.8 66.7 L434.4 66.7 L433.3 67.9 L402.2 71.3 L383.8 75.9 L373.4 80.6 L366.5 81.7 L342.3 93.2 L327.4 102.4 L311.3 115.1 L291.7 135.8 L279.1 156.5 L271.0 178.4 L271.0 186.4 L269.9 187.6 L271.0 208.3 L279.1 224.4 L300.9 246.3 L323.9 261.2 L379.2 286.5 L391.8 290.0 L420.6 301.5 L441.3 307.2 L448.2 310.7 L467.8 315.3 L487.3 322.2 L509.2 326.8 L521.9 331.4 L535.7 333.7 L551.8 339.5 L569.0 342.9 L580.6 347.5 L593.2 349.8 L596.7 352.1 L603.6 353.3 L634.6 363.6 L638.1 365.9 L648.4 368.2 L654.2 371.7 L666.9 375.1 L672.6 378.6 L689.9 384.3 L700.2 390.1 L720.9 398.2 L723.2 400.5 L729.0 401.6 L731.3 403.9 L733.6 403.9 L738.2 407.4 L740.5 407.4 L798.0 437.3 L803.8 441.9 L811.9 445.3 L821.1 452.2 L830.3 456.8 L863.6 479.9 L884.3 496.0 L915.4 523.6 L944.2 557.0 L946.5 562.7 L956.8 577.7 L966.1 597.2 L970.7 611.0 L971.8 623.7 L973.0 624.9 L973.0 654.8 L967.2 681.2 L953.4 714.6 L936.1 743.4 L917.7 768.7 L905.1 782.5 L901.6 788.3 L897.0 791.7 L893.6 797.5 L841.8 849.3 L779.6 902.2 L749.7 924.1 L719.8 943.6 L695.6 957.4 L679.5 964.3 L668.0 971.2 L662.3 972.4 L650.7 978.1 L643.8 979.3 L623.1 987.3 L609.3 989.6 L599.0 993.1 L587.5 994.2 L581.7 996.5 L500.0 1000.0 L410.2 996.5 L397.6 993.1 L390.7 993.1 L381.5 989.6 L375.7 989.6 L355.0 982.7 L351.6 982.7 L348.1 980.4 L332.0 975.8 L323.9 971.2 L318.2 970.1 L281.4 951.7 L258.3 936.7 L252.6 934.4 L244.5 927.5 L242.2 927.5 L234.2 920.6 L218.1 910.2 L175.5 875.7 L153.6 856.2 L99.5 800.9 L75.4 771.0 L57.0 743.4 L38.6 706.6 L30.5 680.1 L28.2 652.5 L27.0 651.3 L27.0 641.0 L28.2 639.8 L51.2 641.0 L52.4 642.1 L114.5 642.1 L115.7 641.0 L137.5 641.0 L138.7 639.8 L187.0 637.5 L188.1 639.8 L185.8 643.3 L184.7 653.6 L181.2 662.8 L181.2 668.6 L177.8 681.2 L176.6 727.3 L177.8 728.4 L177.8 737.6 L181.2 749.1 L181.2 753.7 L183.5 757.2 L187.0 772.2 L203.1 805.5 L214.6 822.8 L228.4 840.0 L248.0 859.6 L262.9 871.1 L264.1 873.4 L280.2 884.9 L309.0 902.2 L350.4 919.4 L358.5 920.6 L379.2 927.5 L416.0 932.1 L417.1 933.3 L481.6 934.4 L482.7 933.3 L509.2 933.3 L510.4 932.1 L519.6 932.1 L528.8 929.8 L547.2 928.7 L580.6 920.6 L596.7 914.8 L616.2 905.6 L628.9 897.6 L646.1 883.8 L666.9 858.5 L677.2 838.9 L685.3 810.1 L684.1 783.7 L676.1 765.2 L670.3 757.2 L650.7 737.6 L639.2 728.4 L599.0 704.3 L594.4 703.1 L563.3 687.0 L529.9 673.2 L524.2 672.0 L521.9 669.7 L515.0 668.6 L502.3 662.8 L439.0 642.1 L429.8 641.0 L414.8 635.2 L405.6 634.1 L379.2 624.9 L374.6 624.9 L364.2 620.3 L350.4 616.8 L330.8 608.7 L321.6 606.4 L315.9 603.0 L310.1 601.8 L304.4 598.4 L298.6 597.2 L264.1 582.3 L207.7 553.5 L202.0 548.9 L178.9 536.2 L141.0 509.8 L112.2 485.6 L89.2 462.6 L76.5 447.6 L60.4 424.6 L50.1 405.1 L50.1 402.8 L47.8 400.5 L46.6 393.6 L42.0 382.0 L38.6 363.6 L38.6 338.3 L46.6 301.5 L60.4 270.4 L82.3 235.9 L107.6 203.7 L134.1 174.9 L178.9 132.3 L215.8 101.3 L251.4 74.8 L292.9 48.3 L330.8 28.8 L366.5 15.0 L396.4 6.9 L407.9 5.8 L414.8 3.5 L435.6 2.3 L436.7 1.2Z" fill="url(#metal)"/>
+            <g clip-path="url(#glyph-clip)"><rect class="i-sweep" x="-600" y="-100" width="360" height="1200" fill="url(#sweep)" transform="skewX(-18)"/></g>
+            <path class="i-draw" d="M464.3 0.0 L563.3 1.2 L564.4 2.3 L599.0 5.8 L622.0 12.7 L626.6 12.7 L658.8 24.2 L661.1 26.5 L669.2 28.8 L694.5 41.4 L710.6 50.6 L714.0 54.1 L719.8 56.4 L730.1 64.4 L737.1 67.9 L741.7 72.5 L744.0 72.5 L788.8 108.2 L794.6 115.1 L808.4 126.6 L841.8 161.1 L868.2 193.3 L892.4 229.0 L894.7 235.9 L901.6 246.3 L913.1 272.7 L918.9 290.0 L922.3 308.4 L903.9 307.2 L902.8 306.1 L889.0 306.1 L887.8 304.9 L862.5 304.9 L861.3 303.8 L837.2 303.8 L836.0 302.6 L764.7 303.8 L764.7 295.7 L769.3 273.9 L769.3 246.3 L764.7 226.7 L764.7 220.9 L750.9 186.4 L745.1 176.1 L727.8 151.9 L701.4 125.4 L664.6 100.1 L641.5 88.6 L616.2 79.4 L612.8 79.4 L604.7 75.9 L600.1 75.9 L595.5 73.6 L574.8 71.3 L566.7 69.0 L556.4 69.0 L555.2 67.9 L534.5 66.7 L533.4 65.6 L445.9 65.6 L444.8 66.7 L434.4 66.7 L433.3 67.9 L402.2 71.3 L383.8 75.9 L373.4 80.6 L366.5 81.7 L342.3 93.2 L327.4 102.4 L311.3 115.1 L291.7 135.8 L279.1 156.5 L271.0 178.4 L271.0 186.4 L269.9 187.6 L271.0 208.3 L279.1 224.4 L300.9 246.3 L323.9 261.2 L379.2 286.5 L391.8 290.0 L420.6 301.5 L441.3 307.2 L448.2 310.7 L467.8 315.3 L487.3 322.2 L509.2 326.8 L521.9 331.4 L535.7 333.7 L551.8 339.5 L569.0 342.9 L580.6 347.5 L593.2 349.8 L596.7 352.1 L603.6 353.3 L634.6 363.6 L638.1 365.9 L648.4 368.2 L654.2 371.7 L666.9 375.1 L672.6 378.6 L689.9 384.3 L700.2 390.1 L720.9 398.2 L723.2 400.5 L729.0 401.6 L731.3 403.9 L733.6 403.9 L738.2 407.4 L740.5 407.4 L798.0 437.3 L803.8 441.9 L811.9 445.3 L821.1 452.2 L830.3 456.8 L863.6 479.9 L884.3 496.0 L915.4 523.6 L944.2 557.0 L946.5 562.7 L956.8 577.7 L966.1 597.2 L970.7 611.0 L971.8 623.7 L973.0 624.9 L973.0 654.8 L967.2 681.2 L953.4 714.6 L936.1 743.4 L917.7 768.7 L905.1 782.5 L901.6 788.3 L897.0 791.7 L893.6 797.5 L841.8 849.3 L779.6 902.2 L749.7 924.1 L719.8 943.6 L695.6 957.4 L679.5 964.3 L668.0 971.2 L662.3 972.4 L650.7 978.1 L643.8 979.3 L623.1 987.3 L609.3 989.6 L599.0 993.1 L587.5 994.2 L581.7 996.5 L500.0 1000.0 L410.2 996.5 L397.6 993.1 L390.7 993.1 L381.5 989.6 L375.7 989.6 L355.0 982.7 L351.6 982.7 L348.1 980.4 L332.0 975.8 L323.9 971.2 L318.2 970.1 L281.4 951.7 L258.3 936.7 L252.6 934.4 L244.5 927.5 L242.2 927.5 L234.2 920.6 L218.1 910.2 L175.5 875.7 L153.6 856.2 L99.5 800.9 L75.4 771.0 L57.0 743.4 L38.6 706.6 L30.5 680.1 L28.2 652.5 L27.0 651.3 L27.0 641.0 L28.2 639.8 L51.2 641.0 L52.4 642.1 L114.5 642.1 L115.7 641.0 L137.5 641.0 L138.7 639.8 L187.0 637.5 L188.1 639.8 L185.8 643.3 L184.7 653.6 L181.2 662.8 L181.2 668.6 L177.8 681.2 L176.6 727.3 L177.8 728.4 L177.8 737.6 L181.2 749.1 L181.2 753.7 L183.5 757.2 L187.0 772.2 L203.1 805.5 L214.6 822.8 L228.4 840.0 L248.0 859.6 L262.9 871.1 L264.1 873.4 L280.2 884.9 L309.0 902.2 L350.4 919.4 L358.5 920.6 L379.2 927.5 L416.0 932.1 L417.1 933.3 L481.6 934.4 L482.7 933.3 L509.2 933.3 L510.4 932.1 L519.6 932.1 L528.8 929.8 L547.2 928.7 L580.6 920.6 L596.7 914.8 L616.2 905.6 L628.9 897.6 L646.1 883.8 L666.9 858.5 L677.2 838.9 L685.3 810.1 L684.1 783.7 L676.1 765.2 L670.3 757.2 L650.7 737.6 L639.2 728.4 L599.0 704.3 L594.4 703.1 L563.3 687.0 L529.9 673.2 L524.2 672.0 L521.9 669.7 L515.0 668.6 L502.3 662.8 L439.0 642.1 L429.8 641.0 L414.8 635.2 L405.6 634.1 L379.2 624.9 L374.6 624.9 L364.2 620.3 L350.4 616.8 L330.8 608.7 L321.6 606.4 L315.9 603.0 L310.1 601.8 L304.4 598.4 L298.6 597.2 L264.1 582.3 L207.7 553.5 L202.0 548.9 L178.9 536.2 L141.0 509.8 L112.2 485.6 L89.2 462.6 L76.5 447.6 L60.4 424.6 L50.1 405.1 L50.1 402.8 L47.8 400.5 L46.6 393.6 L42.0 382.0 L38.6 363.6 L38.6 338.3 L46.6 301.5 L60.4 270.4 L82.3 235.9 L107.6 203.7 L134.1 174.9 L178.9 132.3 L215.8 101.3 L251.4 74.8 L292.9 48.3 L330.8 28.8 L366.5 15.0 L396.4 6.9 L407.9 5.8 L414.8 3.5 L435.6 2.3 L436.7 1.2Z" pathLength="1"/>
+        </svg>
+        <p class="intro-word"><span>SEVEN&rsquo;S</span> <span><em>studios</em></span></p>
     </div>
+    <span class="intro-line" aria-hidden="true"></span>
+    <button type="button" class="intro-skip meta">Skip intro</button>
+</div>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-nav">
+    <a class="brand" href="index.html" aria-label="Seven's Studios, home"><svg class="" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false"><path d="M464.3 0.0 L563.3 1.2 L564.4 2.3 L599.0 5.8 L622.0 12.7 L626.6 12.7 L658.8 24.2 L661.1 26.5 L669.2 28.8 L694.5 41.4 L710.6 50.6 L714.0 54.1 L719.8 56.4 L730.1 64.4 L737.1 67.9 L741.7 72.5 L744.0 72.5 L788.8 108.2 L794.6 115.1 L808.4 126.6 L841.8 161.1 L868.2 193.3 L892.4 229.0 L894.7 235.9 L901.6 246.3 L913.1 272.7 L918.9 290.0 L922.3 308.4 L903.9 307.2 L902.8 306.1 L889.0 306.1 L887.8 304.9 L862.5 304.9 L861.3 303.8 L837.2 303.8 L836.0 302.6 L764.7 303.8 L764.7 295.7 L769.3 273.9 L769.3 246.3 L764.7 226.7 L764.7 220.9 L750.9 186.4 L745.1 176.1 L727.8 151.9 L701.4 125.4 L664.6 100.1 L641.5 88.6 L616.2 79.4 L612.8 79.4 L604.7 75.9 L600.1 75.9 L595.5 73.6 L574.8 71.3 L566.7 69.0 L556.4 69.0 L555.2 67.9 L534.5 66.7 L533.4 65.6 L445.9 65.6 L444.8 66.7 L434.4 66.7 L433.3 67.9 L402.2 71.3 L383.8 75.9 L373.4 80.6 L366.5 81.7 L342.3 93.2 L327.4 102.4 L311.3 115.1 L291.7 135.8 L279.1 156.5 L271.0 178.4 L271.0 186.4 L269.9 187.6 L271.0 208.3 L279.1 224.4 L300.9 246.3 L323.9 261.2 L379.2 286.5 L391.8 290.0 L420.6 301.5 L441.3 307.2 L448.2 310.7 L467.8 315.3 L487.3 322.2 L509.2 326.8 L521.9 331.4 L535.7 333.7 L551.8 339.5 L569.0 342.9 L580.6 347.5 L593.2 349.8 L596.7 352.1 L603.6 353.3 L634.6 363.6 L638.1 365.9 L648.4 368.2 L654.2 371.7 L666.9 375.1 L672.6 378.6 L689.9 384.3 L700.2 390.1 L720.9 398.2 L723.2 400.5 L729.0 401.6 L731.3 403.9 L733.6 403.9 L738.2 407.4 L740.5 407.4 L798.0 437.3 L803.8 441.9 L811.9 445.3 L821.1 452.2 L830.3 456.8 L863.6 479.9 L884.3 496.0 L915.4 523.6 L944.2 557.0 L946.5 562.7 L956.8 577.7 L966.1 597.2 L970.7 611.0 L971.8 623.7 L973.0 624.9 L973.0 654.8 L967.2 681.2 L953.4 714.6 L936.1 743.4 L917.7 768.7 L905.1 782.5 L901.6 788.3 L897.0 791.7 L893.6 797.5 L841.8 849.3 L779.6 902.2 L749.7 924.1 L719.8 943.6 L695.6 957.4 L679.5 964.3 L668.0 971.2 L662.3 972.4 L650.7 978.1 L643.8 979.3 L623.1 987.3 L609.3 989.6 L599.0 993.1 L587.5 994.2 L581.7 996.5 L500.0 1000.0 L410.2 996.5 L397.6 993.1 L390.7 993.1 L381.5 989.6 L375.7 989.6 L355.0 982.7 L351.6 982.7 L348.1 980.4 L332.0 975.8 L323.9 971.2 L318.2 970.1 L281.4 951.7 L258.3 936.7 L252.6 934.4 L244.5 927.5 L242.2 927.5 L234.2 920.6 L218.1 910.2 L175.5 875.7 L153.6 856.2 L99.5 800.9 L75.4 771.0 L57.0 743.4 L38.6 706.6 L30.5 680.1 L28.2 652.5 L27.0 651.3 L27.0 641.0 L28.2 639.8 L51.2 641.0 L52.4 642.1 L114.5 642.1 L115.7 641.0 L137.5 641.0 L138.7 639.8 L187.0 637.5 L188.1 639.8 L185.8 643.3 L184.7 653.6 L181.2 662.8 L181.2 668.6 L177.8 681.2 L176.6 727.3 L177.8 728.4 L177.8 737.6 L181.2 749.1 L181.2 753.7 L183.5 757.2 L187.0 772.2 L203.1 805.5 L214.6 822.8 L228.4 840.0 L248.0 859.6 L262.9 871.1 L264.1 873.4 L280.2 884.9 L309.0 902.2 L350.4 919.4 L358.5 920.6 L379.2 927.5 L416.0 932.1 L417.1 933.3 L481.6 934.4 L482.7 933.3 L509.2 933.3 L510.4 932.1 L519.6 932.1 L528.8 929.8 L547.2 928.7 L580.6 920.6 L596.7 914.8 L616.2 905.6 L628.9 897.6 L646.1 883.8 L666.9 858.5 L677.2 838.9 L685.3 810.1 L684.1 783.7 L676.1 765.2 L670.3 757.2 L650.7 737.6 L639.2 728.4 L599.0 704.3 L594.4 703.1 L563.3 687.0 L529.9 673.2 L524.2 672.0 L521.9 669.7 L515.0 668.6 L502.3 662.8 L439.0 642.1 L429.8 641.0 L414.8 635.2 L405.6 634.1 L379.2 624.9 L374.6 624.9 L364.2 620.3 L350.4 616.8 L330.8 608.7 L321.6 606.4 L315.9 603.0 L310.1 601.8 L304.4 598.4 L298.6 597.2 L264.1 582.3 L207.7 553.5 L202.0 548.9 L178.9 536.2 L141.0 509.8 L112.2 485.6 L89.2 462.6 L76.5 447.6 L60.4 424.6 L50.1 405.1 L50.1 402.8 L47.8 400.5 L46.6 393.6 L42.0 382.0 L38.6 363.6 L38.6 338.3 L46.6 301.5 L60.4 270.4 L82.3 235.9 L107.6 203.7 L134.1 174.9 L178.9 132.3 L215.8 101.3 L251.4 74.8 L292.9 48.3 L330.8 28.8 L366.5 15.0 L396.4 6.9 L407.9 5.8 L414.8 3.5 L435.6 2.3 L436.7 1.2Z"/></svg><b>SEVEN&rsquo;S STUDIOS</b></a>
+    <nav aria-label="Primary"><ul class="nav-links"><li><a class="u-link" href="index.html" aria-current="page">Home</a></li><li><a class="u-link" href="services.html">Services</a></li><li><a class="u-link" href="portfolio.html">Selected Work</a></li><li><a class="u-link" href="#studio">Studio</a></li></ul></nav>
+    <div class="nav-right">
+        <a class="nav-cta" href="#contact" data-magnetic>Start a Project <span aria-hidden="true">&nearr;</span></a>
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span></button>
+    </div>
+</header>
+<div class="menu" id="menu" data-lenis-prevent>
+    <nav aria-label="Mobile"><ul><li><a href="index.html" aria-current="page">Home<small>01</small></a></li><li><a href="services.html">Services<small>02</small></a></li><li><a href="portfolio.html">Selected Work<small>03</small></a></li><li><a href="#studio">Studio<small>04</small></a></li><li><a href="#contact">Start a Project<small>&nearr;</small></a></li></ul></nav>
+    <div class="menu-foot"><a class="u-link meta" href="https://www.instagram.com/sevens__studios?igsh=NjM0b3M2Y2VsNnhh" target="_blank" rel="noopener">Instagram</a><a class="u-link meta" href="https://www.facebook.com/share/16ZVUCbBjR/" target="_blank" rel="noopener">Facebook</a><a class="u-link meta" href="https://x.com/SEVENS_STUDIOS?t=yWi266ypjMMNjPtiTRb6mA&amp;s=09" target="_blank" rel="noopener">X</a><a class="u-link meta" href="https://www.linkedin.com/in/seven-s-studios-29b815372?utm_source=share&amp;utm_campaign=share_via&amp;utm_content=profile&amp;utm_medium=android_app" target="_blank" rel="noopener">LinkedIn</a><a class="u-link meta" href="mailto:vishal15v2006@gmail.com">Email</a><a class="u-link meta" href="https://wa.me/919344304597" target="_blank" rel="noopener">WhatsApp</a></div>
+</div>
 
+<main id="main">
+    <section class="hero env-obsidian" aria-labelledby="hero-title">
+        <div class="hero-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="hero-emblem" aria-hidden="true"><img src="assets/img/brand/emblem.svg" alt="" width="1000" height="1000"></div>
+        <p class="hero-side meta" aria-hidden="true">Design &times; Technology &times; Motion</p>
+        <div class="hero-inner wrap">
+            <div class="hero-meta meta">
+                <span>Creative technology studio</span>
+                <span>Madurai, India</span>
+            </div>
+            <h1 id="hero-title" class="hero-title">
+                <span class="mask l1"><span>Ideas.</span></span>
+                <span class="mask l2"><span><em>Designed.</em></span></span>
+                <span class="mask l3"><span>Engineered.</span></span>
+            </h1>
+            <div class="hero-foot">
+                <p class="lede">We turn ambitious ideas into distinctive digital experiences through design, technology, motion and imagination.</p>
+                <div class="hero-actions">
+                    <a class="btn" href="portfolio.html" data-magnetic>Explore Work <span class="arrow" aria-hidden="true">&rarr;</span></a>
+                    <a class="btn btn--line" href="#contact" data-magnetic>Start a Project</a>
+                </div>
+                <a class="hero-scroll meta" href="#work"><span>Scroll</span><i aria-hidden="true"></i></a>
+            </div>
+        </div>
+    </section>
 
-    <div id="hero-3d"></div>
+    <section class="marquee env-obsidian" aria-label="Design, develop, animate, create, engineer, imagine">
+        <div aria-hidden="true">
+            <div class="mq-row mq-a"><div class="mq-track"><div class="mq-set"><span>Design</span><i></i><span>Develop</span><i></i><span>Animate</span><i></i><span>Create</span><i></i><span>Engineer</span><i></i><span>Imagine</span><i></i></div><div class="mq-set"><span>Design</span><i></i><span>Develop</span><i></i><span>Animate</span><i></i><span>Create</span><i></i><span>Engineer</span><i></i><span>Imagine</span><i></i></div></div></div>
+            <div class="mq-row mq-b"><div class="mq-track"><div class="mq-set"><span>identity</span><i></i><span>interfaces</span><i></i><span>film</span><i></i><span>effects</span><i></i><span>dimension</span><i></i><span>motion</span><i></i></div><div class="mq-set"><span>identity</span><i></i><span>interfaces</span><i></i><span>film</span><i></i><span>effects</span><i></i><span>dimension</span><i></i><span>motion</span><i></i></div></div></div>
+        </div>
+    </section>
 
+    <section class="work env-graphite" id="work" aria-labelledby="work-title">
+        <div class="work-pin">
+            <div class="work-track">
+                <div class="panel panel--intro">
+                    <p class="meta muted">Selected work</p>
+                    <h2 id="work-title" class="xl" data-words>Made in the <em>studio.</em></h2>
+                    <p class="lede">Five pieces from the archive: identity, 3D, film artwork and posters.</p>
+                    <p class="meta muted work-hint" aria-hidden="true">Keep scrolling &rarr;</p>
+                </div>
 
-    <header>
-        <div class="container">
-            <nav class="navbar">
-                <a href="#home" class="logo">
-                    SEVEN'S
-                </a>
-                <ul class="nav-links">
-                    <li><a href="#home">Home</a></li>
-                    <li><a href="services.html">Services</a></li>
-                    <li><a href="portfolio.html">Portfolio</a></li>
-                    <li><a href="#testimonials">Testimonials</a></li>
-                    <li><a href="#contact">Contact</a></li>
+                <article class="panel panel--sponge" aria-label="Sponge identity">
+                    <a class="frame f-a" href="portfolio.html?project=sponge" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/graphic-design/mockups/3-960.webp" srcset="assets/img/work/portfolio/graphic-design/mockups/3-480.webp 360w, assets/img/work/portfolio/graphic-design/mockups/3-960.webp 720w, assets/img/work/portfolio/graphic-design/mockups/3-2400.webp 1800w" sizes="(min-width:1024px) 40vw, 90vw" width="3000" height="4000" alt="Sponge box on orange" loading="lazy" decoding="async" ></a>
+                    <a class="frame f-b" href="portfolio.html?project=sponge" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/graphic-design/mockups/2-960.webp" srcset="assets/img/work/portfolio/graphic-design/mockups/2-480.webp 360w, assets/img/work/portfolio/graphic-design/mockups/2-960.webp 720w, assets/img/work/portfolio/graphic-design/mockups/2-2400.webp 1800w" sizes="(min-width:1024px) 40vw, 90vw" width="3000" height="4000" alt="Sponge dispenser bottle on stone" loading="lazy" decoding="async" ></a>
+                    <a class="frame f-c" href="portfolio.html?project=sponge" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/graphic-design/mockups/9-960.webp" srcset="assets/img/work/portfolio/graphic-design/mockups/9-480.webp 360w, assets/img/work/portfolio/graphic-design/mockups/9-960.webp 720w, assets/img/work/portfolio/graphic-design/mockups/9-2400.webp 1800w" sizes="(min-width:1024px) 40vw, 90vw" width="3000" height="4000" alt="Sponge mug on green" loading="lazy" decoding="async" ></a>
+                    <div class="p-copy">
+                <p class="meta accent p-num">01 &mdash; Brand identity</p>
+                <h3 class="p-title">Sponge</h3>
+                <p class="muted p-desc">One octagonal monogram carried across twelve colourways and ten product mockups.</p>
+                <a class="text-link u-link" href="portfolio.html?project=sponge">View project <span aria-hidden="true">&rarr;</span></a>
+            </div>
+                </article>
+
+                <article class="panel panel--punch" aria-label="Poison Punch 3D renders">
+                    <a class="frame f-a" href="portfolio.html?project=poison-punch" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/3d-animation/COKE_AD1-960.webp" srcset="assets/img/work/portfolio/3d-animation/COKE_AD1-480.webp 480w, assets/img/work/portfolio/3d-animation/COKE_AD1-960.webp 960w, assets/img/work/portfolio/3d-animation/COKE_AD1-2400.webp 2400w" sizes="(min-width:1024px) 70vw, 90vw" width="3840" height="2160" alt="Poison Punch can line-up" loading="lazy" decoding="async" ></a>
+                    <a class="frame f-b" href="portfolio.html?project=poison-punch" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/3d-animation/COKE_AD3-960.webp" srcset="assets/img/work/portfolio/3d-animation/COKE_AD3-480.webp 480w, assets/img/work/portfolio/3d-animation/COKE_AD3-960.webp 960w, assets/img/work/portfolio/3d-animation/COKE_AD3-2400.webp 2400w" sizes="(min-width:1024px) 40vw, 90vw" width="3840" height="2160" alt="Close view of the Poison Punch label with condensation" loading="lazy" decoding="async" ></a>
+                    <div class="p-copy">
+                <p class="meta accent p-num">02 &mdash; 3D product visualisation</p>
+                <h3 class="p-title">Poison <em>Punch</em></h3>
+                <p class="muted p-desc">Four rendered frames of a drink can: line-up, close-ups and condensation detail.</p>
+                <a class="text-link u-link" href="portfolio.html?project=poison-punch">View project <span aria-hidden="true">&rarr;</span></a>
+            </div>
+                </article>
+
+                <article class="panel panel--void" aria-label="Void Station key art">
+                    <a class="frame f-a" href="portfolio.html?project=void-station" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-960.webp" srcset="assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-480.webp 480w, assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-960.webp 960w, assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-2400.webp 2400w" sizes="100vw" width="3840" height="2160" alt="Void Station key art" loading="lazy" decoding="async" ></a>
+                    <div class="p-copy">
+                <p class="meta accent p-num">03 &mdash; Film key art &middot; VFX</p>
+                <h3 class="p-title">Void <em>Station</em></h3>
+                <p class="muted p-desc">Poster artwork for Void Station, a VFX short film.</p>
+                <a class="text-link u-link" href="portfolio.html?project=void-station">View project <span aria-hidden="true">&rarr;</span></a>
+            </div>
+                </article>
+
+                <article class="panel panel--stag" aria-label="Stag Motorcycles identity">
+                    <a class="frame f-a" href="portfolio.html?project=stag" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-4-960.webp" srcset="assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-4-480.webp 480w, assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-4-960.webp 960w, assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-4-2400.webp 2400w" sizes="(min-width:1024px) 40vw, 90vw" width="4000" height="4000" alt="Stag Motorcycles mark on a dark ground" loading="lazy" decoding="async" ></a>
+                    <a class="frame f-b" href="portfolio.html?project=stag" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-5-960.webp" srcset="assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-5-480.webp 480w, assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-5-960.webp 960w, assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-5-2400.webp 2400w" sizes="(min-width:1024px) 40vw, 90vw" width="4000" height="4000" alt="Stag Motorcycles mark, colour variant" loading="lazy" decoding="async" ></a>
+                    <a class="frame f-c" href="portfolio.html?project=stag" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-9-960.webp" srcset="assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-9-480.webp 480w, assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-9-960.webp 960w, assets/img/work/portfolio/graphic-design/logos/Stag_AutomobilesArtboard-9-2400.webp 2400w" sizes="(min-width:1024px) 40vw, 90vw" width="4000" height="4000" alt="Stag Motorcycles mark, light variant" loading="lazy" decoding="async" ></a>
+                    <div class="p-copy">
+                <p class="meta accent p-num">04 &mdash; Logo &amp; identity</p>
+                <h3 class="p-title">Stag <em>Motorcycles</em></h3>
+                <p class="muted p-desc">A line-drawn stag mark, tested across ten light and dark grounds.</p>
+                <a class="text-link u-link" href="portfolio.html?project=stag">View project <span aria-hidden="true">&rarr;</span></a>
+            </div>
+                </article>
+
+                <article class="panel panel--posters" aria-label="Poster series">
+                    <a class="frame f-a" href="portfolio.html?project=posters" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/graphic-design/posters/Porsche-Poster-960.webp" srcset="assets/img/work/portfolio/graphic-design/posters/Porsche-Poster-480.webp 360w, assets/img/work/portfolio/graphic-design/posters/Porsche-Poster-960.webp 720w, assets/img/work/portfolio/graphic-design/posters/Porsche-Poster-2400.webp 1800w" sizes="(min-width:1024px) 24vw, 45vw" width="3000" height="4000" alt="Porsche 911 poster" loading="lazy" decoding="async" ></a>
+                    <a class="frame f-b" href="portfolio.html?project=posters" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/graphic-design/posters/Burgerman-Final-960.webp" srcset="assets/img/work/portfolio/graphic-design/posters/Burgerman-Final-480.webp 360w, assets/img/work/portfolio/graphic-design/posters/Burgerman-Final-960.webp 720w, assets/img/work/portfolio/graphic-design/posters/Burgerman-Final-2400.webp 1800w" sizes="(min-width:1024px) 28vw, 60vw" width="3000" height="4000" alt="Burger promotion poster" loading="lazy" decoding="async" ></a>
+                    <a class="frame f-c" href="portfolio.html?project=posters" data-cursor="Open" tabindex="-1" aria-hidden="true"><img src="assets/img/work/portfolio/graphic-design/posters/Headphones-960.webp" srcset="assets/img/work/portfolio/graphic-design/posters/Headphones-480.webp 360w, assets/img/work/portfolio/graphic-design/posters/Headphones-960.webp 720w, assets/img/work/portfolio/graphic-design/posters/Headphones-2400.webp 1800w" sizes="(min-width:1024px) 24vw, 45vw" width="3000" height="4000" alt="Gaming headphones poster" loading="lazy" decoding="async" ></a>
+                    <div class="p-copy">
+                <p class="meta accent p-num">05 &mdash; Poster design</p>
+                <h3 class="p-title">Poster <em>series</em></h3>
+                <p class="muted p-desc">Six advertising layouts spanning food, technology, footwear and cars.</p>
+                <a class="text-link u-link" href="portfolio.html?project=posters">View project <span aria-hidden="true">&rarr;</span></a>
+            </div>
+                </article>
+
+                <div class="panel panel--end">
+                    <a class="end-link" href="portfolio.html" data-cursor="Open"><span class="l">See all<br><em>the work</em></span><span class="end-arrow" aria-hidden="true">&rarr;</span></a>
+                </div>
+            </div>
+            <div class="work-ui meta" aria-hidden="true">
+                <span class="work-count">01 / 05</span>
+                <div class="work-bar"><i></i></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="services env-ivory section wrap" id="services" aria-labelledby="services-title" data-env-rise>
+        <div class="section-head meta"><span>Services</span><span class="muted">06 disciplines</span></div>
+        <h2 id="services-title" class="xl services-title" data-words>What we <em>make,</em> and how it fits together.</h2>
+        <div class="svc-layout">
+            <ul class="svc-list">
+            <li class="svc is-active" data-svc="graphic-design">
+                <h3><button type="button" class="svc-title" id="svc-btn-graphic-design" aria-expanded="true" aria-controls="svc-body-graphic-design">
+                    <span class="meta">01</span><span class="svc-name">Graphic Design</span><span class="svc-mark" aria-hidden="true"></span>
+                </button></h3>
+                <div class="svc-body" id="svc-body-graphic-design" role="region" aria-labelledby="svc-btn-graphic-design">
+                    <div class="svc-body-in">
+                        <p class="muted">Identity systems, logos, posters, mockups and campaign artwork.</p>
+                        <figure class="svc-inline"><img src="assets/img/work/portfolio/graphic-design/mockups/3-960.webp" srcset="assets/img/work/portfolio/graphic-design/mockups/3-480.webp 360w, assets/img/work/portfolio/graphic-design/mockups/3-960.webp 720w, assets/img/work/portfolio/graphic-design/mockups/3-2400.webp 1800w" sizes="(min-width:900px) 40vw, 90vw" width="3000" height="4000" alt="Sponge logo on a white product box against orange" loading="lazy" decoding="async" ><figcaption class="meta">Selected work &mdash; Sponge packaging mockup</figcaption></figure>
+                        <a class="text-link u-link" href="services.html#graphic-design">Explore Graphic Design <span aria-hidden="true">&rarr;</span></a>
+                    </div>
+                </div>
+            </li>
+            <li class="svc" data-svc="web-development">
+                <h3><button type="button" class="svc-title" id="svc-btn-web-development" aria-expanded="false" aria-controls="svc-body-web-development">
+                    <span class="meta">02</span><span class="svc-name">Web Development</span><span class="svc-mark" aria-hidden="true"></span>
+                </button></h3>
+                <div class="svc-body" id="svc-body-web-development" role="region" aria-labelledby="svc-btn-web-development">
+                    <div class="svc-body-in">
+                        <p class="muted">Responsive websites and web apps, designed and built as one piece of work.</p>
+                        <figure class="svc-inline"><div class="wire wire--web" aria-hidden="true"><div class="wire-bar"><i></i><i></i><i></i></div><div class="wire-body"><b class="w1"></b><b class="w2"></b><b class="w3"></b><b class="w4"></b><b class="w5"></b><b class="w6"></b></div></div><figcaption class="meta">Illustrative layout study</figcaption></figure>
+                        <a class="text-link u-link" href="services.html#web-development">Explore Web Development <span aria-hidden="true">&rarr;</span></a>
+                    </div>
+                </div>
+            </li>
+            <li class="svc" data-svc="app-development">
+                <h3><button type="button" class="svc-title" id="svc-btn-app-development" aria-expanded="false" aria-controls="svc-body-app-development">
+                    <span class="meta">03</span><span class="svc-name">App Development</span><span class="svc-mark" aria-hidden="true"></span>
+                </button></h3>
+                <div class="svc-body" id="svc-body-app-development" role="region" aria-labelledby="svc-btn-app-development">
+                    <div class="svc-body-in">
+                        <p class="muted">Mobile applications for iOS and Android, from prototype to store release.</p>
+                        <figure class="svc-inline"><div class="wire wire--app" aria-hidden="true"><div class="phone"><b class="a1"></b><b class="a2"></b><b class="a3"></b><b class="a4"></b><b class="a5"></b></div><div class="phone phone--b"><b class="a1"></b><b class="a3"></b><b class="a3"></b><b class="a3"></b><b class="a5"></b></div></div><figcaption class="meta">Illustrative interface study</figcaption></figure>
+                        <a class="text-link u-link" href="services.html#app-development">Explore App Development <span aria-hidden="true">&rarr;</span></a>
+                    </div>
+                </div>
+            </li>
+            <li class="svc" data-svc="video-production">
+                <h3><button type="button" class="svc-title" id="svc-btn-video-production" aria-expanded="false" aria-controls="svc-body-video-production">
+                    <span class="meta">04</span><span class="svc-name">Video Production</span><span class="svc-mark" aria-hidden="true"></span>
+                </button></h3>
+                <div class="svc-body" id="svc-body-video-production" role="region" aria-labelledby="svc-btn-video-production">
+                    <div class="svc-body-in">
+                        <p class="muted">Editing, colour, sound and motion graphics for brand and social film.</p>
+                        <figure class="svc-inline"><img src="assets/media/studio-ident-poster.webp" width="1600" height="686" alt="Frame from the Seven&#x27;s Studios 3D logo ident" loading="lazy" decoding="async"><figcaption class="meta">Studio work &mdash; 3D logo ident, frame</figcaption></figure>
+                        <a class="text-link u-link" href="services.html#video-production">Explore Video Production <span aria-hidden="true">&rarr;</span></a>
+                    </div>
+                </div>
+            </li>
+            <li class="svc" data-svc="vfx-cgi">
+                <h3><button type="button" class="svc-title" id="svc-btn-vfx-cgi" aria-expanded="false" aria-controls="svc-body-vfx-cgi">
+                    <span class="meta">05</span><span class="svc-name">VFX &amp; CGI</span><span class="svc-mark" aria-hidden="true"></span>
+                </button></h3>
+                <div class="svc-body" id="svc-body-vfx-cgi" role="region" aria-labelledby="svc-btn-vfx-cgi">
+                    <div class="svc-body-in">
+                        <p class="muted">Compositing, tracking, simulations and CGI that sit inside the shot.</p>
+                        <figure class="svc-inline"><img src="assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-960.webp" srcset="assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-480.webp 480w, assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-960.webp 960w, assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-2400.webp 2400w" sizes="(min-width:900px) 40vw, 90vw" width="3840" height="2160" alt="Void Station short film key art: a space station against a violet sun" loading="lazy" decoding="async" ><figcaption class="meta">Selected work &mdash; Void Station key art</figcaption></figure>
+                        <a class="text-link u-link" href="services.html#vfx-cgi">Explore VFX &amp; CGI <span aria-hidden="true">&rarr;</span></a>
+                    </div>
+                </div>
+            </li>
+            <li class="svc" data-svc="3d-animation">
+                <h3><button type="button" class="svc-title" id="svc-btn-3d-animation" aria-expanded="false" aria-controls="svc-body-3d-animation">
+                    <span class="meta">06</span><span class="svc-name">3D Animation</span><span class="svc-mark" aria-hidden="true"></span>
+                </button></h3>
+                <div class="svc-body" id="svc-body-3d-animation" role="region" aria-labelledby="svc-btn-3d-animation">
+                    <div class="svc-body-in">
+                        <p class="muted">Product visualisation, modelling, lighting and animated storytelling.</p>
+                        <figure class="svc-inline"><img src="assets/img/work/portfolio/3d-animation/COKE_AD1-960.webp" srcset="assets/img/work/portfolio/3d-animation/COKE_AD1-480.webp 480w, assets/img/work/portfolio/3d-animation/COKE_AD1-960.webp 960w, assets/img/work/portfolio/3d-animation/COKE_AD1-2400.webp 2400w" sizes="(min-width:900px) 40vw, 90vw" width="3840" height="2160" alt="Five 3D-rendered Poison Punch cans" loading="lazy" decoding="async" ><figcaption class="meta">Selected work &mdash; Poison Punch 3D render</figcaption></figure>
+                        <a class="text-link u-link" href="services.html#3d-animation">Explore 3D Animation <span aria-hidden="true">&rarr;</span></a>
+                    </div>
+                </div>
+            </li>
+            </ul>
+            <div class="svc-stage" aria-hidden="true"><div class="svc-stage-in"><figure class="svc-shot is-active" data-shot="graphic-design"><div class="svc-shot-media"><img src="assets/img/work/portfolio/graphic-design/mockups/3-960.webp" srcset="assets/img/work/portfolio/graphic-design/mockups/3-480.webp 360w, assets/img/work/portfolio/graphic-design/mockups/3-960.webp 720w, assets/img/work/portfolio/graphic-design/mockups/3-2400.webp 1800w" sizes="(min-width:900px) 40vw, 90vw" width="3000" height="4000" alt="Sponge logo on a white product box against orange" loading="lazy" decoding="async" ></div><figcaption class="meta">Selected work &mdash; Sponge packaging mockup</figcaption></figure><figure class="svc-shot" data-shot="web-development"><div class="svc-shot-media"><div class="wire wire--web" aria-hidden="true"><div class="wire-bar"><i></i><i></i><i></i></div><div class="wire-body"><b class="w1"></b><b class="w2"></b><b class="w3"></b><b class="w4"></b><b class="w5"></b><b class="w6"></b></div></div></div><figcaption class="meta">Illustrative layout study</figcaption></figure><figure class="svc-shot" data-shot="app-development"><div class="svc-shot-media"><div class="wire wire--app" aria-hidden="true"><div class="phone"><b class="a1"></b><b class="a2"></b><b class="a3"></b><b class="a4"></b><b class="a5"></b></div><div class="phone phone--b"><b class="a1"></b><b class="a3"></b><b class="a3"></b><b class="a3"></b><b class="a5"></b></div></div></div><figcaption class="meta">Illustrative interface study</figcaption></figure><figure class="svc-shot" data-shot="video-production"><div class="svc-shot-media"><img src="assets/media/studio-ident-poster.webp" width="1600" height="686" alt="Frame from the Seven&#x27;s Studios 3D logo ident" loading="lazy" decoding="async"></div><figcaption class="meta">Studio work &mdash; 3D logo ident, frame</figcaption></figure><figure class="svc-shot" data-shot="vfx-cgi"><div class="svc-shot-media"><img src="assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-960.webp" srcset="assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-480.webp 480w, assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-960.webp 960w, assets/img/work/portfolio/3d-animation/Void_Station_Poster_2-2400.webp 2400w" sizes="(min-width:900px) 40vw, 90vw" width="3840" height="2160" alt="Void Station short film key art: a space station against a violet sun" loading="lazy" decoding="async" ></div><figcaption class="meta">Selected work &mdash; Void Station key art</figcaption></figure><figure class="svc-shot" data-shot="3d-animation"><div class="svc-shot-media"><img src="assets/img/work/portfolio/3d-animation/COKE_AD1-960.webp" srcset="assets/img/work/portfolio/3d-animation/COKE_AD1-480.webp 480w, assets/img/work/portfolio/3d-animation/COKE_AD1-960.webp 960w, assets/img/work/portfolio/3d-animation/COKE_AD1-2400.webp 2400w" sizes="(min-width:900px) 40vw, 90vw" width="3840" height="2160" alt="Five 3D-rendered Poison Punch cans" loading="lazy" decoding="async" ></div><figcaption class="meta">Selected work &mdash; Poison Punch 3D render</figcaption></figure></div></div>
+        </div>
+        <p class="services-more"><a class="btn" href="services.html" data-magnetic>All services in detail <span class="arrow" aria-hidden="true">&rarr;</span></a></p>
+    </section>
+
+    <section class="studio env-violet section" id="studio" aria-labelledby="studio-title">
+        <div class="studio-ghost" aria-hidden="true"><svg class="" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false"><path d="M464.3 0.0 L563.3 1.2 L564.4 2.3 L599.0 5.8 L622.0 12.7 L626.6 12.7 L658.8 24.2 L661.1 26.5 L669.2 28.8 L694.5 41.4 L710.6 50.6 L714.0 54.1 L719.8 56.4 L730.1 64.4 L737.1 67.9 L741.7 72.5 L744.0 72.5 L788.8 108.2 L794.6 115.1 L808.4 126.6 L841.8 161.1 L868.2 193.3 L892.4 229.0 L894.7 235.9 L901.6 246.3 L913.1 272.7 L918.9 290.0 L922.3 308.4 L903.9 307.2 L902.8 306.1 L889.0 306.1 L887.8 304.9 L862.5 304.9 L861.3 303.8 L837.2 303.8 L836.0 302.6 L764.7 303.8 L764.7 295.7 L769.3 273.9 L769.3 246.3 L764.7 226.7 L764.7 220.9 L750.9 186.4 L745.1 176.1 L727.8 151.9 L701.4 125.4 L664.6 100.1 L641.5 88.6 L616.2 79.4 L612.8 79.4 L604.7 75.9 L600.1 75.9 L595.5 73.6 L574.8 71.3 L566.7 69.0 L556.4 69.0 L555.2 67.9 L534.5 66.7 L533.4 65.6 L445.9 65.6 L444.8 66.7 L434.4 66.7 L433.3 67.9 L402.2 71.3 L383.8 75.9 L373.4 80.6 L366.5 81.7 L342.3 93.2 L327.4 102.4 L311.3 115.1 L291.7 135.8 L279.1 156.5 L271.0 178.4 L271.0 186.4 L269.9 187.6 L271.0 208.3 L279.1 224.4 L300.9 246.3 L323.9 261.2 L379.2 286.5 L391.8 290.0 L420.6 301.5 L441.3 307.2 L448.2 310.7 L467.8 315.3 L487.3 322.2 L509.2 326.8 L521.9 331.4 L535.7 333.7 L551.8 339.5 L569.0 342.9 L580.6 347.5 L593.2 349.8 L596.7 352.1 L603.6 353.3 L634.6 363.6 L638.1 365.9 L648.4 368.2 L654.2 371.7 L666.9 375.1 L672.6 378.6 L689.9 384.3 L700.2 390.1 L720.9 398.2 L723.2 400.5 L729.0 401.6 L731.3 403.9 L733.6 403.9 L738.2 407.4 L740.5 407.4 L798.0 437.3 L803.8 441.9 L811.9 445.3 L821.1 452.2 L830.3 456.8 L863.6 479.9 L884.3 496.0 L915.4 523.6 L944.2 557.0 L946.5 562.7 L956.8 577.7 L966.1 597.2 L970.7 611.0 L971.8 623.7 L973.0 624.9 L973.0 654.8 L967.2 681.2 L953.4 714.6 L936.1 743.4 L917.7 768.7 L905.1 782.5 L901.6 788.3 L897.0 791.7 L893.6 797.5 L841.8 849.3 L779.6 902.2 L749.7 924.1 L719.8 943.6 L695.6 957.4 L679.5 964.3 L668.0 971.2 L662.3 972.4 L650.7 978.1 L643.8 979.3 L623.1 987.3 L609.3 989.6 L599.0 993.1 L587.5 994.2 L581.7 996.5 L500.0 1000.0 L410.2 996.5 L397.6 993.1 L390.7 993.1 L381.5 989.6 L375.7 989.6 L355.0 982.7 L351.6 982.7 L348.1 980.4 L332.0 975.8 L323.9 971.2 L318.2 970.1 L281.4 951.7 L258.3 936.7 L252.6 934.4 L244.5 927.5 L242.2 927.5 L234.2 920.6 L218.1 910.2 L175.5 875.7 L153.6 856.2 L99.5 800.9 L75.4 771.0 L57.0 743.4 L38.6 706.6 L30.5 680.1 L28.2 652.5 L27.0 651.3 L27.0 641.0 L28.2 639.8 L51.2 641.0 L52.4 642.1 L114.5 642.1 L115.7 641.0 L137.5 641.0 L138.7 639.8 L187.0 637.5 L188.1 639.8 L185.8 643.3 L184.7 653.6 L181.2 662.8 L181.2 668.6 L177.8 681.2 L176.6 727.3 L177.8 728.4 L177.8 737.6 L181.2 749.1 L181.2 753.7 L183.5 757.2 L187.0 772.2 L203.1 805.5 L214.6 822.8 L228.4 840.0 L248.0 859.6 L262.9 871.1 L264.1 873.4 L280.2 884.9 L309.0 902.2 L350.4 919.4 L358.5 920.6 L379.2 927.5 L416.0 932.1 L417.1 933.3 L481.6 934.4 L482.7 933.3 L509.2 933.3 L510.4 932.1 L519.6 932.1 L528.8 929.8 L547.2 928.7 L580.6 920.6 L596.7 914.8 L616.2 905.6 L628.9 897.6 L646.1 883.8 L666.9 858.5 L677.2 838.9 L685.3 810.1 L684.1 783.7 L676.1 765.2 L670.3 757.2 L650.7 737.6 L639.2 728.4 L599.0 704.3 L594.4 703.1 L563.3 687.0 L529.9 673.2 L524.2 672.0 L521.9 669.7 L515.0 668.6 L502.3 662.8 L439.0 642.1 L429.8 641.0 L414.8 635.2 L405.6 634.1 L379.2 624.9 L374.6 624.9 L364.2 620.3 L350.4 616.8 L330.8 608.7 L321.6 606.4 L315.9 603.0 L310.1 601.8 L304.4 598.4 L298.6 597.2 L264.1 582.3 L207.7 553.5 L202.0 548.9 L178.9 536.2 L141.0 509.8 L112.2 485.6 L89.2 462.6 L76.5 447.6 L60.4 424.6 L50.1 405.1 L50.1 402.8 L47.8 400.5 L46.6 393.6 L42.0 382.0 L38.6 363.6 L38.6 338.3 L46.6 301.5 L60.4 270.4 L82.3 235.9 L107.6 203.7 L134.1 174.9 L178.9 132.3 L215.8 101.3 L251.4 74.8 L292.9 48.3 L330.8 28.8 L366.5 15.0 L396.4 6.9 L407.9 5.8 L414.8 3.5 L435.6 2.3 L436.7 1.2Z"/></svg></div>
+        <div class="wrap">
+            <div class="section-head meta"><span>The studio</span><span class="muted">Creativity &amp; technology</span></div>
+            <h2 id="studio-title" class="studio-statement" data-scrub>One studio where <em>craft</em> and code share a table. Brand, product, film and 3D are <em>imagined together,</em> then built by people who speak all four.</h2>
+        </div>
+        <figure class="ident">
+            <div class="ident-frame">
+                <video class="ident-video" muted loop playsinline preload="none" poster="assets/media/studio-ident-poster.webp"
+                       data-src="assets/media/studio-ident.mp4" data-src-small="assets/media/studio-ident-sm.mp4" aria-label="Seven's Studios 3D logo animation"></video>
+                <div class="ident-controls">
+                    <button type="button" class="meta" data-play aria-pressed="false">Play</button>
+                    <button type="button" class="meta" data-sound aria-pressed="false">Sound off</button>
+                </div>
+            </div>
+            <figcaption class="meta wrap"><span>Studio ident &mdash; our own wordmark, modelled and animated in 3D</span><span class="muted">00:42</span></figcaption>
+        </figure>
+        <div class="studio-notes wrap">
+            <p class="lede">Seven&rsquo;s Studios is a multidisciplinary creative technology studio in Madurai. The same table handles the logo, the website that carries it and the film that launches it.</p>
+            <ul class="meta studio-tags"><li>Graphic design</li><li>Web</li><li>Apps</li><li>Video</li><li>VFX &amp; CGI</li><li>3D</li></ul>
+        </div>
+    </section>
+
+    <section class="process env-obsidian section wrap" aria-labelledby="process-title">
+        <div class="section-head meta"><span>Process</span><span class="muted">Five stages</span></div>
+        <h2 id="process-title" class="xl process-title" data-words>From first question to <em>final file.</em></h2>
+        <ol class="timeline">
+            <li class="timeline-line" aria-hidden="true"><i></i></li>
+            <li class="step">
+                <span class="step-dot" aria-hidden="true"></span>
+                <p class="meta accent">01</p>
+                <h3 class="l">Discover</h3>
+                <p class="muted">We start with your goals, audience and constraints, and agree on what the work has to achieve.</p>
+                <svg class="step-glyph" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20"/><path d="M46 46l12 12"/></svg>
+            </li>
+            <li class="step">
+                <span class="step-dot" aria-hidden="true"></span>
+                <p class="meta accent">02</p>
+                <h3 class="l">Strategize</h3>
+                <p class="muted">Scope, direction, milestones and review points are set out before production begins.</p>
+                <svg class="step-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 56L24 32l16 8 18-30"/><circle cx="24" cy="32" r="3"/><circle cx="40" cy="40" r="3"/><circle cx="58" cy="10" r="3"/></svg>
+            </li>
+            <li class="step">
+                <span class="step-dot" aria-hidden="true"></span>
+                <p class="meta accent">03</p>
+                <h3 class="l">Design</h3>
+                <p class="muted">Concepts, systems and prototypes, refined with you in structured review rounds.</p>
+                <svg class="step-glyph" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="30" height="30"/><circle cx="40" cy="40" r="18"/></svg>
+            </li>
+            <li class="step">
+                <span class="step-dot" aria-hidden="true"></span>
+                <p class="meta accent">04</p>
+                <h3 class="l">Develop</h3>
+                <p class="muted">Code, edit, animate and render. The approved design becomes the finished piece.</p>
+                <svg class="step-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 18L8 32l14 14M42 18l14 14-14 14M37 12L27 52"/></svg>
+            </li>
+            <li class="step">
+                <span class="step-dot" aria-hidden="true"></span>
+                <p class="meta accent">05</p>
+                <h3 class="l">Deliver</h3>
+                <p class="muted">Final files, source material and handover notes, with support once you are live.</p>
+                <svg class="step-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 32h42M36 16l16 16-16 16M60 10v44"/></svg>
+            </li>
+        </ol>
+    </section>
+
+    <section class="creds env-grey section wrap" aria-labelledby="creds-title" data-env-rise>
+        <div class="section-head meta"><span>Why Seven&rsquo;s</span><span class="muted">What you can count on</span></div>
+        <h2 id="creds-title" class="l creds-title" data-words>Fewer hand-offs. <em>Clearer</em> work.</h2>
+        <ol class="cred-list"><li data-reveal="rise"><span class="meta">01</span><h3 class="m">One team, six disciplines</h3><p class="muted">Identity, code, film and 3D are planned together, so the pieces match when they meet.</p></li><li data-reveal="rise"><span class="meta">02</span><h3 class="m">Your files, handed over</h3><p class="muted">Final artwork, source code and master renders come to you at the end of the project.</p></li><li data-reveal="rise"><span class="meta">03</span><h3 class="m">Reviews built in</h3><p class="muted">Work moves through structured review rounds before anything is signed off.</p></li><li data-reveal="rise"><span class="meta">04</span><h3 class="m">Support after launch</h3><p class="muted">Maintenance and updates are available for the websites and apps we ship.</p></li></ol>
+    </section>
+
+    <section class="contact env-obsidian section wrap" id="contact" aria-labelledby="contact-title">
+        <div class="cta">
+            <div class="cta-frame">
+                <svg aria-hidden="true"><rect x="0" y="0" width="100%" height="100%" pathLength="1"/></svg><i></i><i></i><i></i><i></i>
+                <p class="meta accent">Start a project</p>
+                <h2 id="contact-title" class="xl" data-words>Have something worth <em>creating?</em></h2>
+                <div class="cta-actions">
+                    <a class="btn" href="#enquiry" data-magnetic>Start a Project <span class="arrow" aria-hidden="true">&darr;</span></a>
+                    <a class="btn btn--line" href="mailto:vishal15v2006@gmail.com" data-magnetic>Email</a>
+                    <a class="btn btn--line" href="https://wa.me/919344304597" target="_blank" rel="noopener" data-magnetic>WhatsApp</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="enquiry" id="enquiry">
+            <div class="enquiry-info">
+                <h3 class="l">Tell us<br>about <em>it.</em></h3>
+                <p class="muted">The form opens WhatsApp with your message ready to send. Nothing is stored on this site.</p>
+                <dl>
+                    <div><dt class="meta">Studio</dt><dd>Near Perumal Kovil, South Mada Street, Madurai 625001</dd></div>
+                    <div><dt class="meta">Phone</dt><dd><a class="u-link" href="tel:+919344304597">+91 93443 04597</a></dd></div>
+                    <div><dt class="meta">Email</dt><dd><a class="u-link" href="mailto:vishal15v2006@gmail.com">vishal15v2006@gmail.com</a></dd></div>
+                    <div><dt class="meta">Hours</dt><dd>Monday to Friday, 9 AM to 6 PM</dd></div>
+                </dl>
+            </div>
+            <form id="enquiry-form" novalidate>
+                <div class="field"><label class="meta" for="f-name">Your name *</label><input id="f-name" name="name" autocomplete="name" required></div>
+                <div class="field"><label class="meta" for="f-phone">Mobile number, with country code *</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91" required></div>
+                <div class="field"><label class="meta" for="f-reason">What do you need? *</label>
+                    <select id="f-reason" name="reason" required><option value="">Choose one</option><option>Graphic design</option><option>Web development</option><option>App development</option><option>Video production</option><option>VFX &amp; CGI</option><option>3D animation</option><option>Feedback / complaint</option><option>Something else</option></select></div>
+                <div class="field"><label class="meta" for="f-message">Message (optional)</label><textarea id="f-message" name="message" rows="4"></textarea></div>
+                <button class="btn" type="submit" data-magnetic>Send via WhatsApp <span class="arrow" aria-hidden="true">&rarr;</span></button>
+                <p class="form-status" role="status" aria-live="polite"></p>
+                <noscript><p>The form needs JavaScript. <a href="https://wa.me/919344304597">Message us on WhatsApp</a> instead.</p></noscript>
+            </form>
+        </div>
+    </section>
+</main>
+<footer class="site-foot env-obsidian">
+    <div class="foot-grid">
+        <div>
+            <h2 class="meta">Studio</h2>
+            <p class="m foot-pitch">Six disciplines, <em>one</em> creative technology studio.</p>
+        </div>
+        <nav aria-label="Footer">
+            <h2 class="meta">Index</h2>
+            <ul>
+                <li><a class="u-link" href="index.html">Home</a></li>
+                <li><a class="u-link" href="services.html">Services</a></li>
+                <li><a class="u-link" href="portfolio.html">Selected Work</a></li>
+                <li><a class="u-link" href="#contact">Contact</a></li>
+            </ul>
+        </nav>
+        <nav aria-label="Services">
+            <h2 class="meta">Disciplines</h2>
+            <ul><li><a class="u-link" href="services.html#graphic-design">Graphic Design</a></li><li><a class="u-link" href="services.html#web-development">Web Development</a></li><li><a class="u-link" href="services.html#app-development">App Development</a></li><li><a class="u-link" href="services.html#video-production">Video Production</a></li><li><a class="u-link" href="services.html#vfx-cgi">VFX &amp; CGI</a></li><li><a class="u-link" href="services.html#3d-animation">3D Animation</a></li></ul>
+        </nav>
+        <div>
+            <h2 class="meta">Contact</h2>
+            <address>
+                <ul>
+                    <li><a class="u-link" href="mailto:vishal15v2006@gmail.com">Email us</a></li>
+                    <li><a class="u-link" href="https://wa.me/919344304597" target="_blank" rel="noopener">WhatsApp</a></li>
+                    <li><a class="u-link" href="tel:+919344304597">+91 93443 04597</a></li>
                 </ul>
-                <div class="mobile-toggle">
-                    <i class="fas fa-bars"></i>
-                </div>
-            </nav>
-        </div>
-    </header>
-
-
-
-    <section class="hero" id="home">
-        <div class="container">
-            <div class="hero-content">
-                <h1 class="cosmic-title">Transform Ideas into Cosmic Masterpieces</h1>
-                <p>We blend creativity with cosmic technology to craft stellar digital experiences that captivate
-                    audiences and elevate brands.</p>
-                <div class="hero-buttons">
-                    <a href="services.html" class="btn">Explore Services</a>
-                    <a href="#contact" class="btn btn-secondary">Schedule Consultation</a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-
-    <section class="section" id="services">
-        <div class="container">
-            <div class="section-title">
-                <h2 class="cosmic-title">Our Cosmic Services</h2>
-                <p>Intergalactic digital solutions crafted to bring your vision to life</p>
-            </div>
-            <div class="services-grid">
-
-                <div class="service-card">
-                    <div class="service-icon">
-                        <i class="fas fa-palette"></i>
-                    </div>
-                    <h3 id="galaxy-design">Galaxy Design</h3>
-                    <p>Stellar visual identities, branding, and marketing materials</p>
-                    <div class="service-learn-more">
-                        <a href="services.html#galaxy-design" class="btn">Learn More</a>
-                    </div>
-                </div>
-
-
-                <div class="service-card">
-                    <div class="service-icon">
-                        <i class="fas fa-mobile-alt"></i>
-                    </div>
-                    <h3 id="cosmic-app-dev">Cosmic App Dev</h3>
-                    <p>Intuitive mobile applications for iOS and Android platforms</p>
-                    <div class="service-learn-more">
-                        <a href="services.html#cosmic-app-dev" class="btn">Learn More</a>
-                    </div>
-                </div>
-
-
-                <div class="service-card">
-                    <div class="service-icon">
-                        <i class="fas fa-laptop-code"></i>
-                    </div>
-                    <h3 id="interstellar-web">Interstellar Web</h3>
-                    <p>Responsive websites with cutting-edge design and functionality</p>
-                    <div class="service-learn-more">
-                        <a href="services.html#interstellar-web" class="btn">Learn More</a>
-                    </div>
-                </div>
-
-
-                <div class="service-card">
-                    <div class="service-icon">
-                        <i class="fas fa-video"></i>
-                    </div>
-                    <h3 id="universal-video">Universal Video</h3>
-                    <p>Professional editing for commercials, social media, and films</p>
-                    <div class="service-learn-more">
-                        <a href="services.html#universal-video" class="btn">Learn More</a>
-                    </div>
-                </div>
-
-
-                <div class="service-card">
-                    <div class="service-icon">
-                        <i class="fas fa-magic"></i>
-                    </div>
-                    <h3 id="nebula-vfx">Nebula VFX</h3>
-                    <p>Visual effects that transform ordinary footage into extraordinary</p>
-                    <div class="service-learn-more">
-                        <a href="services.html#nebula-vfx" class="btn">Learn More</a>
-                    </div>
-                </div>
-
-
-                <div class="service-card">
-                    <div class="service-icon">
-                        <i class="fas fa-cube"></i>
-                    </div>
-                    <h3 id="universe-animation">Universe Animation</h3>
-                    <p>Immersive animations for product visualization and storytelling</p>
-                    <div class="service-learn-more">
-                        <a href="services.html#universe-animation" class="btn">Learn More</a>
-                    </div>
-                </div>
-            </div>
-            
-            <div style="text-align: center; margin-top: 40px;">
-                <a href="services.html" class="btn" style="padding: 14px 36px; font-size: 15px;">
-                    <i class="fas fa-sparkles"></i> View Full Services & Capabilities Page →
-                </a>
-            </div>
-        </div>
-    </section>
-
-<!--
-    <section class="portfolio-showcase" id="portfolio">
-        <div class="container">
-            <div class="section-title">
-                <h2 class="cosmic-title">Cosmic Portfolio</h2>
-                <p>Showcasing our stellar digital solutions and creative expertise</p>
-            </div>
-            <div class="portfolio-grid">
-                <div class="portfolio-item">
-                    <div class="portfolio-3d-container" id="portfolio-3d-1"></div>
-                    <div class="portfolio-content">
-                        <h4>Galaxy Identity Design</h4>
-                        <p>Complete visual identity for space tech startup</p>
-                    </div>
-                </div>
-                <div class="portfolio-item">
-                    <div class="portfolio-3d-container" id="portfolio-3d-2"></div>
-                    <div class="portfolio-content">
-                        <h4>Cosmic App Design</h4>
-                        <p>Astronomy tracking application UI/UX</p>
-                    </div>
-                </div>
-                <div class="portfolio-item">
-                    <div class="portfolio-3d-container" id="portfolio-3d-3"></div>
-                    <div class="portfolio-content">
-                        <h4>Interstellar Website</h4>
-                        <p>Premium cosmic experience development</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-    </section>-->
-
-
-    <div class="modal" id="service-modal">
-        <div class="modal-overlay" id="modal-overlay"></div>
-        <div class="modal-container" id="modal-container">
-            <div class="modal-header">
-                <h3 class="modal-title" id="modal-title">Service Details</h3>
-                <button class="modal-close" id="modal-close"><i class="fas fa-times"></i></button>
-            </div>
-            <div class="modal-body">
-                <div class="modal-3d-container" id="modal-3d"></div>
-                <div id="modal-content"></div>
-            </div>
+            </address>
+            <h2 class="meta" style="margin-top:28px">Follow</h2>
+            <ul><li><a class="u-link" href="https://www.instagram.com/sevens__studios?igsh=NjM0b3M2Y2VsNnhh" target="_blank" rel="noopener">Instagram</a></li><li><a class="u-link" href="https://www.facebook.com/share/16ZVUCbBjR/" target="_blank" rel="noopener">Facebook</a></li><li><a class="u-link" href="https://x.com/SEVENS_STUDIOS?t=yWi266ypjMMNjPtiTRb6mA&amp;s=09" target="_blank" rel="noopener">X</a></li><li><a class="u-link" href="https://www.linkedin.com/in/seven-s-studios-29b815372?utm_source=share&amp;utm_campaign=share_via&amp;utm_content=profile&amp;utm_medium=android_app" target="_blank" rel="noopener">LinkedIn</a></li></ul>
         </div>
     </div>
-
-
-    <section class="section features" id="features-of-sevens">
-        <div class="container">
-            <div class="section-title">
-                <h2 class="cosmic-title">Why Choose SEVEN'S</h2>
-                <p>The stellar experience that sets us apart from the competition</p>
-            </div>
-            <div class="features-grid">
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-lightbulb"></i>
-                    </div>
-                    <h3>Cosmic Creativity</h3>
-                    <p>We constantly explore innovative approaches to deliver cutting-edge creative solutions for your
-                        business.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-gem"></i>
-                    </div>
-                    <h3>Stellar Quality</h3>
-                    <p>Every project undergoes rigorous quality control to ensure excellence in every detail and
-                        pixel-perfect execution.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-sync-alt"></i>
-                    </div>
-                    <h3>Universal Methodology</h3>
-                    <p>Our flexible process adapts to your needs, delivering results faster without compromising
-                        quality.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-lock"></i>
-                    </div>
-                    <h3>Interstellar Security</h3>
-                    <p>We implement enterprise-grade security protocols to protect your data and digital assets.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-headset"></i>
-                    </div>
-                    <h3>Galactic Support</h3>
-                    <p>Our team provides ongoing support and maintenance to ensure your solutions perform optimally.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-chart-line"></i>
-                    </div>
-                    <h3>Data-Driven Insights</h3>
-                    <p>We leverage analytics to inform creative decisions and continuously optimize your digital
-                        presence.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-
-    <section class="stats">
-        <div class="container">
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <img src="SEVEN.png">
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <div class="comp-vid">
-        <video src="main.mp4" autoplay muted loop
-            style="width: 95%; height: auto; z-index: 100; position: relative; left: 2.5%;"></video>
+    <a class="foot-mark" href="index.html" aria-label="Seven's Studios, home" style="display:block">
+        <span class="ink" aria-hidden="true"></span>
+        <span class="script serif" aria-hidden="true">studios</span>
+    </a>
+    <div class="foot-base meta">
+        <span>&copy; <span data-year>2026</span> Seven&rsquo;s Studios</span>
+        <span>Madurai, India &mdash; <span data-clock>IST</span></span>
+        <span>Set in Space Grotesk &amp; Instrument Serif</span>
+        <button class="meta u-link" type="button" data-top>Back to top &uarr;</button>
     </div>
-
-
-    <section class="section testimonials" id="testimonials">
-        <div class="container">
-            <div class="section-title">
-                <h2 class="cosmic-title">Client Experiences</h2>
-                <p>What industry leaders say about our cosmic services</p>
-            </div>
-            <div class="testimonial-slider">
-                <div class="testimonial active">
-                    <div class="testimonial-content">
-                        <p>SEVEN'S transformed our digital presence with their innovative cosmic approach. The team's
-                            attention to detail and commitment to excellence resulted in a solution that not only met
-                            but exceeded our expectations. Their ability to blend aesthetics with functionality is
-                            unparalleled.</p>
-                    </div>
-                    <div class="client-info">
-                        <div class="client-avatar">
-                            <img src="p.png" alt="Sarah Johnson">
-                        </div>
-                        <div class="client-details">
-                            <h4>Sarah Johnson</h4>
-
-                        </div>
-                    </div>
-                </div>
-                <div class="testimonial">
-                    <div class="testimonial-content">
-                        <p>Working with SEVEN'S was a game-changer for our brand. Their cosmic insights and technical
-                            expertise elevated our market position significantly. The mobile application they developed
-                            has seen a 70% increase in user engagement since launch.</p>
-                    </div>
-                    <div class="client-info">
-                        <div class="client-avatar">
-                            <img src="p.png" alt="Michael Chen">
-                        </div>
-                        <div class="client-details">
-                            <h4>Michael Chen</h4>
-
-                        </div>
-                    </div>
-                </div>
-                <div class="testimonial">
-                    <div class="testimonial-content">
-                        <p>The animation work created by SEVEN'S has provided us with stunning visual assets that
-                            perfectly capture our brand identity. Their creative team demonstrated deep expertise and
-                            delivered a robust solution that has enhanced our marketing campaigns.</p>
-                    </div>
-                    <div class="client-info">
-                        <div class="client-avatar">
-                            <img src="p.png" alt="Emily Rodriguez">
-                        </div>
-                        <div class="client-details">
-                            <h4>Emily Rodriguez</h4>
-                        </div>
-                    </div>
-                </div>
-                <div class="testimonial-nav">
-                    <button><i class="fas fa-arrow-left"></i></button>
-                    <button><i class="fas fa-arrow-right"></i></button>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="section contact" id="contact">
-        <div class="container">
-            <div class="section-title">
-                <h2 class="cosmic-title">Connect With Us</h2>
-                <p>Begin your journey toward stellar creative experiences</p>
-            </div>
-            <div class="contact-grid">
-                <div class="contact-info">
-                    <h3>Get In Touch</h3>
-                    <div class="contact-detail">
-                        <div class="contact-icon">
-                            <i class="fas fa-map-marker-alt"></i>
-                        </div>
-                        <div class="contact-text">
-                            <h4>Location</h4>
-                            <p>Near perumal kovil, South mada street, Madurai-625001</p>
-                        </div>
-                    </div>
-                    <div class="contact-detail">
-                        <div class="contact-icon">
-                            <i class="fas fa-phone-alt"></i>
-                        </div>
-                        <div class="contact-text">
-                            <h4>Phone</h4>
-                            <p>+91 93443 04597</p>
-                        </div>
-                    </div>
-                    <div class="contact-detail">
-                        <div class="contact-icon">
-                            <i class="fas fa-envelope"></i>
-                        </div>
-                        <div class="contact-text">
-                            <h4>Email</h4>
-                            <p><a href="mailto:contact@SEVEN'S.example">vishal15v2006@gmail.com</a></p>
-                        </div>
-                    </div>
-                    <div class="contact-detail">
-                        <div class="contact-icon">
-                            <i class="fas fa-clock"></i>
-                        </div>
-                        <div class="contact-text">
-                            <h4>Hours</h4>
-                            <p>Monday-Friday: 9AM - 6PM</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="contact-form">
-                    <form id="whatsappForm">
-                        <div id="notification" class="notification"></div>
-                        <div class="form-group-s">
-                            <input type="text" placeholder="Your Name" class="form-control-s" id="name">
-                        </div>
-
-                        <div class="form-group-s">
-                            <input type="tel" placeholder="Mobile Number (with country code)" class="form-control-s"
-                                id="phone">
-                        </div>
-
-                        <div class="custom-select-wrapper">
-                            <div class="custom-select-trigger">Reason for Contact</div>
-                            <div class="custom-options">
-                                <span class="custom-option" data-value="Graphic designing">Graphic designing</span>
-                                <span class="custom-option" data-value="App development">App development</span>
-                                <span class="custom-option" data-value="Web development">Web development</span>
-                                <span class="custom-option" data-value="Video editing">Video editing</span>
-                                <span class="custom-option" data-value="VFX">VFX</span>
-                                <span class="custom-option" data-value="Animation">Animation</span>
-                                <span class="custom-option" data-value="Feedback">Feedback/Complaint</span>
-                                <span class="custom-option" data-value="Other">Other Reason</span>
-                            </div>
-                            <input type="hidden" id="reason" name="reason">
-                        </div>
-
-                        <div class="form-group-s">
-                            <textarea placeholder="Your Message(optional)" rows="5" class="form-control-s"
-                                id="message"></textarea>
-                        </div>
-
-                        <button type="submit" class="btns">
-                            <i class="fab fa-whatsapp"></i> Send via WhatsApp
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </section>
-
-
-    <div id="footer-3d"></div>
-
-
-    <footer>
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-column">
-                    <h3>SEVEN'S</h3>
-                    <p>Transforming visions into cosmic digital experiences by blending innovation, creativity, and technical excellence.</p>
-                    <div class="social-links">
-                        <a href="https://www.instagram.com/sevens__studios?igsh=NjM0b3M2Y2VsNnhh"><i
-                                class="fab fa-instagram"></i></a>
-                        <a href="https://www.facebook.com/share/16ZVUCbBjR/"><i class="fab fa-facebook-f"></i></a>
-                        <a href="https://x.com/SEVENS_STUDIOS?t=yWi266ypjMMNjPtiTRb6mA&s=09"><i
-                                class="fab fa-twitter"></i></a>
-                        <a
-                            href="https://www.linkedin.com/in/seven-s-studios-29b815372?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app"><i
-                                class="fab fa-linkedin-in"></i></a>
-                    </div>
-                </div>
-                <div class="footer-column">
-                    <h3>Quick Links</h3>
-                    <ul class="footer-links">
-                        <li><a href="#home"><i class="fas fa-chevron-right"></i> Home</a></li>
-                        <li><a href="services.html"><i class="fas fa-chevron-right"></i> Services</a></li>
-                        <li><a href="portfolio.html"><i class="fas fa-chevron-right"></i> Portfolio</a></li>
-                        <li><a href="#testimonials"><i class="fas fa-chevron-right"></i> Testimonials</a></li>
-                        <li><a href="#contact"><i class="fas fa-chevron-right"></i> Contact</a></li>
-                    </ul>
-                </div>
-                <div class="footer-column">
-                    <h3>Services</h3>
-                    <ul class="footer-links">
-                        <li><a href="services.html#galaxy-design"><i class="fas fa-chevron-right"></i> Galaxy Design</a></li>
-                        <li><a href="services.html#cosmic-app-dev"><i class="fas fa-chevron-right"></i> Cosmic App Dev</a></li>
-                        <li><a href="services.html#interstellar-web"><i class="fas fa-chevron-right"></i> Interstellar Web</a></li>
-                        <li><a href="services.html#universal-video"><i class="fas fa-chevron-right"></i> Universal Video</a></li>
-                        <li><a href="services.html#nebula-vfx"><i class="fas fa-chevron-right"></i> Nebula VFX</a></li>
-                        <li><a href="services.html#universe-animation"><i class="fas fa-chevron-right"></i> Universe Animation</a></li>
-                    </ul>
-                </div>
-                <div class="footer-column">
-                    <h3>Newsletter</h3>
-                    <p>Subscribe to receive cosmic insights and updates.</p>
-                    <form id="newsletterForm" class="footer-form">
-                        <div id="newsletterNotification" class="notification"></div>
-                        <div class="form-group">
-                            <input type="email" id="newsletterEmail" placeholder="Your Email" class="form-control"
-                                style="color: #f0f0ff;">
-                            <button type="submit"><i class="fas fa-paper-plane"></i></button>
-                        </div>
-                    </form>
-                    <img src="icon.png">
-                    <img class="img2" src="SEVEN.png">
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; 2025 SEVEN'S studios. All rights reserved. Designed with <i class="fas fa-heart"
-                        style="color: var(--accent);"></i></p>
-            </div>
-        </div>
-    </footer>
-
-
-    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
-    <script>
-
-        particlesJS("particles-js", {
-            particles: {
-                number: { value: 150, density: { enable: true, value_area: 800 } },
-                color: { value: "#ffffff" },
-                shape: { type: "circle", stroke: { width: 0, color: "#000000" } },
-                opacity: { value: 0.5, random: true },
-                size: { value: 2, random: true },
-                line_linked: {
-                    enable: true,
-                    distance: 150,
-                    color: "#8a4fff",
-                    opacity: 0.1,
-                    width: 1
-                },
-                move: {
-                    enable: true,
-                    speed: 1,
-                    direction: "none",
-                    random: true,
-                    straight: false,
-                    out_mode: "out",
-                    bounce: false
-                }
-            },
-            interactivity: {
-                detect_on: "canvas",
-                events: {
-                    onhover: { enable: true, mode: "repulse" },
-                    onclick: { enable: true, mode: "push" },
-                    resize: true
-                },
-                modes: {
-                    repulse: { distance: 100, duration: 0.4 },
-                    push: { particles_nb: 4 }
-                }
-            },
-            retina_detect: true
-        });
-
-
-        const mobileToggle = document.querySelector('.mobile-toggle');
-        const navLinks = document.querySelector('.nav-links');
-
-        mobileToggle.addEventListener('click', () => {
-            navLinks.classList.toggle('active');
-        });
-
-
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    window.scrollTo({
-                        top: target.offsetTop - 80,
-                        behavior: 'smooth'
-                    });
-
-
-                    navLinks.classList.remove('active');
-                }
-            });
-        });
-
-
-        const testimonials = document.querySelectorAll('.testimonial');
-        const prevBtn = document.querySelector('.testimonial-nav button:first-child');
-        const nextBtn = document.querySelector('.testimonial-nav button:last-child');
-        let currentIndex = 0;
-
-        function showTestimonial(index) {
-            testimonials.forEach(testimonial => testimonial.classList.remove('active'));
-            testimonials[index].classList.add('active');
-            currentIndex = index;
-        }
-
-        prevBtn.addEventListener('click', () => {
-            currentIndex = (currentIndex - 1 + testimonials.length) % testimonials.length;
-            showTestimonial(currentIndex);
-        });
-
-        nextBtn.addEventListener('click', () => {
-            currentIndex = (currentIndex + 1) % testimonials.length;
-            showTestimonial(currentIndex);
-        });
-
-
-        const serviceCards = document.querySelectorAll('.service-card');
-
-        serviceCards.forEach(card => {
-            card.addEventListener('mousemove', (e) => {
-                const rect = card.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-
-                const centerX = rect.width / 2;
-                const centerY = rect.height / 2;
-
-                const angleY = (x - centerX) / 8;
-                const angleX = (centerY - y) / 8;
-
-                card.style.transform = `perspective(1000px) rotateX(${angleX}deg) rotateY(${angleY}deg) translateZ(20px)`;
-            });
-
-            card.addEventListener('mouseleave', () => {
-                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateZ(0)';
-            });
-        });
-
-
-        const formControls = document.querySelectorAll('.form-control');
-
-        formControls.forEach(control => {
-            control.addEventListener('focus', () => {
-                control.style.background = 'rgba(138, 79, 255, 0.1)';
-                control.style.borderColor = 'var(--primary)';
-            });
-
-            control.addEventListener('blur', () => {
-                control.style.background = 'rgba(138, 79, 255, 0.05)';
-                control.style.borderColor = 'rgba(138, 79, 255, 0.1)';
-            });
-        });
-
-
-        const modal = document.getElementById('service-modal');
-        const modalOverlay = document.getElementById('modal-overlay');
-        const modalContainer = document.getElementById('modal-container');
-        const modalTitle = document.getElementById('modal-title');
-        const modalContent = document.getElementById('modal-content');
-        const modalClose = document.getElementById('modal-close');
-        const learnMoreButtons = document.querySelectorAll('.learn-more-btn');
-
-
-        const serviceDetails = {
-            'graphic-design': {
-                title: 'Galaxy Design',
-                icon: 'fas fa-palette',
-                content: `
-                    <div class="modal-service-icon">
-                        <i class="fas fa-palette"></i>
-                    </div>
-                    <div class="modal-content">
-                        <h4>Visual Identity & Branding</h4>
-                        <p>Our graphic design service creates compelling visual identities that communicate your brand's essence and values to your audience.</p>
-                        
-                        <h4>What We Offer:</h4>
-                        <ul>
-                            <li>Logo design and brand identity systems</li>
-                            <li>Marketing collateral (brochures, flyers, banners)</li>
-                            <li>Social media graphics and templates</li>
-                            <li>Packaging design and product labeling</li>
-                            <li>Infographics and data visualization</li>
-                        </ul>
-                        
-                        <h4>Design Process:</h4>
-                        <ul>
-                            <li>Comprehensive brand discovery</li>
-                            <li>Creative concept development</li>
-                            <li>Iterative design refinement</li>
-                            <li>Final file delivery in all required formats</li>
-                            <li>Brand style guide creation</li>
-                        </ul>
-                    </div>
-                `
-            },
-            'app-development': {
-                title: 'Cosmic App Dev',
-                icon: 'fas fa-mobile-alt',
-                content: `
-                    <div class="modal-service-icon">
-                        <i class="fas fa-mobile-alt"></i>
-                    </div>
-                    <div class="modal-content">
-                        <h4>Native Mobile Solutions</h4>
-                        <p>We develop high-performance mobile applications that provide seamless user experiences across iOS and Android platforms.</p>
-                        
-                        <h4>Development Process:</h4>
-                        <ul>
-                            <li>Requirement analysis and prototyping</li>
-                            <li>UI/UX design with user testing</li>
-                            <li>Native iOS and Android development</li>
-                            <li>API integration and backend development</li>
-                            <li>Rigorous quality assurance testing</li>
-                            <li>App store deployment and maintenance</li>
-                        </ul>
-                        
-                        <h4>Technology Stack:</h4>
-                        <ul>
-                            <li>Swift for iOS development</li>
-                            <li>Kotlin for Android development</li>
-                            <li>React Native for cross-platform solutions</li>
-                            <li>Firebase and AWS for backend</li>
-                            <li>GraphQL and RESTful APIs</li>
-                        </ul>
-                    </div>
-                `
-            },
-            'web-development': {
-                title: 'Interstellar Web',
-                icon: 'fas fa-laptop-code',
-                content: `
-                    <div class="modal-service-icon">
-                        <i class="fas fa-laptop-code"></i>
-                    </div>
-                    <div class="modal-content">
-                        <h4>Modern Web Experiences</h4>
-                        <p>We create responsive, high-performance websites that deliver exceptional user experiences and drive business results.</p>
-                        
-                        <h4>Our Approach:</h4>
-                        <ul>
-                            <li>Custom website design and development</li>
-                            <li>E-commerce solutions with payment integration</li>
-                            <li>Content Management System implementation</li>
-                            <li>Progressive Web App development</li>
-                            <li>Search Engine Optimization (SEO)</li>
-                        </ul>
-                        
-                        <h4>Technology Expertise:</h4>
-                        <ul>
-                            <li>HTML5, CSS3, JavaScript (ES6+)</li>
-                            <li>React, Angular, Vue.js frameworks</li>
-                            <li>Node.js, Python, PHP backend</li>
-                            <li>WordPress, Shopify, Magento platforms</li>
-                            <li>Database solutions: MySQL, MongoDB</li>
-                        </ul>
-                    </div>
-                `
-            },
-            'video-editing': {
-                title: 'Universal Video',
-                icon: 'fas fa-video',
-                content: `
-                    <div class="modal-service-icon">
-                        <i class="fas fa-video"></i>
-                    </div>
-                    <div class="modal-content">
-                        <h4>Professional Video Production</h4>
-                        <p>We transform raw footage into compelling visual stories that engage audiences and communicate your message effectively.</p>
-                        
-                        <h4>Our Services:</h4>
-                        <ul>
-                            <li>Commercial and promotional videos</li>
-                            <li>Social media content and ads</li>
-                            <li>Corporate training and explainer videos</li>
-                            <li>Event coverage and highlights</li>
-                            <li>Documentary storytelling</li>
-                        </ul>
-                        
-                        <h4>Editing Process:</h4>
-                        <ul>
-                            <li>Footage organization and selection</li>
-                            <li>Storyboarding and narrative development</li>
-                            <li>Color correction and grading</li>
-                            <li>Audio enhancement and sound design</li>
-                            <li>Motion graphics and text animation</li>
-                            <li>Final export in required formats</li>
-                        </ul>
-                    </div>
-                `
-            },
-            'vfx-graphics': {
-                title: 'Nebula VFX',
-                icon: 'fas fa-magic',
-                content: `
-                    <div class="modal-service-icon">
-                        <i class="fas fa-magic"></i>
-                    </div>
-                    <div class="modal-content">
-                        <h4>Visual Effects & Motion Graphics</h4>
-                        <p>We create stunning visual effects that transform ordinary footage into extraordinary visual experiences.</p>
-                        
-                        <h4>Our VFX Solutions:</h4>
-                        <ul>
-                            <li>Green screen compositing and keying</li>
-                            <li>3D integration with live footage</li>
-                            <li>Particle and fluid simulations</li>
-                            <li>Motion tracking and match moving</li>
-                            <li>Destruction and environmental effects</li>
-                        </ul>
-                        
-                        <h4>Technical Expertise:</h4>
-                        <ul>
-                            <li>Adobe After Effects and Premiere Pro</li>
-                            <li>Cinema 4D and Blender integration</li>
-                            <li>Nuke compositing</li>
-                            <li>Real-time VFX with Unreal Engine</li>
-                            <li>Advanced color grading with DaVinci Resolve</li>
-                        </ul>
-                    </div>
-                `
-            },
-            '3d-animation': {
-                title: 'Universe Animation',
-                icon: 'fas fa-cube',
-                content: `
-                    <div class="modal-service-icon">
-                        <i class="fas fa-cube"></i>
-                    </div>
-                    <div class="modal-content">
-                        <h4>Immersive 3D Animation</h4>
-                        <p>We create captivating 3D animations that bring your ideas to life and engage your audience through visual storytelling.</p>
-                        
-                        <h4>Our Animation Services:</h4>
-                        <ul>
-                            <li>Product visualization and demonstration</li>
-                            <li>Character animation and rigging</li>
-                            <li>Architectural visualization</li>
-                            <li>Medical and scientific animation</li>
-                            <li>Animated explainer videos</li>
-                        </ul>
-                        
-                        <h4>Production Pipeline:</h4>
-                        <ul>
-                            <li>Concept development and storyboarding</li>
-                            <li>3D modeling and texturing</li>
-                            <li>Rigging and character setup</li>
-                            <li>Animation and motion capture</li>
-                            <li>Lighting and rendering</li>
-                            <li>Compositing and final delivery</li>
-                        </ul>
-                    </div>
-                `
-            }
-        };
-
-
-        learnMoreButtons.forEach(button => {
-            button.addEventListener('click', function (e) {
-                e.preventDefault();
-                const serviceId = this.getAttribute('data-service');
-                const service = serviceDetails[serviceId];
-
-                if (service) {
-                    modalTitle.textContent = service.title;
-                    modalContent.innerHTML = service.content;
-                    modal.style.display = 'block';
-                    document.body.style.overflow = 'hidden';
-
-
-                    initModal3D(serviceId);
-
-
-                    setTimeout(() => {
-                        modalContainer.classList.add('active');
-                    }, 10);
-                }
-            });
-        });
-
-
-        function closeModal() {
-            modalContainer.classList.remove('active');
-            setTimeout(() => {
-                modal.style.display = 'none';
-                document.body.style.overflow = 'auto';
-            }, 300);
-        }
-
-        modalClose.addEventListener('click', closeModal);
-        modalOverlay.addEventListener('click', closeModal);
-
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modal.style.display === 'block') {
-                closeModal();
-            }
-        });
-
-
-        function init3DScenes() {
-
-            initHero3D();
-
-
-            initPortfolio3D();
-
-
-            initFooter3D();
-        }
-
-
-        function initHero3D() {
-            const scene = new THREE.Scene();
-            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 10000);
-            const renderer = new THREE.WebGLRenderer({ alpha: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            document.getElementById('hero-3d').appendChild(renderer.domElement);
-
-
-            const blackHoleGeometry = new THREE.SphereGeometry(1.5, 64, 64);
-            const blackHoleMaterial = new THREE.MeshBasicMaterial({
-                color: 0x000000,
-                opacity: 1
-            });
-            const blackHole = new THREE.Mesh(blackHoleGeometry, blackHoleMaterial);
-            scene.add(blackHole);
-
-
-            const diskGeometry = new THREE.RingGeometry(2, 4, 64);
-            const diskMaterial = new THREE.MeshBasicMaterial({
-                color: 0x7300ff,
-                side: THREE.DoubleSide,
-                transparent: true,
-                opacity: 0.6
-            });
-            const disk = new THREE.Mesh(diskGeometry, diskMaterial);
-            disk.rotation.x = Math.PI / 2;
-            scene.add(disk);
-
-
-            const starsGeometry = new THREE.BufferGeometry();
-            const starsCount = 4000;
-            const posArray = new Float32Array(starsCount * 3);
-            const colorsArray = new Float32Array(starsCount * 3.5);
-
-            for (let i = 0; i < starsCount * 3; i += 3) {
-
-                const radius = Math.random() * 30 + 5;
-                const angle = Math.random() * Math.PI * 2;
-                const height = (Math.random() - 0.5) * 10;
-
-                posArray[i] = Math.cos(angle) * radius;
-                posArray[i + 1] = height;
-                posArray[i + 2] = Math.sin(angle) * radius;
-
-
-                const color = new THREE.Color();
-                if (Math.random() > 0.8) {
-                    color.setRGB(0.05, 0.05, 0.3);
-                } else if (Math.random() > 0.5) {
-                    color.setRGB(0.5, 0.5, 1);
-                } else {
-                    color.setRGB(1, 1, 1);
-                }
-                colorsArray[i] = color.r;
-                colorsArray[i + 1] = color.g;
-                colorsArray[i + 2] = color.b;
-            }
-
-            starsGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-            starsGeometry.setAttribute('color', new THREE.BufferAttribute(colorsArray, 3));
-
-            const starsMaterial = new THREE.PointsMaterial({
-                size: 0.1,
-                vertexColors: true,
-                transparent: true,
-                opacity: 0.8
-            });
-
-            const stars = new THREE.Points(starsGeometry, starsMaterial);
-            scene.add(stars);
-
-
-            const planet1Geometry = new THREE.SphereGeometry(0.8, 32, 32);
-            const planet1Material = new THREE.MeshStandardMaterial({
-                color: 0xff4f9a,
-                wireframe: true
-            });
-            const planet1 = new THREE.Mesh(planet1Geometry, planet1Material);
-            planet1.position.set(8, 2, 0);
-            scene.add(planet1);
-
-            const planet2Geometry = new THREE.SphereGeometry(0.6, 30, 30);
-            const planet2Material = new THREE.MeshStandardMaterial({
-                color: 0xB3E5FC,
-                wireframe: true
-            });
-            const planet2 = new THREE.Mesh(planet2Geometry, planet2Material);
-            planet2.position.set(8, 4, 10);
-            scene.add(planet2);
-
-            const planet3Geometry = new THREE.SphereGeometry(1, 40, 40);
-            const planet3Material = new THREE.MeshStandardMaterial({
-                color: 0x014421,
-                wireframe: true
-            });
-            const planet3 = new THREE.Mesh(planet3Geometry, planet3Material);
-            planet3.position.set(8, 0, 0);
-            scene.add(planet3);
-
-
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.1);
-            scene.add(ambientLight);
-
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-            directionalLight.position.set(1, 1, 1);
-            scene.add(directionalLight);
-
-            const pointLight = new THREE.PointLight(0x8a4fff, 1, 100);
-            pointLight.position.set(0, 0, 0);
-            scene.add(pointLight);
-
-            camera.position.z = 5;
-
-
-            let mouseX = 0;
-            let mouseY = 0;
-
-            document.addEventListener('mousemove', (event) => {
-                mouseX = (event.clientX / window.innerWidth) * 2 - 1;
-                mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
-            });
-
-
-            function animate() {
-                requestAnimationFrame(animate);
-
-
-                blackHole.rotation.y += 0.005;
-                disk.rotation.y += 0.01;
-                disk.rotation.z += 0.005;
-
-
-                planet1.position.x = Math.cos(Date.now() * 0.0003) * 8;
-                planet1.position.y = Math.sin(Date.now() * 0.0003) * 8;
-                planet1.position.z = Math.sin(Date.now() * 0.0003) * 8;
-                planet1.rotation.x += 0.009;
-                planet1.rotation.y += 0.007;
-                planet1.rotation.z += 0.008;
-
-
-                planet2.position.x = Math.cos(Date.now() * -0.0006) * 6.5;
-                planet2.position.y = Math.sin(Date.now() * 0.0006) * 6.5;
-                planet2.position.z = Math.sin(Date.now() * -0.0006) * 6.5;
-                planet2.rotation.x += 0.008;
-                planet2.rotation.y += 0.006;
-                planet2.rotation.z += 0.002;
-
-
-                planet3.position.x = Math.cos(Date.now() * -0.0005) * 5.5;
-                planet3.position.z = Math.sin(Date.now() * -0.0005) * 5.5;
-                planet3.rotation.x += 0.009;
-                planet3.rotation.y += 0.009;
-                planet3.rotation.z += 0.009;
-
-
-                camera.position.x += (mouseX * 10 - camera.position.x) * 0.05;
-                camera.position.y += (mouseY * 8 - camera.position.y) * 0.05;
-                camera.lookAt(scene.position);
-
-                renderer.render(scene, camera);
-            }
-
-
-            window.addEventListener('resize', () => {
-                camera.aspect = window.innerWidth / window.innerHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
-            });
-
-            animate();
-        }
-
-
-        function initPortfolio3D() {
-            const portfolioItems = [
-                { id: 'portfolio-3d-1', title: 'Galaxy Identity Design' },
-                { id: 'portfolio-3d-2', title: 'Cosmic App Design' },
-                { id: 'portfolio-3d-3', title: 'Interstellar Website' }
-            ];
-
-            portfolioItems.forEach((item, index) => {
-                const container = document.getElementById(item.id);
-                if (!container) return;
-
-                container.innerHTML = '';
-
-                const scene = new THREE.Scene();
-                const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
-                const renderer = new THREE.WebGLRenderer({ alpha: true });
-                renderer.setSize(container.clientWidth, container.clientHeight);
-                container.appendChild(renderer.domElement);
-
-
-                let mainObject;
-                switch (index) {
-                    case 0:
-                        const galaxyGeometry = new THREE.TorusGeometry(1.2, 0.3, 16, 100);
-                        const galaxyMaterial = new THREE.MeshBasicMaterial({
-                            color: 0x8a4fff,
-                            wireframe: true
-                        });
-                        mainObject = new THREE.Mesh(galaxyGeometry, galaxyMaterial);
-                        scene.add(mainObject);
-                        break;
-                    case 1:
-
-                        mainObject = new THREE.Group();
-
-
-                        const phoneBody = new THREE.BoxGeometry(0.8, 1.6, 0.1);
-                        const bodyMaterial = new THREE.MeshStandardMaterial({
-                            color: 0x0f0c1d,
-                            wireframe: true
-                        });
-                        const bodyMesh = new THREE.Mesh(phoneBody, bodyMaterial);
-                        mainObject.add(bodyMesh);
-
-
-                        const screenGeometry = new THREE.BoxGeometry(0.7, 1.4, -0.06);
-                        const screenMaterial = new THREE.MeshStandardMaterial({
-                            color: 0x00e6cc
-                        });
-                        const screen = new THREE.Mesh(screenGeometry, screenMaterial);
-                        screen.position.z = 0.03;
-                        mainObject.add(screen);
-
-
-                        for (let i = 0; i < 4; i++) {
-                            for (let j = 0; j < 4; j++) {
-                                const icon = new THREE.BoxGeometry(0.1, 0.1, 0.02);
-                                const iconMaterial = new THREE.MeshBasicMaterial({
-                                    color: 0xff4f9a
-                                });
-                                const appIcon = new THREE.Mesh(icon, iconMaterial);
-                                appIcon.position.set(-0.3 + i * 0.2, -0.5 + j * 0.3, 0.07);
-                                mainObject.add(appIcon);
-                            }
-                        }
-
-
-                        scene.add(mainObject);
-
-                        break;
-
-                    case 2:
-
-                        mainObject = new THREE.Group();
-
-
-                        const globe1 = new THREE.SphereGeometry(1.2, 32, 32);
-                        const globeMaterial1 = new THREE.MeshBasicMaterial({
-                            color: 0x00e6cc,
-                            wireframe: true
-                        });
-                        const globeMesh1 = new THREE.Mesh(globe1, globeMaterial1);
-                        mainObject.add(globeMesh1);
-
-
-                        const globe2 = new THREE.SphereGeometry(1.25, 32, 32);
-                        const globeMaterial2 = new THREE.MeshBasicMaterial({
-                            color: 0x8a4fff,
-                            wireframe: true
-                        });
-                        const globeMesh2 = new THREE.Mesh(globe2, globeMaterial2);
-                        mainObject.add(globeMesh2);
-
-
-                        scene.add(mainObject);
-
-
-
-                        break;
-                }
-
-
-                const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
-                scene.add(ambientLight);
-
-                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-                directionalLight.position.set(0, 1, 1);
-                scene.add(directionalLight);
-
-                camera.position.z = 2;
-
-
-                function animate() {
-                    requestAnimationFrame(animate);
-
-                    if (mainObject) {
-                        mainObject.rotation.x += 0.005;
-                        mainObject.rotation.y += 0.01;
-                    }
-
-                    renderer.render(scene, camera);
-                }
-
-                animate();
-            });
-        }
-
-
-        function initModal3D(serviceId) {
-            const container = document.getElementById('modal-3d');
-            container.innerHTML = '';
-
-            const scene = new THREE.Scene();
-            const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
-            const renderer = new THREE.WebGLRenderer({ alpha: true });
-            renderer.setSize(container.clientWidth, container.clientHeight);
-            container.appendChild(renderer.domElement);
-
-
-            let mainObject;
-
-            switch (serviceId) {
-                case 'graphic-design':
-
-                    const paletteBase = new THREE.BoxGeometry(2, 0.3, 0.5);
-                    const baseMaterial = new THREE.MeshBasicMaterial({ color: 0x333333 });
-                    const base = new THREE.Mesh(paletteBase, baseMaterial);
-                    scene.add(base);
-
-
-                    const colors = [0xff4f9a, 0xaff21a, 0x00e6cc, 0xffcc00, 0x8a4fff];
-                    for (let i = 0; i < 5; i++) {
-                        const swatch = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 32);
-                        const swatchMaterial = new THREE.MeshBasicMaterial({ color: colors[i] });
-                        const colorSwatch = new THREE.Mesh(swatch, swatchMaterial);
-                        colorSwatch.position.set(-1.6 + i * 0.8, 0.25, 0);
-                        scene.add(colorSwatch);
-                    }
-                    break;
-
-                case 'app-development':
-
-                    const phoneBody = new THREE.BoxGeometry(0.8, 1.6, 0.1);
-                    const bodyMaterial = new THREE.MeshBasicMaterial({ color: 0x473889 });
-                    const phone = new THREE.Mesh(phoneBody, bodyMaterial);
-                    scene.add(phone);
-
-
-                    const screen = new THREE.PlaneGeometry(0.7, 1.4);
-                    const screenMaterial = new THREE.MeshBasicMaterial({
-                        color: 0x00e6cc,
-                        wireframe: true
-                    });
-                    const phoneScreen = new THREE.Mesh(screen, screenMaterial);
-                    phoneScreen.position.z = 0.06;
-                    scene.add(phoneScreen);
-                    break;
-
-                case 'web-development':
-
-                    const globe = new THREE.SphereGeometry(1.2, 16, 16);
-                    const globeMaterial = new THREE.MeshBasicMaterial({
-                        color: 0x8a4fff,
-                        wireframe: true
-                    });
-                    mainObject = new THREE.Mesh(globe, globeMaterial);
-                    scene.add(mainObject);
-
-
-                    const connections = new THREE.LineSegments(
-                        new THREE.WireframeGeometry(globe),
-                        new THREE.LineBasicMaterial({ color: 0x00e6cc })
-                    );
-                    scene.add(connections);
-                    break;
-
-                case 'video-editing':
-
-                    for (let i = 0; i < 5; i++) {
-                        const filmStrip = new THREE.BoxGeometry(1.2, 0.8, 0.05);
-                        const filmMaterial = new THREE.MeshBasicMaterial({
-                            color: 0x473889,
-                            wireframe: true
-                        });
-                        const strip = new THREE.Mesh(filmStrip, filmMaterial);
-                        strip.position.set(0, -1.2 + i * 0.6, 0);
-                        scene.add(strip);
-
-
-                        for (let j = 0; j < 3; j++) {
-                            const frame = new THREE.PlaneGeometry(0.3, 0.5);
-                            const frameMaterial = new THREE.MeshBasicMaterial({
-                                color: 0x8a4fff,
-                                side: THREE.DoubleSide
-                            });
-                            const filmFrame = new THREE.Mesh(frame, frameMaterial);
-                            filmFrame.position.set(-0.4 + j * 0.4, -1.2 + i * 0.6, 0.03);
-                            scene.add(filmFrame);
-                        }
-                    }
-                    break;
-
-                case 'vfx-graphics':
-
-                    const particlesGeometry = new THREE.BufferGeometry();
-                    const particlesCount = 500;
-                    const particlesPosArray = new Float32Array(particlesCount * 3);
-
-                    for (let i = 0; i < particlesCount; i++) {
-                        const radius = 2 + Math.random() * 2;
-                        const theta = Math.random() * Math.PI * 2;
-                        const phi = Math.acos(2 * Math.random() - 1);
-
-                        const x = radius * Math.sin(phi) * Math.cos(theta);
-                        const y = radius * Math.sin(phi) * Math.sin(theta);
-                        const z = radius * Math.cos(phi);
-
-                        particlesPosArray[i * 3] = x;
-                        particlesPosArray[i * 3 + 1] = y;
-                        particlesPosArray[i * 3 + 2] = z;
-                    }
-
-                    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(particlesPosArray, 3));
-
-                    const particlesMaterial = new THREE.PointsMaterial({
-                        size: 0.05,
-                        color: 0x00e6cc,
-                        transparent: true,
-                        opacity: 0.8,
-                        sizeAttenuation: true
-                    });
-
-                    mainObject = new THREE.Points(particlesGeometry, particlesMaterial);
-                    scene.add(mainObject);
-
-                    break;
-
-                case '3d-animation':
-
-                    const knotGeometry = new THREE.TorusKnotGeometry(1, 0.3, 128, 32);
-                    const knotMaterial = new THREE.MeshBasicMaterial({
-                        color: 0xff4f9a,
-                        wireframe: true
-                    });
-                    mainObject = new THREE.Mesh(knotGeometry, knotMaterial);
-                    scene.add(mainObject);
-                    break;
-
-                default:
-
-                    const galaxyGeometry = new THREE.TorusGeometry(1.5, 0.4, 16, 100);
-                    const galaxyMaterial = new THREE.MeshBasicMaterial({
-                        color: 0x8a4fff,
-                        wireframe: true
-                    });
-                    mainObject = new THREE.Mesh(galaxyGeometry, galaxyMaterial);
-                    scene.add(mainObject);
-            }
-
-
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
-            scene.add(ambientLight);
-
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-            directionalLight.position.set(1, 1, 1);
-            scene.add(directionalLight);
-
-            camera.position.z = 3;
-
-
-            const controls = new THREE.OrbitControls(camera, renderer.domElement);
-            controls.enableDamping = true;
-            controls.dampingFactor = 0.05;
-
-
-            function animate() {
-                requestAnimationFrame(animate);
-
-                if (mainObject) {
-                    mainObject.rotation.x += 0.005;
-                    mainObject.rotation.y += 0.01;
-                }
-
-                controls.update();
-                renderer.render(scene, camera);
-            }
-
-            animate();
-        }
-
-
-        window.addEventListener('load', () => {
-            init3DScenes();
-
-
-            createBackgroundStars();
-        });
-
-
-        function createBackgroundStars() {
-            const cosmicOverlay = document.querySelector('.cosmic-overlay');
-            const starsCount = 100;
-
-            for (let i = 0; i < starsCount; i++) {
-                const star = document.createElement('div');
-                star.classList.add('star');
-
-
-                const left = Math.random() * 100;
-                const top = Math.random() * 100;
-
-
-                const size = Math.random() * 3 + 1;
-
-                star.style.cssText = `
-                    left: ${left}%;
-                    top: ${top}%;
-                    width: ${size}px;
-                    height: ${size}px;
-                    animation-delay: ${Math.random() * 5}s;
-                `;
-
-                cosmicOverlay.appendChild(star);
-            }
-        }
-    </script>
-
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const form = document.getElementById('whatsappForm');
-            const notification = document.getElementById('notification');
-
-            form.addEventListener('submit', function (e) {
-                e.preventDefault();
-
-                const name = document.getElementById('name').value.trim();
-                const phone = document.getElementById('phone').value.trim();
-                const reason = document.getElementById('reason').value.trim();
-                const message = document.getElementById('message').value.trim();
-                const receiver = 9344304597;
-
-
-                if (!name || !phone || !reason) {
-                    showNotification('Please fill in all required fields', true);
-                    return;
-                }
-
-
-                const cleanPhone = phone.replace(/\s+/g, '');
-                if (!/^\d{8,15}$/.test(cleanPhone)) {
-                    showNotification('Phone number must be 8–15 digits with no letters or symbols.', true);
-                    return;
-                }
-
-
-                let fullMessage = `Hello, my name is ${name}.\n`;
-                fullMessage += `Mobile number : ${cleanPhone}.\n`;
-                fullMessage += `I'm contacting you regarding: ${reason}.\n`;
-                if (message) {
-                    fullMessage += `\nAdditional details:\n${message}`;
-                }
-
-                const encodedMessage = encodeURIComponent(fullMessage);
-                const whatsappDesktopUrl = `whatsapp://send?phone=${receiver}&text=${encodedMessage}`;
-                const whatsappWebUrl = `https://web.whatsapp.com/send?phone=${receiver}&text=${encodedMessage}`;
-
-
-                showNotification('Trying to open WhatsApp...', false);
-
-
-                window.location.href = whatsappDesktopUrl;
-
-
-                setTimeout(() => {
-                    window.open(whatsappWebUrl, '_blank');
-                }, 2000);
-            });
-
-
-            function showNotification(message, isError) {
-                if (!notification) return;
-
-                notification.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-circle' : 'fa-check-circle'}"></i> ${message}`;
-                notification.className = isError ? 'notification error show' : 'notification show';
-
-                setTimeout(() => {
-                    notification.classList.remove('show');
-                }, 3000);
-            }
-        });
-    </script>
-
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const newsletterForm = document.getElementById('newsletterForm');
-            const newsletterNotification = document.getElementById('newsletterNotification');
-
-            newsletterForm.addEventListener('submit', function (e) {
-                e.preventDefault();
-
-                const email = document.getElementById('newsletterEmail').value.trim();
-                const receiver = 9344304597;
-
-                if (!email) {
-                    showNewsletterNotification('Please enter your email', true);
-                    return;
-                }
-
-                // Optional: simple email validation
-                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailPattern.test(email)) {
-                    showNewsletterNotification('Please enter a valid email', true);
-                    return;
-                }
-
-                // Create WhatsApp message
-                const fullMessage = `Hello, I would like to subscribe with the following email:\n${email}`;
-                const encodedMessage = encodeURIComponent(fullMessage);
-
-                const whatsappDesktopUrl = `whatsapp://send?phone=${receiver}&text=${encodedMessage}`;
-                const whatsappWebUrl = `https://web.whatsapp.com/send?phone=${receiver}&text=${encodedMessage}`;
-
-                showNewsletterNotification('Trying to open WhatsApp...', false);
-                window.location.href = whatsappDesktopUrl;
-
-                setTimeout(() => {
-                    window.open(whatsappWebUrl, '_blank');
-                }, 2000);
-            });
-
-            function showNewsletterNotification(message, isError) {
-                if (!newsletterNotification) return;
-                newsletterNotification.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-circle' : 'fa-check-circle'}"></i> ${message}`;
-                newsletterNotification.className = isError ? 'notification error show' : 'notification show';
-                setTimeout(() => {
-                    newsletterNotification.classList.remove('show');
-                }, 3000);
-            }
-        });
-    </script>
-
-
-    <script>
-        const selectTrigger = document.querySelector('.custom-select-trigger');
-        const optionsContainer = document.querySelector('.custom-options');
-        const hiddenInput = document.getElementById('reason');
-
-        selectTrigger.addEventListener('click', () => {
-            optionsContainer.style.display = optionsContainer.style.display === 'block' ? 'none' : 'block';
-        });
-
-        document.querySelectorAll('.custom-option').forEach(option => {
-            option.addEventListener('click', () => {
-                selectTrigger.textContent = option.textContent;
-                selectTrigger.classList.add('selected');
-                hiddenInput.value = option.dataset.value;
-                optionsContainer.style.display = 'none';
-            });
-        });
-
-
-        document.addEventListener('click', function (e) {
-            if (!document.querySelector('.custom-select-wrapper').contains(e.target)) {
-                optionsContainer.style.display = 'none';
-            }
-        });
-    </script>
-
-
+</footer>
+<div class="curtain" aria-hidden="true"><svg class="" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false"><path d="M464.3 0.0 L563.3 1.2 L564.4 2.3 L599.0 5.8 L622.0 12.7 L626.6 12.7 L658.8 24.2 L661.1 26.5 L669.2 28.8 L694.5 41.4 L710.6 50.6 L714.0 54.1 L719.8 56.4 L730.1 64.4 L737.1 67.9 L741.7 72.5 L744.0 72.5 L788.8 108.2 L794.6 115.1 L808.4 126.6 L841.8 161.1 L868.2 193.3 L892.4 229.0 L894.7 235.9 L901.6 246.3 L913.1 272.7 L918.9 290.0 L922.3 308.4 L903.9 307.2 L902.8 306.1 L889.0 306.1 L887.8 304.9 L862.5 304.9 L861.3 303.8 L837.2 303.8 L836.0 302.6 L764.7 303.8 L764.7 295.7 L769.3 273.9 L769.3 246.3 L764.7 226.7 L764.7 220.9 L750.9 186.4 L745.1 176.1 L727.8 151.9 L701.4 125.4 L664.6 100.1 L641.5 88.6 L616.2 79.4 L612.8 79.4 L604.7 75.9 L600.1 75.9 L595.5 73.6 L574.8 71.3 L566.7 69.0 L556.4 69.0 L555.2 67.9 L534.5 66.7 L533.4 65.6 L445.9 65.6 L444.8 66.7 L434.4 66.7 L433.3 67.9 L402.2 71.3 L383.8 75.9 L373.4 80.6 L366.5 81.7 L342.3 93.2 L327.4 102.4 L311.3 115.1 L291.7 135.8 L279.1 156.5 L271.0 178.4 L271.0 186.4 L269.9 187.6 L271.0 208.3 L279.1 224.4 L300.9 246.3 L323.9 261.2 L379.2 286.5 L391.8 290.0 L420.6 301.5 L441.3 307.2 L448.2 310.7 L467.8 315.3 L487.3 322.2 L509.2 326.8 L521.9 331.4 L535.7 333.7 L551.8 339.5 L569.0 342.9 L580.6 347.5 L593.2 349.8 L596.7 352.1 L603.6 353.3 L634.6 363.6 L638.1 365.9 L648.4 368.2 L654.2 371.7 L666.9 375.1 L672.6 378.6 L689.9 384.3 L700.2 390.1 L720.9 398.2 L723.2 400.5 L729.0 401.6 L731.3 403.9 L733.6 403.9 L738.2 407.4 L740.5 407.4 L798.0 437.3 L803.8 441.9 L811.9 445.3 L821.1 452.2 L830.3 456.8 L863.6 479.9 L884.3 496.0 L915.4 523.6 L944.2 557.0 L946.5 562.7 L956.8 577.7 L966.1 597.2 L970.7 611.0 L971.8 623.7 L973.0 624.9 L973.0 654.8 L967.2 681.2 L953.4 714.6 L936.1 743.4 L917.7 768.7 L905.1 782.5 L901.6 788.3 L897.0 791.7 L893.6 797.5 L841.8 849.3 L779.6 902.2 L749.7 924.1 L719.8 943.6 L695.6 957.4 L679.5 964.3 L668.0 971.2 L662.3 972.4 L650.7 978.1 L643.8 979.3 L623.1 987.3 L609.3 989.6 L599.0 993.1 L587.5 994.2 L581.7 996.5 L500.0 1000.0 L410.2 996.5 L397.6 993.1 L390.7 993.1 L381.5 989.6 L375.7 989.6 L355.0 982.7 L351.6 982.7 L348.1 980.4 L332.0 975.8 L323.9 971.2 L318.2 970.1 L281.4 951.7 L258.3 936.7 L252.6 934.4 L244.5 927.5 L242.2 927.5 L234.2 920.6 L218.1 910.2 L175.5 875.7 L153.6 856.2 L99.5 800.9 L75.4 771.0 L57.0 743.4 L38.6 706.6 L30.5 680.1 L28.2 652.5 L27.0 651.3 L27.0 641.0 L28.2 639.8 L51.2 641.0 L52.4 642.1 L114.5 642.1 L115.7 641.0 L137.5 641.0 L138.7 639.8 L187.0 637.5 L188.1 639.8 L185.8 643.3 L184.7 653.6 L181.2 662.8 L181.2 668.6 L177.8 681.2 L176.6 727.3 L177.8 728.4 L177.8 737.6 L181.2 749.1 L181.2 753.7 L183.5 757.2 L187.0 772.2 L203.1 805.5 L214.6 822.8 L228.4 840.0 L248.0 859.6 L262.9 871.1 L264.1 873.4 L280.2 884.9 L309.0 902.2 L350.4 919.4 L358.5 920.6 L379.2 927.5 L416.0 932.1 L417.1 933.3 L481.6 934.4 L482.7 933.3 L509.2 933.3 L510.4 932.1 L519.6 932.1 L528.8 929.8 L547.2 928.7 L580.6 920.6 L596.7 914.8 L616.2 905.6 L628.9 897.6 L646.1 883.8 L666.9 858.5 L677.2 838.9 L685.3 810.1 L684.1 783.7 L676.1 765.2 L670.3 757.2 L650.7 737.6 L639.2 728.4 L599.0 704.3 L594.4 703.1 L563.3 687.0 L529.9 673.2 L524.2 672.0 L521.9 669.7 L515.0 668.6 L502.3 662.8 L439.0 642.1 L429.8 641.0 L414.8 635.2 L405.6 634.1 L379.2 624.9 L374.6 624.9 L364.2 620.3 L350.4 616.8 L330.8 608.7 L321.6 606.4 L315.9 603.0 L310.1 601.8 L304.4 598.4 L298.6 597.2 L264.1 582.3 L207.7 553.5 L202.0 548.9 L178.9 536.2 L141.0 509.8 L112.2 485.6 L89.2 462.6 L76.5 447.6 L60.4 424.6 L50.1 405.1 L50.1 402.8 L47.8 400.5 L46.6 393.6 L42.0 382.0 L38.6 363.6 L38.6 338.3 L46.6 301.5 L60.4 270.4 L82.3 235.9 L107.6 203.7 L134.1 174.9 L178.9 132.3 L215.8 101.3 L251.4 74.8 L292.9 48.3 L330.8 28.8 L366.5 15.0 L396.4 6.9 L407.9 5.8 L414.8 3.5 L435.6 2.3 L436.7 1.2Z"/></svg></div>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+<script defer src="assets/js/emblem-data.js"></script>
+<script defer src="assets/js/core.js"></script>
+<script defer src="assets/js/navigation.js"></script>
+<script defer src="assets/js/motion.js"></script>
+<script defer src="assets/js/three-scenes.js"></script>
+<script defer src="assets/js/home.js"></script>
 </body>
-
 </html>
