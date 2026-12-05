@@ -2,7 +2,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; padding: 0; }
 
-html { -webkit-text-size-adjust: 100%; background: var(--obsidian); }
+html { -webkit-text-size-adjust: 100%; background: var(--black); }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
@@ -12,8 +12,8 @@ body {
   font-family: var(--f-body);
   font-size: var(--t-body);
   line-height: 1.65;
-  background: var(--obsidian);
-  color: var(--white);
+  background: var(--black);
+  color: var(--soft-white);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
@@ -26,7 +26,7 @@ button { background: none; border: 0; cursor: pointer; }
 ul, ol { list-style: none; }
 
 :focus-visible { outline: 2px solid var(--accent, var(--violet)); outline-offset: 4px; }
-::selection { background: var(--violet); color: var(--obsidian); }
+::selection { background: var(--violet); color: var(--soft-white); }
 
 h1, h2, h3, h4 { font-family: var(--f-display); font-weight: 500; line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
 em, .serif { font-family: var(--f-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
@@ -36,6 +36,10 @@ em, .serif { font-family: var(--f-serif); font-style: italic; font-weight: 400; 
 .l { font-size: var(--t-l); line-height: 1; letter-spacing: -0.035em; }
 .m { font-size: var(--t-m); line-height: 1.1; }
 .s { font-size: var(--t-s); line-height: 1.35; letter-spacing: -0.01em; }
+
+/* editorial label: a short violet rule ahead of section names */
+.section-head > span:first-child::before { content: ""; display: inline-block; width: 28px; height: 2px; margin-right: 12px; vertical-align: middle; background: var(--violet); }
+.light { font-weight: 400; }
 
 .meta {
   font-family: var(--f-mono);
@@ -65,7 +69,7 @@ em, .serif { font-family: var(--f-serif); font-style: italic; font-weight: 400; 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip-link {
   position: fixed; left: 16px; top: -80px; z-index: 300;
-  background: var(--white); color: var(--obsidian); padding: 12px 18px; border-radius: 4px;
+  background: var(--soft-white); color: var(--black); padding: 12px 18px; border-radius: 4px;
 }
 .skip-link:focus { top: 16px; }
 
@@ -88,3 +92,16 @@ em, .serif { font-family: var(--f-serif); font-style: italic; font-weight: 400; 
 
 /* Elements waiting to slide in must never widen the page (clip keeps sticky + pinning intact). */
 main > section, main > nav, .site-foot { overflow-x: clip; }
+
+/*
+ * Seams: a section slides over the one before it as a rounded sheet, with a violet
+ * hairline drawing along its leading edge (--seam is scrubbed by motion.js).
+ */
+[data-seam] { position: relative; margin-top: calc(var(--seam-r) * -1); border-radius: var(--seam-r) var(--seam-r) 0 0; --seam: 1; --seam-r: clamp(20px, 3.4vw, 48px); }
+[data-seam]::after {
+  content: ""; position: absolute; left: var(--seam-r); right: var(--seam-r); top: 0; height: 2px; pointer-events: none; z-index: 6;
+  background: linear-gradient(90deg, transparent, var(--violet) 30%, var(--violet) 70%, transparent);
+  transform: scaleX(var(--seam)); opacity: calc(1.15 - var(--seam));
+}
+.section-head > span:first-child { white-space: nowrap; }
+.section-head > span:last-child { text-align: right; }

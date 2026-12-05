@@ -48,7 +48,7 @@
 
   function environment(THREE, renderer) {
     var env = new THREE.Scene();
-    env.background = new THREE.Color(0x0b0a12);
+    env.background = new THREE.Color(0x03040E);
     function panel(color, intensity, w, h, x, y, z) {
       var m = new THREE.Mesh(
         new THREE.PlaneGeometry(w, h),
@@ -58,12 +58,13 @@
       m.lookAt(0, 0, 0);
       env.add(m);
     }
-    panel(0xfaf6ee, 3.2, 7, 3, -4, 6, 4);     // warm key softbox
-    panel(0x9878ff, 3.4, 2.2, 9, 7, 0, 2);    // violet strip
-    panel(0x6fd3e0, 1.9, 1.4, 8, -7, -1, 1);  // brand cyan strip
-    panel(0xa8ded0, 0.7, 6, 1.5, 0, -6, 3);   // mint floor bounce
-    panel(0xffffff, 1.1, 10, 0.6, 0, 1.5, 8); // thin sweep line
-    panel(0xc0aeff, 0.8, 8, 8, 0, 0, -9);
+    panel(0xffffff, 3.6, 8, 4.5, -4.5, 5, 5);  // neutral key softbox
+    panel(0x9ea0ae, 1.5, 3, 9, -7, -1, 3);      // soft grey fill
+    panel(0x6d20f5, 5.2, 1.1, 9, 7, 0.5, -1);   // electric violet rim strip
+    panel(0x4f19b7, 0.55, 9, 2, 0, -6, 2);      // faint deep-violet floor reflection
+    panel(0xf4f4f6, 1.7, 11, 0.55, 0, 1.4, 8);  // thin highlight line
+    panel(0x9ea0ae, 0.35, 9, 9, 0, 0, -9);
+    panel(0x9ea0ae, 0.42, 12, 5, 0, -1, 10);    // low front card so the face never falls to black
     var pmrem = new THREE.PMREMGenerator(renderer);
     var target = pmrem.fromScene(env, 0.035);
     pmrem.dispose();
@@ -77,7 +78,7 @@
     var ctx = canvas.getContext('2d');
     var text = 'GRAPHIC DESIGN  •  WEB  •  APPS  •  VIDEO  •  VFX & CGI  •  3D ANIMATION  •  SEVEN’S STUDIOS  •  ';
     ctx.translate(size / 2, size / 2);
-    ctx.fillStyle = '#c0aeff';
+    ctx.fillStyle = '#9EA0AE';
     ctx.font = '500 52px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -106,10 +107,10 @@
       } catch (e) { return; }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.6));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.08;
 
       var scene = new THREE.Scene();
-      var camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+      var camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
       var envTarget = environment(THREE, renderer);
       scene.environment = envTarget.texture;
 
@@ -118,29 +119,29 @@
         return new THREE.Vector2((p[0] - 500) / 230, (500 - p[1]) / 230);
       }));
       var geo = new THREE.ExtrudeGeometry(shape, {
-        depth: 0.55, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.07, bevelOffset: -0.07, bevelSegments: small ? 3 : 6
+        depth: 0.55, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.07, bevelOffset: -0.07, bevelSegments: small ? 4 : 8
       });
       geo.center();
       creaseNormals(THREE, geo, 48);
       var pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
-      var left = new THREE.Color(0x8fd8e6), right = new THREE.Color(0xa189ff), mix = new THREE.Color();
+      var left = new THREE.Color(0xe4e5ec), right = new THREE.Color(0x8e90a2), mix = new THREE.Color();
       for (var i = 0; i < pos.count; i++) {
         mix.copy(left).lerp(right, THREE.MathUtils.clamp((pos.getX(i) + 2.2) / 4.4, 0, 1)).toArray(colors, i * 3);
       }
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      var face = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 1, roughness: 0.27, clearcoat: 0.8, clearcoatRoughness: 0.18 });
-      var edge = new THREE.MeshPhysicalMaterial({ color: 0xded9f2, metalness: 1, roughness: 0.14, clearcoat: 0.5 });
+      var face = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 1, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.32 });
+      var edge = new THREE.MeshPhysicalMaterial({ color: 0xdcdde4, metalness: 1, roughness: 0.22, clearcoat: 0.2 });
       var glyph = new THREE.Mesh(geo, [face, edge]);
 
       /* badge rings + lettering */
-      var ringMat = new THREE.MeshStandardMaterial({ color: 0xcfc7f2, metalness: 1, roughness: 0.22 });
+      var ringMat = new THREE.MeshStandardMaterial({ color: 0x8a8c99, metalness: 1, roughness: 0.3 });
       var seg = small ? 128 : 220;
       var ringOuter = new THREE.Mesh(new THREE.TorusGeometry(3.42, 0.022, 10, seg), ringMat);
       var ringInner = new THREE.Mesh(new THREE.TorusGeometry(2.78, 0.014, 10, seg), ringMat);
       var textTex = letteringTexture(THREE);
       var lettering = new THREE.Mesh(
         new THREE.PlaneGeometry(6.55, 6.55),
-        new THREE.MeshBasicMaterial({ map: textTex, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ map: textTex, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide })
       );
 
       var orbit = new THREE.Group();
@@ -149,9 +150,11 @@
       emblem.add(glyph, orbit);
       scene.add(emblem);
 
-      var sweep = new THREE.DirectionalLight(0xffffff, 1.3);
+      var sweep = new THREE.DirectionalLight(0xffffff, 1.15);
       scene.add(sweep);
-      var rim = new THREE.DirectionalLight(0x9878ff, 2.2);
+      var glint = new THREE.PointLight(0xf4f4f6, 0, 9, 1.6);
+      scene.add(glint);
+      var rim = new THREE.DirectionalLight(0x6d20f5, 3.4);
       rim.position.set(5, -2, -3);
       scene.add(rim);
 
@@ -185,14 +188,23 @@
         look.x += (target.x - look.x) * 0.045;
         look.y += (target.y - look.y) * 0.045;
         var p = api.progress, e = api.enter;
-        emblem.rotation.y = Math.sin(time * 0.34) * 0.3 + look.x * 0.62 + p * 2.4 - (1 - e) * 1.9;
-        emblem.rotation.x = Math.sin(time * 0.23) * 0.07 + look.y * 0.34 - p * 0.35;
+        emblem.rotation.y = -0.16 + Math.sin(time * 0.3) * 0.22 + look.x * 0.42 + p * 2.4 - (1 - e) * 1.9;
+        emblem.rotation.x = Math.sin(time * 0.23) * 0.07 + look.y * 0.22 - p * 0.35;
         emblem.position.y = Math.sin(time * 0.6) * 0.06 + p * 0.9;
         emblem.scale.setScalar((0.55 + e * 0.45) * (1 - p * 0.18));
         ringOuter.rotation.set(Math.sin(time * 0.27) * 0.34 + p, Math.cos(time * 0.21) * 0.3, 0);
         ringInner.rotation.set(Math.cos(time * 0.31) * 0.42, Math.sin(time * 0.24) * 0.36 - p, 0);
         lettering.rotation.z = -time * 0.075;
         sweep.position.set(Math.sin(time * 0.55) * 7, 2.5, 4 + Math.cos(time * 0.55) * 2);
+        // the rings sit behind the letter and answer the pointer the other way, which reads as depth
+        orbit.position.z = -0.45;
+        orbit.rotation.set(-look.y * 0.2, -look.x * 0.3 - (1 - e) * 0.9, 0);
+        orbit.scale.setScalar(1.04 + (1 - e) * 0.35);
+        lettering.material.opacity = 0.7 * Math.min(1, Math.max(0, e * 1.6 - 0.6));
+        // every nine seconds a narrow light crosses the face once
+        var pass = (time + 6.5) % 9 / 1.9;
+        glint.intensity = pass < 1 ? Math.sin(pass * Math.PI) * 26 : 0;
+        glint.position.set(-4.5 + Math.min(pass, 1) * 9, 1.4, 2.2);
         renderer.render(scene, camera);
       }
 

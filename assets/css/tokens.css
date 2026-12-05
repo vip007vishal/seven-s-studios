@@ -1,16 +1,19 @@
-/* SEVEN'S STUDIOS — design tokens: "The digital creative laboratory" */
+/* SEVEN'S STUDIOS — design tokens. Single source of truth for colour.
+   Palette: near-black, two charcoals, neutral grey and one electric violet, with cool light greys. */
 :root {
-  /* colour */
-  --obsidian: #09090d;
-  --graphite: #15151c;
-  --slate: #20212b;
-  --ivory: #f3f0e9;
-  --white: #faf9f5;
-  --grey: #a5a2ad;
-  --violet: #9878ff;
-  --violet-deep: #5536c9;   /* violet that stays readable on ivory */
-  --lavender: #c0aeff;
-  --mint: #a8ded0;
+  /* core */
+  --black: #03040E;
+  --deep-grey: #101010;
+  --charcoal: #181818;
+  --neutral-grey: #9EA0AE;
+  --violet: #6D20F5;
+  /* supporting */
+  --light-grey: #E5E5EA;
+  --soft-white: #F4F4F6;
+  --dark-ink: #111116;
+  --violet-deep: #4F19B7;
+  --violet-soft: #A98BEF;   /* small accent text on dark, where #6D20F5 is too low-contrast */
+  --violet-night: #0B0819;  /* near-black with a violet undertone */
 
   /* type */
   --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
@@ -39,12 +42,15 @@
   --d-reveal: 900ms;
 }
 
-/* Section environments. Each section picks one; components read --bg/--fg/... */
+/* Section environments. Each section picks one; components read --bg/--fg/...
+   --accent is always safe for small text on that background; --violet is used for fills. */
 :root,
-.env-obsidian { --bg: var(--obsidian); --fg: var(--white); --muted: var(--grey); --line: rgba(250, 249, 245, 0.14); --accent: var(--violet); }
-.env-graphite { --bg: var(--graphite); --fg: var(--white); --muted: var(--grey); --line: rgba(250, 249, 245, 0.13); --accent: var(--lavender); }
-.env-ivory    { --bg: var(--ivory);    --fg: #121218;      --muted: #56535f;     --line: rgba(18, 18, 24, 0.16);   --accent: var(--violet-deep); }
-.env-violet   { --bg: #2a2344;         --fg: var(--white); --muted: #bdb5da;     --line: rgba(250, 249, 245, 0.18); --accent: var(--lavender); }
-.env-grey     { --bg: #d7d5d9;         --fg: #121218;      --muted: #47454f;     --line: rgba(18, 18, 24, 0.2);    --accent: #4527b5; }
+.env-obsidian     { --bg: var(--black);        --fg: var(--soft-white); --muted: var(--neutral-grey); --line: rgba(158, 160, 174, 0.2);  --accent: var(--violet-soft); }
+.env-graphite     { --bg: var(--deep-grey);    --fg: var(--soft-white); --muted: var(--neutral-grey); --line: rgba(158, 160, 174, 0.18); --accent: var(--violet-soft); }
+.env-dark-surface { --bg: var(--charcoal);     --fg: var(--soft-white); --muted: var(--neutral-grey); --line: rgba(158, 160, 174, 0.2);  --accent: var(--violet-soft); }
+.env-violet       { --bg: var(--violet-night); --fg: var(--soft-white); --muted: var(--neutral-grey); --line: rgba(169, 139, 239, 0.2);  --accent: var(--violet-soft); }
+.env-ivory        { --bg: var(--light-grey);   --fg: var(--dark-ink);   --muted: #4A4B57;             --line: rgba(17, 17, 22, 0.15);    --accent: var(--violet); }
+.env-grey         { --bg: var(--light-grey);   --fg: var(--dark-ink);   --muted: #45464F;             --line: rgba(17, 17, 22, 0.2);     --accent: var(--violet-deep); }
 
 [class*="env-"] { background-color: var(--bg); color: var(--fg); }
+.env-violet { background-image: radial-gradient(70% 45% at 82% 0%, rgba(109, 32, 245, 0.11), transparent 70%); }

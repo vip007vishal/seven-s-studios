@@ -198,8 +198,8 @@ def brand_assets():
         return
     (BRAND / "emblem.svg").write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">'
-        '<defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#6fd3e0"/>'
-        '<stop offset="1" stop-color="#9878ff"/></linearGradient></defs>'
+        '<defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#9EA0AE"/>'
+        '<stop offset="1" stop-color="#6D20F5"/></linearGradient></defs>'
         f'<path fill="url(#g)" d="{path}"/></svg>',
         encoding="utf-8",
     )
@@ -227,6 +227,12 @@ def video():
     run("-ss", "3", "-i", src, "-vf", "fps=30,scale=854:-2", "-crf", "27", *common, str(MEDIA / "studio-ident-sm.mp4"))
     run("-ss", "9", "-i", src, "-frames:v", "1", "-vf", "scale=1600:-2", "-quality", "80",
         str(MEDIA / "studio-ident-poster.webp"))
+    # 13 s homepage excerpt: close-up letterforms settling into the wordmark
+    for name, width, crf in (("studio-loop", 1600, 24), ("studio-loop-sm", 854, 27)):
+        run("-ss", "24", "-t", "13", "-i", src, "-vf", f"fps=30,scale={width}:-2", "-crf", str(crf),
+            *common, str(MEDIA / f"{name}.mp4"))
+    run("-ss", "33", "-i", src, "-frames:v", "1", "-vf", "scale=1600:-2", "-quality", "80",
+        str(MEDIA / "studio-loop-poster.webp"))
     for i, second in enumerate((4, 9, 13, 20, 28, 43), 1):
         run("-ss", str(second), "-i", src, "-frames:v", "1", "-vf", "scale=640:-2", "-quality", "76",
             str(MEDIA / f"frame-{i}.webp"))

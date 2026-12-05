@@ -5,10 +5,44 @@
   var nav = $('.site-nav'), menu = $('#menu'), btn = $('.menu-btn');
 
   if (nav) {
-    var onScroll = function () { nav.classList.toggle('is-scrolled', window.scrollY > 40); };
+    /* the bar takes its colours from whatever environment is currently under it */
+    var surfaces = $$('main > section, .site-foot'), stuck = $$('.sv-index, .pf-filter'), queued = false;
+    var paint = function () {
+      queued = false;
+      nav.classList.toggle('is-scrolled', window.scrollY > 40);
+      var y = nav.offsetHeight / 2, light = false;
+      surfaces.forEach(function (s) {
+        var r = s.getBoundingClientRect();
+        if (r.height && r.top <= y && r.bottom > y) light = /env-(ivory|grey)/.test(s.className);
+      });
+      // a dark index bar docked under the nav keeps the nav dark too, so they read as one unit
+      stuck.forEach(function (s) {
+        var r = s.getBoundingClientRect();
+        if (r.top <= 64 && r.bottom > 64) light = false;
+      });
+      document.body.setAttribute('data-nav', light ? 'light' : 'dark');
+    };
+    var onScroll = function () { if (!queued) { queued = true; requestAnimationFrame(paint); } };
     window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    window.addEventListener('resize', onScroll);
+    window.addEventListener('load', onScroll);
+    paint();
   }
+
+  var meter = document.createElement('div');
+  meter.className = 'scroll-meter';
+  meter.setAttribute('aria-hidden', 'true');
+  meter.appendChild(document.createElement('i'));
+  document.body.appendChild(meter);
+  var metering = false;
+  function measure() {
+    metering = false;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    meter.firstChild.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ')';
+  }
+  window.addEventListener('scroll', function () { if (!metering) { metering = true; requestAnimationFrame(measure); } }, { passive: true });
+  window.addEventListener('resize', measure);
+  measure();
 
   if (menu && btn) {
     var open = false;
