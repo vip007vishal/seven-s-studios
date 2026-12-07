@@ -61,11 +61,14 @@
     ' vec3 q=vP*1.7; float sw=fbm(q+vec3(0.,uTime*.22,0.));',
     ' float n=fbm(q*1.5+sw*1.6+vec3(uTime*.18,0.,uTime*.1));',
     ' float ridge=pow(1.-abs(2.*fbm(q*2.6-vec3(0.,uTime*.35,0.)+sw)-1.),7.);',
+    ' float vein=pow(1.-abs(sin((q.x+q.y*.73-q.z*.51)*12.+sw*5.+uTime*.72)),18.);',
+    ' float pulse=pow(max(0.,sin(uTime*1.4+q.x*2.2+q.z*1.8)),8.);',
     ' vec3 deep=vec3(.05,.015,.15), mid=vec3(.29,.09,.74), hot=vec3(.66,.55,.94), wht=vec3(.97,.95,1.);',
     ' float pl=smoothstep(.2,.8,n+.22*uEnergy); vec3 c=mix(deep,mid,pl);',
     ' c=mix(c,hot,pow(pl,2.5)*(.3+.5*uEnergy));',
     ' float face=pow(f,1.6)*uFace; c+=hot*face*(.3+.62*uEnergy); c+=wht*pow(f,7.)*(.2+.75*uEnergy)*uFace;',
     ' c+=hot*ridge*(.2+1.1*uInstab)*(.4+.6*face);',
+    ' c+=hot*vein*(.08+.42*uEnergy)*(.35+.65*face); c+=wht*pulse*pow(f,1.8)*(.08+.28*uEnergy);',
     ' c+=vec3(.42,.16,.95)*pow(1.-f,3.)*(.3+.6*uEnergy)*uRim+hot*pow(1.-f,5.)*uRim*.35;',
     ' c+=vec3(.95,.9,1.)*(1.-smoothstep(0.,.1,uClip-vP.y))*step(vP.y,uClip)*.9;',
     // a drifting internal key light: the form reveals different planes as it turns, with a tight specular and veins brightest on the lit side
@@ -213,6 +216,52 @@
     var shellU = { uA: { value: 0 }, uPow: { value: 2.6 }, uTime: coreU.uTime };
     var shell = new THREE.Mesh(new THREE.SphereGeometry(0.8, small ? 32 : 56, small ? 20 : 36), additive(new THREE.ShaderMaterial({ uniforms: shellU, vertexShader: SHOCK_V, fragmentShader: SHOCK_F, side: THREE.FrontSide })));
     shell.frustumCulled = false; core.add(shell);
+    // A tighter plasma membrane adds a crisp glass-like rim around the main energy surface.
+    var membraneU = { uA: { value: 0 }, uPow: { value: 4.4 }, uTime: coreU.uTime };
+    var membrane = new THREE.Mesh(new THREE.SphereGeometry(0.86, small ? 28 : 48, small ? 18 : 30),
+      additive(new THREE.ShaderMaterial({ uniforms: membraneU, vertexShader: SHOCK_V, fragmentShader: SHOCK_F, side: THREE.FrontSide })));
+    membrane.frustumCulled = false; core.add(membrane);
+
+    // Three fine field lines precess independently just above the core surface.
+    var fieldSpecs = [
+      { r: 0.94, tube: 0.008, colour: 0xb7a0ff, rot: [0.82, 0.18, 0.12], rate: 0.16 },
+      { r: 1.015, tube: 0.006, colour: 0xe2dff0, rot: [1.36, 0.74, -0.28], rate: -0.12 },
+      { r: 1.085, tube: 0.005, colour: 0x7540e8, rot: [0.34, 1.12, 0.54], rate: 0.09 }
+    ];
+    var fieldLoops = fieldSpecs.map(function (sp) {
+      var pivot = new THREE.Group(); core.add(pivot);
+      var mat = additive(new THREE.MeshBasicMaterial({ color: sp.colour, transparent: true, opacity: 0.16, toneMapped: false }));
+      var loop = new THREE.Mesh(new THREE.TorusGeometry(sp.r, sp.tube, 5, small ? 48 : 80), mat);
+      pivot.add(loop); pivot.rotation.set(sp.rot[0], sp.rot[1], sp.rot[2]);
+      return { pivot: pivot, material: mat, base: sp.rot, rate: sp.rate };
+    });
+
+    // Irregular crystal plates sit on the surface. One InstancedMesh keeps the added geometry inexpensive.
+    var facetCount = small ? 8 : 14;
+    var facetGeo = jitterGeo(new THREE.OctahedronGeometry(0.12, 0), 0.028, 73);
+    var facetMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, metalness: 0.86, roughness: 0.2, emissive: 0x2a0c62,
+      emissiveIntensity: 0.3, envMapIntensity: 1.35
+    });
+    var facets = new THREE.InstancedMesh(facetGeo, facetMat, facetCount);
+    facets.frustumCulled = false;
+    var facetDummy = new THREE.Object3D(), facetUp = new THREE.Vector3(0, 1, 0), facetDir = new THREE.Vector3();
+    var facetPalette = [0xe6e1f2, 0x9678d8, 0xb8b2cb, 0x6d20f5, 0xd7d2e5];
+    for (var fi = 0; fi < facetCount; fi++) {
+      var fy = 1 - 2 * (fi + 0.5) / facetCount, fa = fi * 2.399963;
+      var fr = Math.sqrt(1 - fy * fy);
+      facetDir.set(Math.cos(fa) * fr, fy, Math.sin(fa) * fr);
+      facetDummy.position.copy(facetDir).multiplyScalar(0.765);
+      facetDummy.quaternion.setFromUnitVectors(facetUp, facetDir);
+      facetDummy.rotateY(fi * 1.71);
+      var fs = 0.7 + (fi % 4) * 0.11;
+      facetDummy.scale.set(fs * 0.9, fs * 1.2, fs * 0.72);
+      facetDummy.updateMatrix(); facets.setMatrixAt(fi, facetDummy.matrix);
+      facets.setColorAt(fi, new THREE.Color(facetPalette[fi % facetPalette.length]));
+    }
+    facets.instanceMatrix.needsUpdate = true;
+    if (facets.instanceColor) facets.instanceColor.needsUpdate = true;
+    core.add(facets);
     // the burst cage: a faceted wireframe that exists only for the instant of the bang (never visible while the core builds)
     var cageGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.93, 1));
     var cageMat = additive(new THREE.LineBasicMaterial({ color: new THREE.Color(0.33, 0.2, 0.7) }));
@@ -782,6 +831,17 @@
         cageMat.color.setRGB(0.8 * cageA, 0.6 * cageA, 1.0 * cageA);
       }
       shellU.uA.value = (0.18 + 0.28 * Math.min(energy, 1.5)) * awake * (1 - comp * 0.3);
+      membraneU.uA.value = (0.08 + 0.2 * Math.min(energy, 1.5) + 0.06 * instab) * awake * (1 - comp * 0.28);
+      var fieldPower = awake * (0.12 + 0.22 * Math.min(energy, 1.4) + 0.08 * instab) * (1 - comp * 0.35);
+      fieldLoops[0].pivot.rotation.set(fieldLoops[0].base[0] + uptime * fieldLoops[0].rate, fieldLoops[0].base[1] + uptime * 0.11, fieldLoops[0].base[2]);
+      fieldLoops[1].pivot.rotation.set(fieldLoops[1].base[0], fieldLoops[1].base[1] + uptime * fieldLoops[1].rate, fieldLoops[1].base[2] + Math.sin(uptime * 0.19) * 0.08);
+      fieldLoops[2].pivot.rotation.set(fieldLoops[2].base[0] + Math.sin(uptime * 0.16) * 0.08, fieldLoops[2].base[1], fieldLoops[2].base[2] + uptime * fieldLoops[2].rate);
+      fieldLoops[0].material.opacity = fieldPower * 0.72;
+      fieldLoops[1].material.opacity = fieldPower * 0.5;
+      fieldLoops[2].material.opacity = fieldPower * (0.3 + 0.16 * Math.sin(uptime * 0.8));
+      facets.rotation.y = uptime * 0.045;
+      facets.rotation.z = Math.sin(uptime * 0.22) * 0.035;
+      facetMat.emissiveIntensity = 0.16 + 0.25 * Math.min(energy, 1.4) + 0.16 * instab;
       coreU.uTime.value = uptime; coreU.uEnergy.value = energy; coreU.uInstab.value = a > 0 ? instab * calm : instab; coreU.uCompress.value = comp;
       coreLight.intensity = (energy * 8.5 + light * 0.4) * (t < 3 ? awake : 1);
       // halo
