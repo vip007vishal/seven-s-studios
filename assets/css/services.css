@@ -132,7 +132,7 @@
 .sv-b--vfx .gh { position: absolute; inset: -6%; background-image: var(--img); background-size: cover; filter: blur(16px) saturate(1.3); }
 .sv-b--3d { perspective: 800px; }
 .sv-b--3d .tl { position: absolute; width: 33.34%; height: 50.1%; background-image: var(--img); background-size: 300% 200%; box-shadow: inset 0 0 0 1px rgba(169, 139, 239, 0.8); }
-.sv-hero:not(.is-gl) .sv-build { display: none; }
+.sv-hero:not(.is-gl) .sv-build, .sv-hero.is-done .sv-build { display: none; }
 
 /* service index, docked to the foot of the hero */
 .sv-hero-foot { position: relative; z-index: 3; margin-top: clamp(10px, 1.8vh, 22px); }

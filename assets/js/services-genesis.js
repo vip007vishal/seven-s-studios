@@ -56,17 +56,18 @@
     ' vec4 mv=modelViewMatrix*vec4(p,1.); vN=normalize(normalMatrix*normal); vP=position; vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }'
   ].join('\n');
   var CORE_F = [
-    'uniform float uTime, uEnergy, uInstab, uCompress; varying vec3 vN, vP, vV;', NOISE,
-    'void main(){ vec3 N=normalize(vN), V=normalize(vV); float f=max(dot(N,V),0.);',
+    'uniform float uTime, uEnergy, uInstab, uCompress, uClip, uFace, uRim; varying vec3 vN, vP, vV;', NOISE,
+    'void main(){ if(vP.y>uClip) discard; vec3 N=normalize(vN), V=normalize(vV); float f=max(dot(N,V),0.);',
     ' vec3 q=vP*1.7; float sw=fbm(q+vec3(0.,uTime*.22,0.));',
     ' float n=fbm(q*1.5+sw*1.6+vec3(uTime*.18,0.,uTime*.1));',
     ' float ridge=pow(1.-abs(2.*fbm(q*2.6-vec3(0.,uTime*.35,0.)+sw)-1.),7.);',
     ' vec3 deep=vec3(.05,.015,.15), mid=vec3(.29,.09,.74), hot=vec3(.66,.55,.94), wht=vec3(.97,.95,1.);',
     ' float pl=smoothstep(.2,.8,n+.22*uEnergy); vec3 c=mix(deep,mid,pl);',
     ' c=mix(c,hot,pow(pl,2.5)*(.3+.5*uEnergy));',
-    ' float face=pow(f,1.6); c+=hot*face*(.3+.62*uEnergy); c+=wht*pow(f,7.)*(.2+.75*uEnergy);',
+    ' float face=pow(f,1.6)*uFace; c+=hot*face*(.3+.62*uEnergy); c+=wht*pow(f,7.)*(.2+.75*uEnergy)*uFace;',
     ' c+=hot*ridge*(.2+1.1*uInstab)*(.4+.6*face);',
-    ' c+=vec3(.42,.16,.95)*pow(1.-f,3.)*(.3+.6*uEnergy);',
+    ' c+=vec3(.42,.16,.95)*pow(1.-f,3.)*(.3+.6*uEnergy)*uRim+hot*pow(1.-f,5.)*uRim*.35;',
+    ' c+=vec3(.95,.9,1.)*(1.-smoothstep(0.,.1,uClip-vP.y))*step(vP.y,uClip)*.9;',
     ' c*=1.+uCompress*1.1; c=c/(1.+max(c.r,max(c.g,c.b))*.12); gl_FragColor=vec4(c,1.); }'
   ].join('\n');
 
@@ -202,9 +203,13 @@
 
     /* ── the energy core ── */
     var core = new THREE.Group(); rig.add(core);
-    var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 } };
+    var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: 99 }, uFace: { value: 1 }, uRim: { value: 1 } };
     var coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, small ? 3 : 5), new THREE.ShaderMaterial({ uniforms: coreU, vertexShader: CORE_V, fragmentShader: CORE_F }));
     core.add(coreMesh);
+    // a faceted energy cage turning against the plasma, so the core's rotation reads as real 3D
+    var cageGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.93, 1));
+    var cageMat = additive(new THREE.LineBasicMaterial({ color: new THREE.Color(0.33, 0.2, 0.7) }));
+    var cage = new THREE.LineSegments(cageGeo, cageMat); core.add(cage);
     var haloU = { uI: { value: 0 }, uTime: coreU.uTime, uSoft: { value: 0 }, uCol: { value: new THREE.Color(0.36, 0.17, 1) } };
     var halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), additive(new THREE.ShaderMaterial({ uniforms: haloU, vertexShader: HALO_V, fragmentShader: HALO_F })));
     halo.position.z = -0.05; rig.add(halo);
@@ -269,9 +274,9 @@
     var dummy = new THREE.Object3D();
     /* each ring: orientation pivot -> roll group (tumbles about an in-plane axis) -> spin group (turns about its own normal) */
     var SPEC = [
-      { R: 2.3, w: 0.1, th: 0.05, bev: 0.025, n: [0.1, 0.93, 0.35], tint: 0xb4b6c4, rough: 0.34, spin: 0.95, rAxis: [1, 0, 0.3], rW: 0.3, rPh: 0.4 },
-      { R: 3.15, w: 0.14, th: 0.068, bev: 0.034, n: [0.6, 0.55, 0.58], tint: 0x9b9dac, rough: 0.4, spin: -0.62, rAxis: [0.25, 0, 1], rW: -0.52, rPh: 2.1 },
-      { R: 4.1, w: 0.2, th: 0.1, bev: 0.05, n: [0.95, 0.05, 0.3], tint: 0x858797, rough: 0.46, spin: 0.44, rAxis: [1, 0, -0.55], rW: 0.34, rPh: 4.0 }
+      { R: 2.3, w: 0.1, th: 0.05, bev: 0.025, n: [0.1, 0.93, 0.35], tint: 0xb4b6c4, rough: 0.34, spin: 0.95, rAxis: [1, 0, 0.3], rW: 0.3, rPh: 0.4, pAxis: [0.2, 1, 0.1], pW: 0.06 },
+      { R: 3.15, w: 0.14, th: 0.068, bev: 0.034, n: [0.6, 0.55, 0.58], tint: 0x9b9dac, rough: 0.4, spin: -0.62, rAxis: [0.25, 0, 1], rW: -0.52, rPh: 2.1, pAxis: [1, 0.2, 0.3], pW: -0.05 },
+      { R: 4.1, w: 0.2, th: 0.1, bev: 0.05, n: [0.95, 0.05, 0.3], tint: 0x858797, rough: 0.46, spin: 0.44, rAxis: [1, 0, -0.55], rW: 0.34, rPh: 4.0, pAxis: [0.1, 1, 0.6], pW: 0.035 }
     ];
     /* asymmetric machined details: [angle, tangential length, height, depth] on the rim, so a turn is always readable */
     var DET = [
@@ -329,7 +334,7 @@
       });
       var base = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().fromArray(sp.n).normalize());
       pivot.quaternion.copy(base);
-      return { sp: sp, pivot: pivot, roll: roll, spinG: spinG, mats: [mat, detailMat, dark, bright], edge: edgeMat, marks: marks, rAxis: new THREE.Vector3().fromArray(sp.rAxis).normalize() };
+      return { sp: sp, base: base, pAxis: new THREE.Vector3().fromArray(sp.pAxis).normalize(), pivot: pivot, roll: roll, spinG: spinG, mats: [mat, detailMat, dark, bright], edge: edgeMat, marks: marks, rAxis: new THREE.Vector3().fromArray(sp.rAxis).normalize() };
     });
     var FINAL_RING = 0.85;
     /* the master angle: accelerates through the instability, a kick at the bang, then a calm independent turn */
@@ -345,11 +350,12 @@
       else { s = mix(0.5, FINAL_RING, re); o = re; }
       return { s: s, o: o, form: form };
     }
-    function updateRings(t, instab, energy) {
-      var w = warp(t);
+    function updateRings(t, instab, energy, tR) {
+      var w = warp(tR === undefined ? t : tR);
       for (var i = 0; i < 3; i++) {
         var R = rings[i], st = ringState(t, i), sp = R.sp;
         // two independent rotations, composed as quaternions: roll about an in-plane axis, spin about the ring's own normal
+        R.pivot.quaternion.setFromAxisAngle(R.pAxis, sp.pW * w).multiply(R.base);
         R.roll.quaternion.setFromAxisAngle(R.rAxis, sp.rW * w + sp.rPh);
         R.spinG.quaternion.setFromAxisAngle(Y_AXIS, sp.spin * w + i * 2.0);
         var vib = (0.006 + 0.03 * instab * instab) * (t < BANG ? 1 : 0);
@@ -429,27 +435,65 @@
       shards.instanceMatrix.needsUpdate = true;
     }
 
-    /* the studio's S, drawn once in light as part of the release (read from the emblem data, never altered) */
-    var trace = null, traceU = { uDraw: { value: 0 }, uOp: { value: 0 } };
+    /* core fragments: the plasma sphere genuinely breaks apart at the bang */
+    var CN = Math.round(150 * Q), CR0 = 0.5;
+    var fragGeo = new THREE.IcosahedronGeometry(1, 0);
+    var fragMat = new THREE.MeshStandardMaterial({ color: 0x2a1466, emissive: 0x7a4dff, emissiveIntensity: 1.5, metalness: 0.4, roughness: 0.35, transparent: true });
+    var frags = new THREE.InstancedMesh(fragGeo, fragMat, CN); frags.frustumCulled = false; frags.visible = false; rig.add(frags);
+    var frag = [];
+    for (var fi = 0; fi < CN; fi++) {
+      var fz = Math.random() * 2 - 1, fa = Math.random() * 6.2832, fr = Math.sqrt(1 - fz * fz);
+      frag.push({ d: new THREE.Vector3(fr * Math.cos(fa), fz, fr * Math.sin(fa)), sp: 0.9 + Math.pow(Math.random(), 1.6) * 5.2, ax: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), w: (Math.random() - 0.5) * 12, sz: 0.025 + Math.random() * 0.085, life: 1.8 + Math.random() * 2.4, lag: Math.random() * 0.1 });
+    }
+    function updateFrags(a) {
+      var show = a > 0 && a < 4.6;
+      if (frags.visible !== show) frags.visible = show;
+      if (!show) return;
+      for (var i = 0; i < CN; i++) {
+        var F = frag[i], aa = Math.max(a - F.lag, 0), k = (1 - Math.exp(-1.6 * aa)) / 1.6;
+        vs.copy(F.d).multiplyScalar(CR0).addScaledVector(F.d, F.sp * k);
+        qs.setFromAxisAngle(F.ax, F.w * aa);
+        var sc = F.sz * (1 - sm(seg(aa, F.life * 0.45, F.life)));
+        one.set(sc * 1.6, sc, sc * 0.7);
+        dummy.position.copy(vs); dummy.quaternion.copy(qs); dummy.scale.copy(one); dummy.updateMatrix(); frags.setMatrixAt(i, dummy.matrix);
+      }
+      frags.instanceMatrix.needsUpdate = true;
+    }
+
+    /* the studio's S as real geometry: the emblem's own vector path, extruded and bevelled, wearing the core's plasma material.
+       A light trace draws its outline first, then the solid is revealed along it. */
+    var sLogo = new THREE.Group(), sU = null, sMesh = null, trace = null, traceU = { uDraw: { value: 0 }, uOp: { value: 0 } };
+    var S_DEPTH = 0.3, S_BEVEL = 0.035, S_SCALE = 2.5 / 1000;
     if (window.SEVEN_EMBLEM && window.SEVEN_EMBLEM.segments) {
-      var pts = [], cx = 0, cy = 0;
+      var shp = new THREE.Shape(), pts = [], cx = 0, cy = 0;
+      var SX = function (x) { return (x - 500) * S_SCALE; }, SY = function (y) { return (500 - y) * S_SCALE; };
       var P = function (x, y) { return [(x - 500) / 230, (500 - y) / 230]; };
-      window.SEVEN_EMBLEM.segments.forEach(function (s) {
-        if (s[0] === 'M' || s[0] === 'L') { cx = s[1]; cy = s[2]; pts.push(P(cx, cy)); return; }
-        if (s[0] === 'Z') return;
+      window.SEVEN_EMBLEM.segments.forEach(function (sg) {
+        if (sg[0] === 'M') { shp.moveTo(SX(sg[1]), SY(sg[2])); cx = sg[1]; cy = sg[2]; pts.push(P(cx, cy)); return; }
+        if (sg[0] === 'L') { shp.lineTo(SX(sg[1]), SY(sg[2])); cx = sg[1]; cy = sg[2]; pts.push(P(cx, cy)); return; }
+        if (sg[0] === 'Z') { shp.closePath(); return; }
+        if (sg[0] === 'Q') shp.quadraticCurveTo(SX(sg[1]), SY(sg[2]), SX(sg[3]), SY(sg[4]));
+        else shp.bezierCurveTo(SX(sg[1]), SY(sg[2]), SX(sg[3]), SY(sg[4]), SX(sg[5]), SY(sg[6]));
         for (var k = 1; k <= 6; k++) {
           var t = k / 6, u = 1 - t, x, y;
-          if (s[0] === 'Q') { x = u * u * cx + 2 * u * t * s[1] + t * t * s[3]; y = u * u * cy + 2 * u * t * s[2] + t * t * s[4]; }
-          else { x = u * u * u * cx + 3 * u * u * t * s[1] + 3 * u * t * t * s[3] + t * t * t * s[5]; y = u * u * u * cy + 3 * u * u * t * s[2] + 3 * u * t * t * s[4] + t * t * t * s[6]; }
+          if (sg[0] === 'Q') { x = u * u * cx + 2 * u * t * sg[1] + t * t * sg[3]; y = u * u * cy + 2 * u * t * sg[2] + t * t * sg[4]; }
+          else { x = u * u * u * cx + 3 * u * u * t * sg[1] + 3 * u * t * t * sg[3] + t * t * t * sg[5]; y = u * u * u * cy + 3 * u * u * t * sg[2] + 3 * u * t * t * sg[4] + t * t * t * sg[6]; }
           pts.push(P(x, y));
         }
-        cx = s[s.length - 2]; cy = s[s.length - 1];
+        cx = sg[sg.length - 2]; cy = sg[sg.length - 1];
       });
+      var sGeo = new THREE.ExtrudeGeometry(shp, { depth: S_DEPTH, bevelEnabled: true, bevelThickness: S_BEVEL, bevelSize: S_BEVEL * 0.8, bevelOffset: 0, bevelSegments: 3, curveSegments: small ? 1 : 2 });
+      sGeo.translate(0, 0, -S_DEPTH / 2); sGeo.computeVertexNormals();
+      // the same shader and the same uniforms as the core (own energy and clip), so the S is the core's material reborn
+      sU = { uTime: coreU.uTime, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: -9 }, uFace: { value: 0.6 }, uRim: { value: 2.4 } };
+      sMesh = new THREE.Mesh(sGeo, new THREE.ShaderMaterial({ uniforms: sU, vertexShader: CORE_V, fragmentShader: CORE_F }));
+      sLogo.add(sMesh);
       var tp = new Float32Array(pts.length * 3), tu = new Float32Array(pts.length);
-      pts.forEach(function (p, i) { tp[i * 3] = p[0]; tp[i * 3 + 1] = p[1]; tp[i * 3 + 2] = 0; tu[i] = i / (pts.length - 1); });
+      pts.forEach(function (q, i) { tp[i * 3] = q[0]; tp[i * 3 + 1] = q[1]; tp[i * 3 + 2] = 0; tu[i] = i / (pts.length - 1); });
       var tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); tg.setAttribute('aU', new THREE.BufferAttribute(tu, 1));
       trace = new THREE.Line(tg, additive(new THREE.ShaderMaterial({ uniforms: traceU, vertexShader: TRACE_V, fragmentShader: TRACE_F })));
-      trace.scale.setScalar(0.4); trace.position.z = 1.3; trace.visible = false; trace.frustumCulled = false; rig.add(trace);
+      trace.scale.setScalar(S_SCALE * 230); trace.position.z = S_DEPTH / 2 + S_BEVEL + 0.004; trace.frustumCulled = false;
+      sLogo.add(trace); sLogo.visible = false; rig.add(sLogo);
     }
 
     /* ── six streams ── */
@@ -506,7 +550,7 @@
     }
 
     /* ── the camera: a real dolly through the scene, never a scale ── */
-    var shk = new THREE.Vector3();
+    var shk = new THREE.Vector3(), upNow = 0, upEnd = -1;
     function placeCamera(t, ptr) {
       var z;
       if (t < 4.8) z = 17 - 0.5 * seg(t, 1.5, 4.8);
@@ -520,7 +564,8 @@
       shk.set(Math.sin(t * 61.3) * Math.sin(t * 17.1) * amp, Math.sin(t * 53.7 + 1.3) * Math.cos(t * 23.9) * amp, 0);
       var pull = eio(seg(t, 9.9, 12.6));
       var el = mix(0.2, L.el, sm(seg(t, 4.8, 12)));
-      camera.position.set(shk.x + Math.sin(t * 0.13) * 0.25 * (1 - pull) + ptr.x * 0.15, z * Math.sin(el) + shk.y, z * Math.cos(el));
+      var fin = sm(seg(t, 13.5, 16));
+      camera.position.set(shk.x + Math.sin(t * 0.13) * 0.25 * (1 - pull) + ptr.x * 0.15 + Math.sin(upNow * 0.17) * 0.3 * fin, z * Math.sin(el) + shk.y + Math.cos(upNow * 0.13) * 0.14 * fin, z * Math.cos(el));
       camera.lookAt(0, 0, 0);
       var off = eio(seg(t, 10.0, 12.6));
       var ox = mix(L.ix, L.fx, off), oy = mix(L.iy, L.fy, off);
@@ -539,11 +584,18 @@
       var pulse = 0.5 + 0.28 * Math.sin(ph) + 0.14 * Math.sin(ph * 1.73 + 1.1) + 0.08 * Math.sin(ph * 2.9 + 2.3);
       var calm = a > 0 ? Math.exp(-a * 0.9) : 0;
       var energy = (awake * (0.5 + 0.5 * pulse) * (0.55 + 0.6 * instab) + comp * 0.9) * (a > 0 ? 0 : 1) + (a > 0 ? 0.5 + 0.2 * pulse + calm * 1.0 : 0);
-      var radius = (0.04 + 0.96 * awake) * (1 + 0.05 * (pulse - 0.5)) * (1 - 0.3 * comp) * (a > 0 ? 1 + 0.06 * calm + 0.3 * sm(seg(t, 12.2, 14.4)) : 1);
+      var radius = (0.04 + 0.96 * awake) * (1 + 0.05 * (pulse - 0.5)) * (1 - 0.3 * comp) * (a > 0 ? 1 + 0.06 * calm : 1);
       var vibe = (0.004 + 0.045 * instab * instab) * (t < BANG ? 1 : 0);
       core.position.set(Math.sin(t * 43) * vibe, Math.cos(t * 37) * vibe, Math.sin(t * 29) * vibe * 0.5);
-      core.scale.setScalar(Math.max(radius, 0.0001));
-      core.visible = awake > 0.01;
+      core.scale.setScalar(Math.max(radius, 0.0001)); upNow = uptime;
+      core.visible = awake > 0.01 && t < BANG + 0.12;
+      if (a > 0) core.scale.setScalar(Math.max(radius * (1 - sm(seg(a, 0, 0.12))), 0.0001));
+      // multi-axis rotation: three independent rates that quicken with the energy, never a single spin
+      var cw = warp(t);
+      core.rotation.set(0.42 * cw + 0.32 * Math.sin(0.8 * t), 0.7 * cw + 0.25 * Math.sin(0.55 * t + 1.2), 0.26 * cw + 0.28 * Math.sin(0.43 * t + 2.4));
+      cage.rotation.set(-0.5 * cw, 0.34 * cw + 0.6, -0.21 * cw);
+      cageMat.color.setRGB((0.2 + 0.5 * energy) * awake, (0.12 + 0.3 * energy) * awake, (0.5 + 0.5 * energy) * awake);
+      cage.scale.setScalar(1 + 0.05 * Math.sin(t * 1.7) + 0.1 * instab);
       coreU.uTime.value = uptime; coreU.uEnergy.value = energy; coreU.uInstab.value = a > 0 ? instab * calm : instab; coreU.uCompress.value = comp;
       coreLight.intensity = (energy * 8.5 + light * 0.4) * (t < 3 ? awake : 1);
       // halo
@@ -551,7 +603,9 @@
       halo.scale.setScalar(1.2 + 3.4 * awake + 1.4 * Math.min(energy, 1.4));
       hazeU.uI.value = (0.1 * awake + 0.22 * energy) * (1 + (a > 0 ? calm * 1.2 : 0));
       // rings, filaments, particles
-      updateRings(t, a > 0 ? 0 : instab, energy);
+      var tR = t;
+      if (t >= END - 0.001) { if (upEnd < 0) upEnd = uptime; tR = END + (uptime - upEnd); } else upEnd = -1;
+      updateRings(t, a > 0 ? 0 : instab, energy, tR);
       updateArcs(t, a > 0 ? 0 : clamp((instab - 0.25) * 1.6, 0, 1) * (1 - comp * 0.5));
       dustU.uAttract.value = a > 0 ? 0 : sm(seg(t, 2.4, 9.2)); dustU.uVis.value = 0.12 + 0.88 * sm(seg(t, 0.2, 2.5)); dustU.uAge.value = a;
       // explosion
@@ -565,11 +619,20 @@
         shockU[i].uA.value = (i ? 0.7 : 1.3) * Math.exp(-age * (i ? 0.7 : 0.9)) * smWin(age);
       });
       updateShards(a);
-      // the S, drawn once as light
-      if (trace) {
-        var d = seg(t, 10.0, 12.2), fo = a < 0 ? 0 : (t < 12.4 ? sm(seg(t, 10.0, 10.6)) : mix(1, 0.1, sm(seg(t, 12.4, 14.4))));
-        traceU.uDraw.value = out3(d) * 1.02; traceU.uOp.value = fo * (t > 14.4 ? 0.8 + 0.2 * Math.sin(uptime * 0.9) : 1);
-        trace.visible = fo > 0.005;
+      updateFrags(a);
+      // the S: outlined in light after the core has burst, then built solid along the outline, then alive
+      if (sMesh) {
+        var d = seg(t, 10.1, 12.0), build = seg(t, 11.0, 13.2), fin2 = sm(seg(t, 13.2, 15.4));
+        traceU.uDraw.value = out3(d) * 1.02;
+        traceU.uOp.value = (t < 10.1 ? 0 : (t < 12.6 ? sm(seg(t, 10.1, 10.7)) : mix(1, 0.0, sm(seg(t, 12.6, 14.2)))));
+        trace.visible = traceU.uOp.value > 0.005;
+        sU.uClip.value = mix(-1.05, 1.1, eio(build));
+        sU.uEnergy.value = mix(1.1, 0.5, sm(seg(t, 11.4, 14.2))) * (1 + 0.16 * Math.sin(uptime * 1.4) * fin2) + 0.12 * (a > 0 ? Math.exp(-a * 0.5) : 0);
+        sLogo.visible = t > 10.5;
+        var settle = 1 - sm(seg(t, 11.0, 13.6));
+        sLogo.scale.setScalar(mix(1, 0.86, settle));
+        sLogo.rotation.set(0.12 * Math.sin(uptime * 0.21 + 1) * fin2, -1.7 * settle + 0.34 * Math.sin(uptime * 0.31) * fin2, 0.05 * Math.sin(uptime * 0.17) * fin2);
+        sLogo.position.set(0, 0.06 * Math.sin(uptime * 0.6) * fin2, 0);
       }
       // streams
       var any = false;
@@ -765,8 +828,25 @@
   var liveLoop = true;
   function kick() { if (!rafId && gen && seen && !document.hidden) { lastNow = performance.now(); rafId = requestAnimationFrame(loop); } }
 
+  /* The services never depend on the animation having run: this writes the finished state straight into the DOM,
+     so a skipped, interrupted, failed or throttled intro can never leave an artwork, node or caption hidden. */
+  function settleDom() {
+    if (!window.gsap) return;
+    arts.forEach(function (a) {
+      ['--zin', '--rin', '--sin'].forEach(function (v) { a.style.removeProperty(v); });
+      gsap.set(a, { autoAlpha: 1 });
+      var c = $('.sv-card', a), cap = $('figcaption', a);
+      gsap.set(c, { autoAlpha: 1, clipPath: 'none' }); c.style.removeProperty('--r');
+      if (cap) gsap.set(cap, { autoAlpha: 1, y: 0 });
+    });
+    gsap.set(nodes.concat(spark ? [spark] : []), { autoAlpha: 1 });
+    gsap.set($$('.sv-line, .sv-guide, .sv-trail', hero), { opacity: 1, strokeDashoffset: 0 });
+    gsap.set($$('.sv-eyebrow, .sv-title, .sv-intro, .sv-cta, .sv-contents li', hero), { autoAlpha: 1, y: 0 });
+    gsap.set($$('.sv-title .mask > span', hero), { autoAlpha: 1, yPercent: 0 });
+  }
   function finish() {
     playing = false;
+    settleDom();
     root.classList.remove('sv-gen');
     try { sessionStorage.setItem(STORE, '1'); } catch (e) {}
     if (skipBtn) { skipBtn.textContent = 'Replay intro'; skipBtn.setAttribute('aria-label', 'Replay the opening animation'); }
@@ -816,7 +896,9 @@
   function skipNow() { if (tl && playing) { tl.progress(1, true); clock.t = END; finish(); kick(); } }
 
   function flatFallback() {
+    if (tl) { tl.kill(); tl = null; }
     hero.classList.add('is-flat');
+    settleDom();
     root.classList.remove('sv-gen');
     window.__svHero = true;
     if (S7.motion && line) { measureNodes(); place(at[0] || 0); spark.style.opacity = 1; }
@@ -841,6 +923,7 @@
         playing = true;
         if (phone) tl.timeScale(1.2);
         tl.play(0);
+        setTimeout(function () { if (playing) skipNow(); }, (END + 25) * 1000);   // a stalled or throttled intro still lands on the finished hero
       } else {
         showFinal();
         if (!S7.motion || lowData) skipBtn.hidden = true;   // no cinematic to replay for reduced motion / data saving
