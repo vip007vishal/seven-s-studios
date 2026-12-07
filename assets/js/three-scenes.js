@@ -34,13 +34,8 @@
     var out = new Float32Array(count * 3), limit = Math.cos(creaseDeg * Math.PI / 180), sum = new THREE.Vector3();
     for (var i = 0; i < count; i++) {
       var own = faces[(i / 3) | 0];
-      if (Math.abs(own.z) > 0.999) {
-        // front and back caps: a very slight dome, linear in position, so light rolls across without streaks
-        sum.set(pos.getX(i) * 0.11, pos.getY(i) * 0.11, Math.sign(own.z));
-      } else {
-        sum.set(0, 0, 0);
-        buckets.get(key(i)).forEach(function (n2) { if (own.dot(n2) > limit) sum.add(n2); });
-      }
+      sum.set(0, 0, 0);
+      buckets.get(key(i)).forEach(function (n2) { if (own.dot(n2) > limit) sum.add(n2); });
       sum.normalize().toArray(out, i * 3);
     }
     geometry.setAttribute('normal', new THREE.BufferAttribute(out, 3));
@@ -119,7 +114,7 @@
         return new THREE.Vector2((p[0] - 500) / 230, (500 - p[1]) / 230);
       }));
       var geo = new THREE.ExtrudeGeometry(shape, {
-        depth: 0.55, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.07, bevelOffset: -0.07, bevelSegments: small ? 4 : 8
+        depth: 0.55, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.07, bevelOffset: -0.07, bevelSegments: small ? 6 : 10
       });
       geo.center();
       creaseNormals(THREE, geo, 48);

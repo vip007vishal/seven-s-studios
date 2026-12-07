@@ -94,7 +94,8 @@ html.intro-running .intro { animation: none; }
 @media (max-height: 560px) { .hero-emblem { opacity: 0.45; } }
 
 /* ───────── Marquee ───────── */
-.marquee { position: relative; padding-block: clamp(36px, 5.6vw, 84px); border-top: 1px solid var(--line); overflow: hidden; }
+.marquee { position: relative; padding-block: clamp(36px, 5.6vw, 84px); overflow: hidden; }
+.marquee::before { content: ""; position: absolute; left: var(--gutter); right: var(--gutter); top: 0; height: 1px; background: var(--line); }
 .marquee::after { content: ""; position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--seam-r, 40px) + 10px); height: 1px; background: var(--violet); transform: scaleX(var(--lead, 0)); transform-origin: left; }
 .mq-row { overflow: hidden; white-space: nowrap; }
 .mq-b { margin-top: clamp(6px, 1.2vw, 18px); padding-bottom: clamp(24px, 3vw, 40px); }
@@ -429,3 +430,120 @@ html.intro-running .intro { animation: none; }
 .field label { transition: color var(--d-micro), translate 300ms var(--ease-out); }
 .field:focus-within label { color: var(--violet-soft); translate: 0 -2px; }
 .field textarea { margin-bottom: 0; }
+
+/* Homepage-only dark environments: related to the hero, with distinct light placement per section. */
+.env-home-work,
+.env-home-services,
+.env-home-studio,
+.env-home-creds {
+  --fg: #F4F4F6;
+  --muted: #9EA0AE;
+  --line: rgba(213, 215, 223, 0.18);
+  --accent: #6D20F5;
+  --edge: rgba(213, 215, 223, 0.16);
+  --seam-shadow: rgba(3, 4, 14, 0.62);
+  --home-secondary: #D1C9D8;
+  --home-support: #E5E5EA;
+  --home-meta: #D5D7DF;
+  --home-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  color: var(--fg);
+}
+
+.env-home-work {
+  --bg: #080611;
+  background:
+    var(--home-grain),
+    radial-gradient(ellipse at 76% 14%, rgba(109, 32, 245, 0.09), transparent 38%),
+    radial-gradient(ellipse at 16% 88%, rgba(79, 25, 183, 0.07), transparent 43%),
+    linear-gradient(145deg, #100A1B 0%, #080611 52%, #03040E 100%);
+}
+
+.env-home-services {
+  --bg: #100A1B;
+  background:
+    var(--home-grain),
+    radial-gradient(ellipse at 12% 8%, rgba(109, 32, 245, 0.085), transparent 36%),
+    radial-gradient(ellipse at 86% 76%, rgba(79, 25, 183, 0.06), transparent 42%),
+    linear-gradient(160deg, #100A1B 0%, #080611 72%, #03040E 100%);
+}
+
+.env-home-studio {
+  --bg: #191323;
+  background:
+    var(--home-grain),
+    radial-gradient(ellipse at 78% 16%, rgba(109, 32, 245, 0.075), transparent 34%),
+    radial-gradient(ellipse at 18% 82%, rgba(79, 25, 183, 0.065), transparent 44%),
+    linear-gradient(155deg, #191323 0%, #100A1B 48%, #03040E 100%);
+}
+
+.env-home-creds {
+  --bg: #080611;
+  background:
+    var(--home-grain),
+    radial-gradient(ellipse at 26% 62%, rgba(79, 25, 183, 0.075), transparent 40%),
+    radial-gradient(ellipse at 88% 12%, rgba(109, 32, 245, 0.065), transparent 36%),
+    linear-gradient(145deg, #100A1B 0%, #080611 58%, #03040E 100%);
+}
+
+.env-home-work,
+.env-home-services,
+.env-home-studio,
+.env-home-creds {
+  background-blend-mode: soft-light, normal, normal, normal;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  background-size: 160px 160px, auto, auto, auto;
+}
+
+.env-home-work .panel--intro > .meta:first-child,
+.env-home-work .p-num,
+.env-home-work .work-ui,
+.env-home-services .section-head,
+.env-home-services .svc-shot figcaption,
+.env-home-services .svc-inline figcaption,
+.env-home-studio .section-head,
+.env-home-studio .ident-side > .meta,
+.env-home-studio .ident figcaption,
+.env-home-studio .studio-tags,
+.env-home-creds .section-head,
+.env-home-creds .cred-list > li > .meta {
+  color: var(--home-meta);
+}
+
+.env-home-work .panel--intro .lede,
+.env-home-work .p-desc,
+.env-home-work .p-copy .text-link,
+.env-home-services .svc-body-in > p,
+.env-home-studio .ident-side > .muted,
+.env-home-studio .studio-notes .lede,
+.env-home-creds .cred-list p {
+  color: var(--home-support);
+}
+
+.env-home-work .p-title,
+.env-home-services .services-title,
+.env-home-studio .studio-statement,
+.env-home-creds .creds-title {
+  color: var(--fg);
+}
+
+.env-home-work .frame { background: #080611; }
+.env-home-work .panel--intro h2 em,
+.env-home-services .services-title em,
+.env-home-services .services-title .t-sub,
+.env-home-studio .ident-title,
+.env-home-creds .cred-list h3 {
+  color: var(--home-secondary);
+}
+
+.env-home-services .svc-name { color: #9EA0AE; }
+.env-home-services .svc.is-active .svc-name,
+.env-home-services .svc-title:hover .svc-name { color: #F4F4F6; }
+.env-home-services .svc.is-active .svc-title .meta { color: var(--home-meta); }
+.env-home-studio .studio-statement em,
+.env-home-studio .ident-title em,
+.env-home-creds .creds-title em,
+.env-home-work .panel--intro h2 em,
+.env-home-services .services-title em {
+  color: #6D20F5;
+}
+.env-home-creds .cred-list li:hover h3 { color: #6D20F5; }

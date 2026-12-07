@@ -95,7 +95,7 @@ def portfolio_images():
 
 
 def trace_emblem():
-    """Extract the central 'S' from icon.png as a polygon (largest shape near the centre)."""
+    """Extract and smooth the central 'S' contour from icon.png."""
     import numpy as np
 
     size = 1600
@@ -158,9 +158,104 @@ def trace_emblem():
     lo, hi = simple.min(0), simple.max(0)
     scale = 1000 / (hi - lo).max()
     norm = (simple - (lo + hi) / 2) * scale + 500
-    points = [[round(float(x), 1), round(float(y), 1)] for x, y in norm]
-    path = "M" + " L".join(f"{x} {y}" for x, y in points) + "Z"
-    return points, path
+    return smooth_contour(norm)
+
+
+def smooth_contour(contour):
+    """Fit a centripetal Catmull-Rom contour, retaining the emblem's sharp cut edges."""
+    from math import acos, degrees, hypot, sqrt
+
+    points = [(float(point[0]), float(point[1])) for point in contour]
+    count = len(points)
+    turns = []
+    for i, point in enumerate(points):
+        previous = points[(i - 2) % count]
+        following = points[(i + 2) % count]
+        before = (previous[0] - point[0], previous[1] - point[1])
+        after = (following[0] - point[0], following[1] - point[1])
+        before_len, after_len = hypot(*before), hypot(*after)
+        cosine = sum(a * b for a, b in zip(before, after)) / (before_len * after_len)
+        turns.append(180 - degrees(acos(max(-1.0, min(1.0, cosine)))))
+
+    # Group neighboring samples around each intentional corner and keep its strongest point.
+    sharp = [turn >= 60 for turn in turns]
+    groups = []
+    if any(sharp):
+        if all(sharp):
+            groups.append(list(range(count)))
+        else:
+            start = (sharp.index(False) + 1) % count
+            current = []
+            for offset in range(count):
+                i = (start + offset) % count
+                if sharp[i]:
+                    current.append(i)
+                elif current:
+                    groups.append(current)
+                    current = []
+            if current:
+                groups.append(current)
+    corners = {max(group, key=turns.__getitem__) for group in groups}
+
+    tangents = []
+    for i, point in enumerate(points):
+        if i in corners:
+            tangents.append((0.0, 0.0))
+            continue
+        previous, following = points[(i - 1) % count], points[(i + 1) % count]
+        before = (point[0] - previous[0], point[1] - previous[1])
+        after = (following[0] - point[0], following[1] - point[1])
+        before_dt = sqrt(hypot(*before))
+        after_dt = sqrt(hypot(*after))
+        before_velocity = (before[0] / before_dt, before[1] / before_dt)
+        after_velocity = (after[0] / after_dt, after[1] / after_dt)
+        divisor = before_dt + after_dt
+        tangents.append((
+            (before_velocity[0] * after_dt + after_velocity[0] * before_dt) / divisor,
+            (before_velocity[1] * after_dt + after_velocity[1] * before_dt) / divisor,
+        ))
+
+    def cubic(start, control1, control2, end, t):
+        inverse = 1 - t
+        return tuple(
+            inverse ** 3 * start[axis]
+            + 3 * inverse ** 2 * t * control1[axis]
+            + 3 * inverse * t ** 2 * control2[axis]
+            + t ** 3 * end[axis]
+            for axis in (0, 1)
+        )
+
+    def fmt(value):
+        value = 0 if abs(value) < 0.005 else value
+        return f"{value:.2f}".rstrip("0").rstrip(".")
+
+    sampled = []
+    segments = []
+    for i, start in enumerate(points):
+        end = points[(i + 1) % count]
+        distance = hypot(end[0] - start[0], end[1] - start[1])
+        interval = sqrt(distance)
+        control1 = (
+            start[0] + tangents[i][0] * interval / 3,
+            start[1] + tangents[i][1] * interval / 3,
+        )
+        control2 = (
+            end[0] - tangents[(i + 1) % count][0] * interval / 3,
+            end[1] - tangents[(i + 1) % count][1] * interval / 3,
+        )
+        segments.append((control1, control2, end))
+        sampled.extend(
+            [round(value, 2) for value in cubic(start, control1, control2, end, step / 3)]
+            for step in range(3)
+        )
+
+    path = "M" + f"{fmt(points[0][0])} {fmt(points[0][1])}"
+    for control1, control2, end in segments:
+        path += (
+            f"C{fmt(control1[0])} {fmt(control1[1])} "
+            f"{fmt(control2[0])} {fmt(control2[1])} {fmt(end[0])} {fmt(end[1])}"
+        )
+    return sampled, path + "Z"
 
 
 def brand_assets():
@@ -191,6 +286,10 @@ def brand_assets():
     icon.thumbnail((640, 640), Image.LANCZOS)
     icon.save(BRAND / "badge-640.webp", "WEBP", quality=90, method=6)
 
+    write_emblem()
+
+
+def write_emblem():
     try:
         points, path = trace_emblem()
     except ImportError:
@@ -210,7 +309,7 @@ def brand_assets():
         f"window.SEVEN_EMBLEM = {{ path: '{path}', points: {json.dumps(points, separators=(',', ':'))} }};\n",
         encoding="utf-8",
     )
-    print(f"emblem: {len(points)} points")
+    print(f"emblem: {len(points)} smoothed points")
 
 
 def video():
