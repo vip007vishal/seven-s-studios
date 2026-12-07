@@ -206,10 +206,10 @@
     var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: 99 }, uFace: { value: 1 }, uRim: { value: 1 } };
     var coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, small ? 3 : 5), new THREE.ShaderMaterial({ uniforms: coreU, vertexShader: CORE_V, fragmentShader: CORE_F }));
     core.add(coreMesh);
-    // a faceted energy cage turning against the plasma, so the core's rotation reads as real 3D
+    // the burst cage: a faceted wireframe that exists only for the instant of the bang (never visible while the core builds)
     var cageGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.93, 1));
     var cageMat = additive(new THREE.LineBasicMaterial({ color: new THREE.Color(0.33, 0.2, 0.7) }));
-    var cage = new THREE.LineSegments(cageGeo, cageMat); core.add(cage);
+    var cage = new THREE.LineSegments(cageGeo, cageMat); cage.visible = false; rig.add(cage);
     var haloU = { uI: { value: 0 }, uTime: coreU.uTime, uSoft: { value: 0 }, uCol: { value: new THREE.Color(0.36, 0.17, 1) } };
     var halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), additive(new THREE.ShaderMaterial({ uniforms: haloU, vertexShader: HALO_V, fragmentShader: HALO_F })));
     halo.position.z = -0.05; rig.add(halo);
@@ -274,9 +274,9 @@
     var dummy = new THREE.Object3D();
     /* each ring: orientation pivot -> roll group (tumbles about an in-plane axis) -> spin group (turns about its own normal) */
     var SPEC = [
-      { R: 2.3, w: 0.1, th: 0.05, bev: 0.025, n: [0.1, 0.93, 0.35], tint: 0xb4b6c4, rough: 0.34, spin: 0.95, rAxis: [1, 0, 0.3], rW: 0.3, rPh: 0.4, pAxis: [0.2, 1, 0.1], pW: 0.06 },
-      { R: 3.15, w: 0.14, th: 0.068, bev: 0.034, n: [0.6, 0.55, 0.58], tint: 0x9b9dac, rough: 0.4, spin: -0.62, rAxis: [0.25, 0, 1], rW: -0.52, rPh: 2.1, pAxis: [1, 0.2, 0.3], pW: -0.05 },
-      { R: 4.1, w: 0.2, th: 0.1, bev: 0.05, n: [0.95, 0.05, 0.3], tint: 0x858797, rough: 0.46, spin: 0.44, rAxis: [1, 0, -0.55], rW: 0.34, rPh: 4.0, pAxis: [0.1, 1, 0.6], pW: 0.035 }
+      { R: 2.3, w: 0.1, th: 0.05, bev: 0.025, n: [0.1, 0.93, 0.35], tint: 0xb4b6c4, rough: 0.34, spin: 1.35, rAxis: [1, 0, 0.3], rW: 0.43, rPh: 0.4, pAxis: [0.2, 1, 0.1], pW: 0.085 },
+      { R: 3.15, w: 0.14, th: 0.068, bev: 0.034, n: [0.6, 0.55, 0.58], tint: 0x9b9dac, rough: 0.4, spin: -0.85, rAxis: [0.25, 0, 1], rW: -0.72, rPh: 2.1, pAxis: [1, 0.2, 0.3], pW: -0.068 },
+      { R: 4.1, w: 0.2, th: 0.1, bev: 0.05, n: [0.95, 0.05, 0.3], tint: 0x858797, rough: 0.46, spin: 0.6, rAxis: [1, 0, -0.55], rW: 0.46, rPh: 4.0, pAxis: [0.1, 1, 0.6], pW: 0.048 }
     ];
     /* asymmetric machined details: [angle, tangential length, height, depth] on the rim, so a turn is always readable */
     var DET = [
@@ -403,67 +403,129 @@
     var streaks = new THREE.LineSegments(streakGeo, additive(new THREE.ShaderMaterial({ uniforms: streakU, vertexShader: STREAK_V, fragmentShader: STREAK_F })));
     streaks.frustumCulled = false; streaks.visible = false; rig.add(streaks);
 
-    /* fragments of the rings that fly apart */
-    var SH = Math.round(96 * Q), shards = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.35, 0.5), new THREE.MeshStandardMaterial({ color: 0xa4a6b4, metalness: 1, roughness: 0.35, envMapIntensity: 1.1 }), SH);
-    shards.frustumCulled = false; shards.visible = false; rig.add(shards);
-    var shard = [];
+    /* debris: irregular, flat-shaded chunks (jittered primitives) so no two pieces read as the same cube.
+       Geometry is shared per class, colour/size/spin/lifetime are per instance. */
+    function jitterGeo(g, amt, seed) {
+      g = g.index ? g.toNonIndexed() : g;
+      var p = g.attributes.position, map = {}, r = seed;
+      var rnd = function () { r = (r * 16807) % 2147483647; return r / 2147483647 - 0.5; };
+      for (var i = 0; i < p.count; i++) {
+        var k = p.getX(i).toFixed(3) + ',' + p.getY(i).toFixed(3) + ',' + p.getZ(i).toFixed(3);
+        var o = map[k] || (map[k] = [rnd() * amt, rnd() * amt, rnd() * amt]);
+        p.setXYZ(i, p.getX(i) + o[0], p.getY(i) + o[1], p.getZ(i) + o[2]);
+      }
+      g.computeVertexNormals(); return g;
+    }
+    var pick = function (list) { return list[(Math.random() * list.length) | 0]; };
+    var rv = function () { return new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5); };
+    function classMeshes(geos, mats, total) {
+      var per = Math.ceil(total / geos.length);
+      return geos.map(function (g, k) {
+        var m = new THREE.InstancedMesh(g, mats[k], per); m.frustumCulled = false; m.visible = false; rig.add(m);
+        m.setColorAt(0, new THREE.Color()); // allocates the per-instance colour buffer
+        return m;
+      });
+    }
+
+    /* fragments of the rings that fly apart: physical metal chips in silver / graphite / pale grey with a trace of violet */
+    var SH = Math.round(96 * Q);
+    var shardGeos = [jitterGeo(new THREE.BoxGeometry(1, 0.35, 0.5), 0.2, 11), jitterGeo(new THREE.TetrahedronGeometry(0.7), 0.14, 23),
+                     jitterGeo(new THREE.OctahedronGeometry(0.6), 0.16, 37), jitterGeo(new THREE.BoxGeometry(1, 0.12, 0.8), 0.24, 5)];
+    var shardMats = [[0.22, 1], [0.34, 1], [0.5, 0.92], [0.42, 0.97]].map(function (rm) {
+      return new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: rm[1], roughness: rm[0], envMapIntensity: 1.2 });
+    });
+    var shardMeshes = classMeshes(shardGeos, shardMats, SH);
+    var SILVER = [0xe3e4ec, 0xc2c4d0, 0xa4a6b4, 0x8d8fa0], GRAPHITE = [0x55565f, 0x3e3f48, 0x6a6877], PALE = [0xe9e9ef, 0xd6d7de], VIOLET = [0x9b8ccc, 0x8a74c0];
+    var shard = [], cnt = [0, 0, 0, 0];
     function seedShards() {
       rig.updateMatrixWorld(true);
       updateRings(BANG, 1, 1);
       rig.updateMatrixWorld(true);
-      var v = new THREE.Vector3();
+      var v = new THREE.Vector3(), col = new THREE.Color();
       for (var i = 0; i < SH; i++) {
-        var R = rings[i % 3], a = Math.random() * 6.2832;
+        var R = rings[i % 3], a = Math.random() * 6.2832, cl = i % 4;
         v.set(Math.cos(a) * R.sp.R, 0, Math.sin(a) * R.sp.R); R.spinG.localToWorld(v);
-        var dir = v.clone().normalize().add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.7)).normalize();
-        shard.push({ p: v.clone(), d: dir, sp: 3 + Math.random() * 7, ax: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), w: (Math.random() - 0.5) * 9, sz: 0.035 + Math.random() * 0.1 * (1 + (i % 3) * 0.3) });
+        var dir = v.clone().normalize().add(rv().multiplyScalar(0.7)).normalize();
+        var q = Math.random(), hex = q < 0.4 ? pick(SILVER) : (q < 0.7 ? pick(GRAPHITE) : (q < 0.88 ? pick(PALE) : pick(VIOLET)));
+        col.setHex(hex).multiplyScalar(0.8 + Math.random() * 0.4);
+        var slot = cnt[cl]++; shardMeshes[cl].setColorAt(slot, col);
+        shard.push({ cl: cl, slot: slot, p: v.clone(), d: dir, sp: 3 + Math.random() * 7, ax: rv().normalize(), w: (Math.random() - 0.5) * 9, g: 0.15 + Math.random() * 0.3,
+          sz: 0.035 + Math.random() * 0.1 * (1 + (i % 3) * 0.3), asp: new THREE.Vector3(1.4 + Math.random() * 1.6, 0.4 + Math.random() * 0.5, 0.35 + Math.random() * 0.6), life: 2.4 + Math.random() * 2.0 });
       }
+      shardMeshes.forEach(function (m) { m.count = Math.max(cnt[shardMeshes.indexOf(m)], 1); m.instanceColor.needsUpdate = true; });
     }
     seedShards();
     var qs = new THREE.Quaternion(), vs = new THREE.Vector3(), one = new THREE.Vector3();
     function updateShards(a) {
-      shards.visible = a > 0 && a < 4.6;
-      if (!shards.visible) return;
+      var show = a > 0 && a < 4.6;
+      shardMeshes.forEach(function (m) { if (m.visible !== show) m.visible = show; });
+      if (!show) return;
       for (var i = 0; i < SH; i++) {
         var S = shard[i], k = (1 - Math.exp(-1.1 * a)) / 1.1;
-        vs.copy(S.p).addScaledVector(S.d, S.sp * k);
+        vs.copy(S.p).addScaledVector(S.d, S.sp * k); vs.y -= S.g * a * a * 0.5;
         qs.setFromAxisAngle(S.ax, S.w * a);
-        var sc = S.sz * (1 - sm(seg(a, 1.5, 4.5)));
-        one.set(sc * 2.6, sc * 0.6, sc * 0.5);
-        dummy.position.copy(vs); dummy.quaternion.copy(qs); dummy.scale.copy(one); dummy.updateMatrix(); shards.setMatrixAt(i, dummy.matrix);
+        var sc = S.sz * (1 - sm(seg(a, S.life * 0.4, S.life)));
+        one.copy(S.asp).multiplyScalar(sc);
+        dummy.position.copy(vs); dummy.quaternion.copy(qs); dummy.scale.copy(one); dummy.updateMatrix(); shardMeshes[S.cl].setMatrixAt(S.slot, dummy.matrix);
       }
-      shards.instanceMatrix.needsUpdate = true;
+      shardMeshes.forEach(function (m) { m.instanceMatrix.needsUpdate = true; });
     }
 
-    /* core fragments: the plasma sphere genuinely breaks apart at the bang */
+    /* core fragments: the plasma sphere genuinely breaks apart. Interiors are dark violet and amethyst, the surfaces lavender,
+       a few pieces start white-hot; every piece cools (dims and shifts toward its own colour) as it travels outward. */
     var CN = Math.round(150 * Q), CR0 = 0.5;
-    var fragGeo = new THREE.IcosahedronGeometry(1, 0);
-    var fragMat = new THREE.MeshStandardMaterial({ color: 0x2a1466, emissive: 0x7a4dff, emissiveIntensity: 1.5, metalness: 0.4, roughness: 0.35, transparent: true });
-    var frags = new THREE.InstancedMesh(fragGeo, fragMat, CN); frags.frustumCulled = false; frags.visible = false; rig.add(frags);
-    var frag = [];
+    var fragGeos = [jitterGeo(new THREE.IcosahedronGeometry(1, 0), 0.22, 7), jitterGeo(new THREE.TetrahedronGeometry(1), 0.18, 19), jitterGeo(new THREE.OctahedronGeometry(1), 0.2, 31)];
+    var fragMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.1, metalness: 0.4, roughness: 0.38, transparent: true });
+    fragMat.onBeforeCompile = function (sh) { // emissive follows each instance's colour, so brightness and hue vary per piece
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance *= vColor;\n#endif');
+    };
+    var fragMeshes = classMeshes(fragGeos, [fragMat, fragMat, fragMat], CN);
+    var CORE_COL = [[0x2a1466, 0.25], [0x4a1f9e, 0.25], [0x6a35c8, 0.2], [0xb9a3ff, 0.2], [0xf6f2ff, 0.1]];
+    var frag = [], fcnt = [0, 0, 0], fcol = new THREE.Color();
     for (var fi = 0; fi < CN; fi++) {
-      var fz = Math.random() * 2 - 1, fa = Math.random() * 6.2832, fr = Math.sqrt(1 - fz * fz);
-      frag.push({ d: new THREE.Vector3(fr * Math.cos(fa), fz, fr * Math.sin(fa)), sp: 0.9 + Math.pow(Math.random(), 1.6) * 5.2, ax: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), w: (Math.random() - 0.5) * 12, sz: 0.025 + Math.random() * 0.085, life: 1.8 + Math.random() * 2.4, lag: Math.random() * 0.1 });
+      var fd = rv().normalize(), fcl = fi % 3, pr = Math.random(), acc = 0, ph = CORE_COL[0][0];
+      for (var pi = 0; pi < CORE_COL.length; pi++) { acc += CORE_COL[pi][1]; if (pr <= acc) { ph = CORE_COL[pi][0]; break; } }
+      var hot = ph === 0xf6f2ff;
+      frag.push({ cl: fcl, slot: fcnt[fcl]++, d: fd, sp: 0.9 + Math.pow(Math.random(), 1.6) * 5.2, ax: rv().normalize(), w: (Math.random() - 0.5) * 12, g: 0.1 + Math.random() * 0.2,
+        sz: 0.025 + Math.random() * 0.085, asp: new THREE.Vector3(1.0 + Math.random() * 0.9, 0.6 + Math.random() * 0.5, 0.4 + Math.random() * 0.5), life: 1.8 + Math.random() * 2.4, lag: Math.random() * 0.1,
+        c0: new THREE.Color(hot ? 0xffffff : ph).multiplyScalar(hot ? 1.8 : 1), c1: new THREE.Color(hot ? 0xb9a3ff : ph), b: 0.7 + Math.random() * 0.7 });
     }
+    fragMeshes.forEach(function (m, k) { m.count = Math.max(fcnt[k], 1); });
     function updateFrags(a) {
       var show = a > 0 && a < 4.6;
-      if (frags.visible !== show) frags.visible = show;
+      fragMeshes.forEach(function (m) { if (m.visible !== show) m.visible = show; });
       if (!show) return;
       for (var i = 0; i < CN; i++) {
-        var F = frag[i], aa = Math.max(a - F.lag, 0), k = (1 - Math.exp(-1.6 * aa)) / 1.6;
-        vs.copy(F.d).multiplyScalar(CR0).addScaledVector(F.d, F.sp * k);
+        var F = frag[i], aa = Math.max(a - F.lag, 0), k = (1 - Math.exp(-1.6 * aa)) / 1.6, M = fragMeshes[F.cl];
+        vs.copy(F.d).multiplyScalar(CR0).addScaledVector(F.d, F.sp * k); vs.y -= F.g * aa * aa * 0.5;
         qs.setFromAxisAngle(F.ax, F.w * aa);
         var sc = F.sz * (1 - sm(seg(aa, F.life * 0.45, F.life)));
-        one.set(sc * 1.6, sc, sc * 0.7);
-        dummy.position.copy(vs); dummy.quaternion.copy(qs); dummy.scale.copy(one); dummy.updateMatrix(); frags.setMatrixAt(i, dummy.matrix);
+        one.copy(F.asp).multiplyScalar(sc);
+        dummy.position.copy(vs); dummy.quaternion.copy(qs); dummy.scale.copy(one); dummy.updateMatrix(); M.setMatrixAt(F.slot, dummy.matrix);
+        fcol.copy(F.c0).lerp(F.c1, 1 - Math.exp(-aa * 1.5)).multiplyScalar(F.b * (0.3 + 0.7 * Math.exp(-aa * 0.7))); M.setColorAt(F.slot, fcol);
       }
-      frags.instanceMatrix.needsUpdate = true;
+      fragMeshes.forEach(function (m) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
     }
 
     /* the studio's S as real geometry: the emblem's own vector path, extruded and bevelled, wearing the core's plasma material.
        A light trace draws its outline first, then the solid is revealed along it. */
     var sLogo = new THREE.Group(), sU = null, sMesh = null, trace = null, traceU = { uDraw: { value: 0 }, uOp: { value: 0 } };
-    var S_DEPTH = 0.3, S_BEVEL = 0.035, S_SCALE = 2.5 / 1000;
+    var S_DEPTH = 0.3, S_BEVEL = 0.035, S_SCALE = 2.5 / 1000, sYmin = -1.3, sYmax = 1.3;
+    function smoothCrease(g, cosT) {
+      var p = g.attributes.position, n = new Float32Array(p.count * 3), fn = [], map = {}, i, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      for (i = 0; i < p.count; i += 3) {
+        a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+        var f = c.clone().sub(b).cross(a.clone().sub(b)); // (c-b) x (a-b): area-weighted face normal
+        fn.push(f);
+        for (var k = 0; k < 3; k++) { var key = p.getX(i + k).toFixed(4) + ',' + p.getY(i + k).toFixed(4) + ',' + p.getZ(i + k).toFixed(4); (map[key] || (map[key] = [])).push(i / 3); }
+      }
+      for (i = 0; i < p.count; i++) {
+        var key2 = p.getX(i).toFixed(4) + ',' + p.getY(i).toFixed(4) + ',' + p.getZ(i).toFixed(4), me = fn[(i / 3) | 0].clone().normalize(), acc = new THREE.Vector3(), list = map[key2];
+        for (var j = 0; j < list.length; j++) { var o = fn[list[j]]; if (o.clone().normalize().dot(me) > cosT) acc.add(o); }
+        if (acc.lengthSq() < 1e-12) acc.copy(me); acc.normalize(); n[i * 3] = acc.x; n[i * 3 + 1] = acc.y; n[i * 3 + 2] = acc.z;
+      }
+      g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+    }
     if (window.SEVEN_EMBLEM && window.SEVEN_EMBLEM.segments) {
       var shp = new THREE.Shape(), pts = [], cx = 0, cy = 0;
       var SX = function (x) { return (x - 500) * S_SCALE; }, SY = function (y) { return (500 - y) * S_SCALE; };
@@ -482,14 +544,18 @@
         }
         cx = sg[sg.length - 2]; cy = sg[sg.length - 1];
       });
-      var sGeo = new THREE.ExtrudeGeometry(shp, { depth: S_DEPTH, bevelEnabled: true, bevelThickness: S_BEVEL, bevelSize: S_BEVEL * 0.8, bevelOffset: 0, bevelSegments: 3, curveSegments: small ? 1 : 2 });
-      sGeo.translate(0, 0, -S_DEPTH / 2); sGeo.computeVertexNormals();
+      var sGeo = new THREE.ExtrudeGeometry(shp, { depth: S_DEPTH, bevelEnabled: true, bevelThickness: S_BEVEL, bevelSize: S_BEVEL * 0.8, bevelOffset: 0, bevelSegments: small ? 3 : 5, curveSegments: small ? 2 : 4 });
+      sGeo.translate(0, 0, -S_DEPTH / 2);
+      smoothCrease(sGeo, 0.6);   // Extrude is non-indexed (flat normals): smooth across the bevel and curves, keep the hard lid/side edges
+      sGeo.computeBoundingBox(); sYmin = sGeo.boundingBox.min.y; sYmax = sGeo.boundingBox.max.y;
       // the same shader and the same uniforms as the core (own energy and clip), so the S is the core's material reborn
       sU = { uTime: coreU.uTime, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: -9 }, uFace: { value: 0.6 }, uRim: { value: 2.4 } };
       sMesh = new THREE.Mesh(sGeo, new THREE.ShaderMaterial({ uniforms: sU, vertexShader: CORE_V, fragmentShader: CORE_F }));
       sLogo.add(sMesh);
+      pts.push(pts[0].slice());   // close the contour so the trace has no gap
       var tp = new Float32Array(pts.length * 3), tu = new Float32Array(pts.length);
-      pts.forEach(function (q, i) { tp[i * 3] = q[0]; tp[i * 3 + 1] = q[1]; tp[i * 3 + 2] = 0; tu[i] = i / (pts.length - 1); });
+      var acc = [0]; for (var ti = 1; ti < pts.length; ti++) acc.push(acc[ti - 1] + Math.hypot(pts[ti][0] - pts[ti - 1][0], pts[ti][1] - pts[ti - 1][1]));
+      pts.forEach(function (q, i) { tp[i * 3] = q[0]; tp[i * 3 + 1] = q[1]; tp[i * 3 + 2] = 0; tu[i] = acc[i] / acc[acc.length - 1]; });
       var tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); tg.setAttribute('aU', new THREE.BufferAttribute(tu, 1));
       trace = new THREE.Line(tg, additive(new THREE.ShaderMaterial({ uniforms: traceU, vertexShader: TRACE_V, fragmentShader: TRACE_F })));
       trace.scale.setScalar(S_SCALE * 230); trace.position.z = S_DEPTH / 2 + S_BEVEL + 0.004; trace.frustumCulled = false;
@@ -592,10 +658,16 @@
       if (a > 0) core.scale.setScalar(Math.max(radius * (1 - sm(seg(a, 0, 0.12))), 0.0001));
       // multi-axis rotation: three independent rates that quicken with the energy, never a single spin
       var cw = warp(t);
-      core.rotation.set(0.42 * cw + 0.32 * Math.sin(0.8 * t), 0.7 * cw + 0.25 * Math.sin(0.55 * t + 1.2), 0.26 * cw + 0.28 * Math.sin(0.43 * t + 2.4));
-      cage.rotation.set(-0.5 * cw, 0.34 * cw + 0.6, -0.21 * cw);
-      cageMat.color.setRGB((0.2 + 0.5 * energy) * awake, (0.12 + 0.3 * energy) * awake, (0.5 + 0.5 * energy) * awake);
-      cage.scale.setScalar(1 + 0.05 * Math.sin(t * 1.7) + 0.1 * instab);
+      var cwc = cw + 1.5 * Math.pow(seg(t, 5.5, BANG), 2);   // extra spin-up through the energy build
+      core.rotation.set(0.62 * cwc + 0.32 * Math.sin(0.8 * t), 0.98 * cwc + 0.25 * Math.sin(0.55 * t + 1.2), 0.37 * cwc + 0.28 * Math.sin(0.43 * t + 2.4));
+      // burst envelope: snaps on at impact, expands with the shockwave and is gone within ~0.7s
+      var cageA = a > 0 ? smWin2(a) * Math.exp(-a * 5.5) * (1 - sm(seg(a, 0.4, 0.75))) : 0;
+      cage.visible = cageA > 0.01;
+      if (cage.visible) {
+        cage.rotation.set(-0.5 * cw - a * 2.2, 0.34 * cw + 0.6 + a * 3.1, -0.21 * cw);
+        cage.scale.setScalar(0.9 + a * 4.2);
+        cageMat.color.setRGB(0.8 * cageA, 0.6 * cageA, 1.0 * cageA);
+      }
       coreU.uTime.value = uptime; coreU.uEnergy.value = energy; coreU.uInstab.value = a > 0 ? instab * calm : instab; coreU.uCompress.value = comp;
       coreLight.intensity = (energy * 8.5 + light * 0.4) * (t < 3 ? awake : 1);
       // halo
@@ -626,7 +698,7 @@
         traceU.uDraw.value = out3(d) * 1.02;
         traceU.uOp.value = (t < 10.1 ? 0 : (t < 12.6 ? sm(seg(t, 10.1, 10.7)) : mix(1, 0.0, sm(seg(t, 12.6, 14.2)))));
         trace.visible = traceU.uOp.value > 0.005;
-        sU.uClip.value = mix(-1.05, 1.1, eio(build));
+        sU.uClip.value = mix(sYmin - 0.1, sYmax + 0.2, eio(build));
         sU.uEnergy.value = mix(1.1, 0.5, sm(seg(t, 11.4, 14.2))) * (1 + 0.16 * Math.sin(uptime * 1.4) * fin2) + 0.12 * (a > 0 ? Math.exp(-a * 0.5) : 0);
         sLogo.visible = t > 10.5;
         var settle = 1 - sm(seg(t, 11.0, 13.6));
@@ -660,7 +732,7 @@
       renderer: renderer, layout: layout, update: update, st: st, L: L,
       render: function () { renderer.render(scene, camera); },
       dispose: function () {
-        scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(function (m) { m.dispose(); }); });
+        scene.traverse(function (o) { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(function (m) { m.dispose(); }); });
         brushed.dispose(); envTarget.dispose(); renderer.dispose();
       }
     };
