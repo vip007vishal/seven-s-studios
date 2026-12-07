@@ -286,7 +286,7 @@ def brand_assets():
     icon.thumbnail((640, 640), Image.LANCZOS)
     icon.save(BRAND / "badge-640.webp", "WEBP", quality=90, method=6)
 
-    write_emblem()
+    # the emblem now comes from the vector artwork: run `node gen_emblem.mjs` (write_emblem() is kept only for reference)
 
 
 def write_emblem():

@@ -1,5 +1,5 @@
 /*
- * The hero emblem: the studio's own "S" (traced from icon.png) extruded in metal,
+ * The hero emblem: the studio's own "S" (from the original Illustrator vector) extruded in metal,
  * inside the two rings and circular lettering of the original badge.
  * One renderer, renders only while visible, falls back to the SVG emblem.
  */
@@ -34,6 +34,11 @@
     var out = new Float32Array(count * 3), limit = Math.cos(creaseDeg * Math.PI / 180), sum = new THREE.Vector3();
     for (var i = 0; i < count; i++) {
       var own = faces[(i / 3) | 0];
+      if (Math.abs(own.z) > 0.999) {
+        // front and back faces stay exactly flat: blending them with the bevel tilts the whole cap and streaks the reflections
+        out[i * 3] = 0; out[i * 3 + 1] = 0; out[i * 3 + 2] = Math.sign(own.z);
+        continue;
+      }
       sum.set(0, 0, 0);
       buckets.get(key(i)).forEach(function (n2) { if (own.dot(n2) > limit) sum.add(n2); });
       sum.normalize().toArray(out, i * 3);
@@ -110,11 +115,17 @@
       scene.environment = envTarget.texture;
 
       /* the S */
-      var shape = new THREE.Shape(window.SEVEN_EMBLEM.points.map(function (p) {
-        return new THREE.Vector2((p[0] - 500) / 230, (500 - p[1]) / 230);
-      }));
+      /* the outline is the studio's own Illustrator artwork, kept as exact quadratic / cubic segments (see gen_emblem.mjs) */
+      var shape = new THREE.Shape();
+      var vx = function (x) { return (x - 500) / 230; }, vy = function (y) { return (500 - y) / 230; };
+      window.SEVEN_EMBLEM.segments.forEach(function (s) {
+        if (s[0] === 'M') shape.moveTo(vx(s[1]), vy(s[2]));
+        else if (s[0] === 'L') shape.lineTo(vx(s[1]), vy(s[2]));
+        else if (s[0] === 'Q') shape.quadraticCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]));
+        else if (s[0] === 'C') shape.bezierCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]), vx(s[5]), vy(s[6]));
+      });
       var geo = new THREE.ExtrudeGeometry(shape, {
-        depth: 0.55, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.07, bevelOffset: -0.07, bevelSegments: small ? 6 : 10
+        depth: 0.55, curveSegments: small ? 3 : 4, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.04, bevelOffset: -0.04, bevelSegments: small ? 6 : 10
       });
       geo.center();
       creaseNormals(THREE, geo, 48);
