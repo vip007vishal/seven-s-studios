@@ -281,8 +281,6 @@
     });
     gsap.fromTo(S7.trace($('.dim-3')), { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', scrollTrigger: scrub('.dim-3', 'center 70%', 'bottom 55%') });
 
-    gsap.fromTo('.sv-line2', { xPercent: 0 }, { xPercent: 5, ease: 'none', scrollTrigger: scrub('.sv-hero', 'top top', 'bottom top') });
-    gsap.from('.sv-contents a', { opacity: 0, x: 30, duration: 0.9, stagger: 0.06, delay: 0.5, clearProps: 'all' });
     /* chapter exit: the numbered label slides away as the next sheet arrives */
     $$('.chapter').forEach(function (ch) {
       gsap.from($('.ch-num', ch), { x: -48, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: ch, start: 'top 74%', once: true } });

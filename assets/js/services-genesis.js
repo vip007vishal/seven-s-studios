@@ -25,7 +25,7 @@
   var mql = { narrow: window.matchMedia('(max-width: 900px)'), phone: window.matchMedia('(max-width: 600px)') };
 
   var skipBtn = $('.sv-skip', hero), flash = $('.sv-flash', hero);
-  var arts = $$('.sv-art', hero), nodes = $$('.sv-node', hero), contents = $$('.sv-contents a', hero);
+  var arts = $$('.sv-art', hero), nodes = $$('.sv-node', hero), contents = [];   // the disciplines panel fills this once it is built
   var svg = $('.sv-orbit', hero), line = $('.sv-line', svg), spark = $('.sv-spark', hero);
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -68,6 +68,9 @@
     ' c+=hot*ridge*(.2+1.1*uInstab)*(.4+.6*face);',
     ' c+=vec3(.42,.16,.95)*pow(1.-f,3.)*(.3+.6*uEnergy)*uRim+hot*pow(1.-f,5.)*uRim*.35;',
     ' c+=vec3(.95,.9,1.)*(1.-smoothstep(0.,.1,uClip-vP.y))*step(vP.y,uClip)*.9;',
+    // a drifting internal key light: the form reveals different planes as it turns, with a tight specular and veins brightest on the lit side
+    ' vec3 Ld=normalize(vec3(sin(uTime*.45)*.8,.55,.7+cos(uTime*.37)*.4)); float dif=max(dot(N,Ld),0.); float spc=pow(max(dot(reflect(-Ld,N),V),0.),26.);',
+    ' c*=.78+.4*dif*uFace+.22*(1.-uFace); c+=wht*spc*(.25+.4*uEnergy)*uFace; c+=hot*ridge*pow(dif,1.5)*.35*uFace;',
     ' c*=1.+uCompress*1.1; c=c/(1.+max(c.r,max(c.g,c.b))*.12); gl_FragColor=vec4(c,1.); }'
   ].join('\n');
 
@@ -94,8 +97,8 @@
   var DOT_F = 'varying float vA; varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5); float a=smoothstep(.5,.0,r); a*=a; gl_FragColor=vec4(vC*a*vA,1.); }';
 
   var BURST_V = [
-    'attribute vec3 aDir; attribute vec4 aSeed; uniform float uAge,uPR; varying float vA; varying vec3 vC;',
-    'void main(){ float a=max(uAge,0.); float sp=5.+aSeed.x*24.; float d=sp*(1.-exp(-a*1.45))/1.45+.9;',
+    'attribute vec3 aDir; attribute vec4 aSeed; attribute float aReach; uniform float uAge,uPR; varying float vA; varying vec3 vC;',
+    'void main(){ float a=max(uAge,0.); float d=aReach*(1.-exp(-a*(1.05+aSeed.x*1.1)))+.9;',
     ' vec3 p=aDir*d; float w=a*(aSeed.w-.5)*.9*(1.-exp(-a)); float c=cos(w), s=sin(w); p.xz=mat2(c,-s,s,c)*p.xz;',
     ' vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;',
     ' float life=smoothstep(0.,.05,a)*exp(-a*(.2+aSeed.z*.45));',
@@ -105,8 +108,8 @@
   ].join('\n');
 
   var STREAK_V = [
-    'attribute vec3 aDir; attribute vec3 aSeed; attribute float aEnd; uniform float uAge; varying float vA;',
-    'void main(){ float a=max(uAge,0.); float head=1.+(8.+aSeed.x*30.)*(1.-exp(-a*1.2))/1.2; float tail=max(1.,head-(1.5+aSeed.y*7.)*(1.+a*.3));',
+    'attribute vec3 aDir; attribute vec3 aSeed; attribute float aEnd; attribute float aReach; uniform float uAge; varying float vA;',
+    'void main(){ float a=max(uAge,0.); float head=1.+aReach*(.55+aSeed.x*.45)*(1.-exp(-a*1.3)); float tail=max(1.,head-(1.5+aSeed.y*7.)*(1.+a*.3));',
     ' vec3 p=aDir*mix(tail,head,aEnd); vA=aEnd*smoothstep(0.,.04,a)*exp(-a*(.5+aSeed.z)); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }'
   ].join('\n');
   var STREAK_F = 'varying float vA; void main(){ gl_FragColor=vec4(vec3(.8,.7,1.)*vA,1.); }';
@@ -206,6 +209,10 @@
     var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: 99 }, uFace: { value: 1 }, uRim: { value: 1 } };
     var coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, small ? 3 : 5), new THREE.ShaderMaterial({ uniforms: coreU, vertexShader: CORE_V, fragmentShader: CORE_F }));
     core.add(coreMesh);
+    // a faint plasma shell hugging the surface (fresnel glow, no wireframe)
+    var shellU = { uA: { value: 0 }, uPow: { value: 2.6 }, uTime: coreU.uTime };
+    var shell = new THREE.Mesh(new THREE.SphereGeometry(0.8, small ? 32 : 56, small ? 20 : 36), additive(new THREE.ShaderMaterial({ uniforms: shellU, vertexShader: SHOCK_V, fragmentShader: SHOCK_F, side: THREE.FrontSide })));
+    shell.frustumCulled = false; core.add(shell);
     // the burst cage: a faceted wireframe that exists only for the instant of the bang (never visible while the core builds)
     var cageGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.93, 1));
     var cageMat = additive(new THREE.LineBasicMaterial({ color: new THREE.Color(0.33, 0.2, 0.7) }));
@@ -290,6 +297,7 @@
         mark: [[0.7, 0.07, 0.03], [1.45, 0.06, 0.03], [2.25, 0.08, 0.03], [3.85, 0.06, 0.03], [4.8, 0.07, 0.03], [5.35, 0.06, 0.03]],
         groove: [[0.1, 0.9, 0.03], [3.2, 1.2, 0.03]], strip: [[2.1, 1.1, 0.07]], face: [[0.2, 0.5, 1], [1.2, 0.3, 0], [2.3, 0.8, 2], [3.7, 0.4, 1], [4.6, 0.9, 2], [5.6, 0.3, 0]] }
     ];
+    delete DET[0].plate; delete DET[1].plate; delete DET[1].long; delete DET[2].plate; delete DET[2].clamp;   // replaced by the new mechanical builds
     function inst(parent, geo, mat, list, f) {
       var m = new THREE.InstancedMesh(geo, mat, list.length);
       list.forEach(function (it, k) { f(dummy, it); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); });
@@ -332,9 +340,70 @@
           });
         });
       });
+      /* ── mechanical architecture: each ring gets its own build, with sub-assemblies on their own pivots ──
+         railG / railG2 are inner tracks that turn against the ring, segG carries armour that creeps the other way, indG carries lit indicators. */
+      var subs = [], TAU = Math.PI * 2;
+      var sub = function (rate, ph) { var g = new THREE.Group(); spinG.add(g); subs.push({ g: g, rate: rate, ph: ph || 0 }); return g; };
+      var ti = new THREE.MeshStandardMaterial({ color: 0xc9cbd8, metalness: 1, roughness: 0.28, bumpMap: brushed, bumpScale: 0.35, envMapIntensity: 1.25, transparent: true });
+      var gr = new THREE.MeshStandardMaterial({ color: 0x3f404b, metalness: 0.92, roughness: 0.5, envMapIntensity: 1.0, transparent: true });
+      var an = new THREE.MeshStandardMaterial({ color: 0x1d1729, metalness: 0.85, roughness: 0.36, envMapIntensity: 1.1, transparent: true });
+      var multi = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.34, envMapIntensity: 1.2, transparent: true });   // per-instance finishes
+      var ind = new THREE.MeshBasicMaterial({ color: 0x9a6bff, transparent: true, toneMapped: false });
+      var tick = new THREE.MeshBasicMaterial({ color: 0x9a9cb0, transparent: true });
+      var cA = new THREE.Color(0xc4c6d3), cB = new THREE.Color(0x4a4b57), cC = new THREE.Color(0x2a2434), cD = new THREE.Color(0x8d8fa0);
+      // batch(): [angle, radius, y, tangential, height, radial] boxes laid on the ring, one InstancedMesh, optional per-instance colour
+      var batch = function (parent, geo, mat, list, colFn) {
+        var m = new THREE.InstancedMesh(geo, mat, list.length);
+        list.forEach(function (b, k) {
+          dummy.position.set(Math.cos(b[0]) * b[1], b[2], Math.sin(b[0]) * b[1]); dummy.rotation.set(0, -b[0] + Math.PI / 2, 0); dummy.scale.set(b[3], b[4], b[5]); dummy.updateMatrix();
+          m.setMatrixAt(k, dummy.matrix); if (colFn) m.setColorAt(k, colFn(k));
+        });
+        parent.add(m); return m;
+      };
+      var ring3 = function (parent, mat, R0, hw, th0, bev0, y0) { var m = new THREE.Mesh(lathe(R0, hw, th0, bev0), mat); m.position.y = y0 || 0; parent.add(m); return m; };
+      var groove = function (r0, y0) { var m = new THREE.Mesh(new THREE.TorusGeometry(r0, 0.007, 4, segs), an); m.rotation.x = Math.PI / 2; m.position.y = y0; spinG.add(m); };
+      var rim0 = sp.R + sp.th, k0, list;
+      if (i === 0) {   // 01 — inner precision gyroscope: calibrated face, twin counter-turning inner rails, cutouts, travelling indicators
+        list = []; for (k0 = 0; k0 < 120; k0++) [1, -1].forEach(function (sd) { var big = k0 % 5 === 0; list.push([k0 / 120 * TAU, sp.R - (big ? 0.012 : 0.02), sd * (sp.w + 0.002), 0.005, 0.004, big ? 0.05 : 0.028]); });
+        batch(spinG, box, tick, list);
+        list = []; for (k0 = 0; k0 < 10; k0++) list.push([0.2 + k0 * 0.63, sp.R + 0.015, sp.w + 0.001, 0.09, 0.006, 0.026]);
+        batch(spinG, box, an, list);
+        var r1 = sub(-1.7, 0.4); ring3(r1, ti, sp.R - 0.15, 0.05, 0.02, 0.008);
+        batch(r1, box, gr, [0, 1.571, 3.142, 4.712].map(function (a) { return [a, sp.R - 0.09, 0, 0.02, 0.03, 0.08]; }));
+        var r2 = sub(2.3, 1.7); ring3(r2, gr, sp.R - 0.25, 0.03, 0.012, 0.006);
+        var g1 = sub(2.9, 0); batch(g1, box, ind, [0, 2.1, 4.2].map(function (a) { return [a, sp.R - 0.15, 0.056, 0.06, 0.016, 0.02]; }));
+      } else if (i === 1) {   // 02 — articulated ring: segmented armour with gaps, bolted faces, bridged inner rails, recessed channels
+        var seg1 = sub(-0.16, 0);
+        list = []; for (k0 = 0; k0 < 24; k0++) if (k0 % 8 !== 5) list.push([(k0 + 0.5) / 24 * TAU, rim0 + 0.03, 0, TAU * rim0 / 24 * 0.8, sp.w * 2.08, 0.05]);
+        batch(seg1, box, multi, list, function (k) { return k % 3 === 0 ? cB : (k % 3 === 1 ? cA : cD); });
+        batch(seg1, box, ind, [5, 13, 21].map(function (k) { return [(k + 0.5) / 24 * TAU, rim0 + 0.012, 0, 0.1, sp.w * 1.1, 0.012]; }));
+        list = []; for (k0 = 0; k0 < 32; k0++) [1, -1].forEach(function (sd) { list.push([k0 / 32 * TAU + 0.05, sp.R, sd * (sp.w + 0.003), 0.024, 0.008, 0.024]); });
+        batch(spinG, new THREE.CylinderGeometry(0.5, 0.5, 1, 6), gr, list);
+        groove(sp.R - 0.03, sp.w + 0.001); groove(sp.R - 0.03, -sp.w - 0.001);
+        var r3 = sub(-0.95, 1.2); ring3(r3, ti, sp.R - 0.34, 0.07, 0.025, 0.01);
+        batch(r3, box, gr, [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { return [k / 8 * TAU, sp.R - 0.195, 0, 0.035, 0.05, 0.24]; }));
+        var r4 = sub(1.4, 0.3); ring3(r4, an, sp.R - 0.5, 0.04, 0.015, 0.007);
+        var g2 = sub(1.9, 0.6); batch(g2, box, ind, [0, 3.14].map(function (a) { return [a, sp.R - 0.34, 0.073, 0.08, 0.016, 0.022]; }));
+      } else {   // 03 — outer structural ring: flanged frame, radial ribs, angular outer panels, clamps, inner track with energy arcs
+        [1, -1].forEach(function (sd) { ring3(spinG, ti, sp.R, 0.014, sp.th + 0.06, 0.007, sd * (sp.w + 0.012)); groove(sp.R - 0.045, sd * (sp.w + 0.027)); });
+        ring3(spinG, gr, rim0 + 0.03, sp.w * 0.55, 0.03, 0.012);
+        list = []; for (k0 = 0; k0 < 16; k0++) [1, -1].forEach(function (sd) { list.push([k0 / 16 * TAU, sp.R, sd * (sp.w + 0.04), 0.06, 0.03, sp.th * 2 + 0.14]); });
+        batch(spinG, box, multi, list, function (k) { return k % 4 < 2 ? cA : cB; });
+        var chip = jitterGeo(new THREE.BoxGeometry(1, 1, 1), 0.12, 61);
+        list = []; for (k0 = 0; k0 < 14; k0++) if (k0 % 3 !== 0) list.push([k0 / 14 * TAU + 0.1, rim0 + 0.07, 0, 0.55, sp.w * 1.8, 0.1]);
+        batch(spinG, chip, multi, list, function (k) { return k % 2 ? cB : cD; });
+        list = []; for (k0 = 0; k0 < 14; k0++) if (k0 % 3 === 0) list.push([k0 / 14 * TAU + 0.1, rim0 + 0.1, 0, 0.66, sp.w * 2.3, 0.16]);
+        batch(spinG, chip, multi, list, function () { return cC; });
+        list = []; for (k0 = 0; k0 < 24; k0++) [1, -1].forEach(function (sd) { list.push([k0 / 24 * TAU + 0.08, sp.R + 0.075, sd * (sp.w + 0.03), 0.026, 0.01, 0.026]); });
+        batch(spinG, new THREE.CylinderGeometry(0.5, 0.5, 1, 6), gr, list);
+        var r5 = sub(-0.58, 0.9); ring3(r5, ti, sp.R - 0.32, 0.09, 0.03, 0.012);
+        batch(r5, box, gr, [0, 1, 2, 3, 4, 5].map(function (k) { return [k / 6 * TAU, sp.R - 0.195, 0, 0.05, 0.07, 0.19]; }));
+        var g3 = sub(0.95, 0), g4 = sub(0.95, Math.PI);
+        [g3, g4].forEach(function (g) { var arc = new THREE.Mesh(new THREE.TorusGeometry(sp.R - 0.32, 0.016, 6, 40, 1.0), ind); arc.rotation.x = Math.PI / 2; arc.position.y = 0.093; g.add(arc); });
+      }
       var base = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().fromArray(sp.n).normalize());
       pivot.quaternion.copy(base);
-      return { sp: sp, base: base, pAxis: new THREE.Vector3().fromArray(sp.pAxis).normalize(), pivot: pivot, roll: roll, spinG: spinG, mats: [mat, detailMat, dark, bright], edge: edgeMat, marks: marks, rAxis: new THREE.Vector3().fromArray(sp.rAxis).normalize() };
+      return { sp: sp, base: base, pAxis: new THREE.Vector3().fromArray(sp.pAxis).normalize(), pivot: pivot, roll: roll, spinG: spinG, mats: [mat, detailMat, dark, bright, ti, gr, an, multi, tick], ind: ind, subs: subs, edge: edgeMat, marks: marks, rAxis: new THREE.Vector3().fromArray(sp.rAxis).normalize() };
     });
     var FINAL_RING = 0.85;
     /* the master angle: accelerates through the instability, a kick at the bang, then a calm independent turn */
@@ -363,7 +432,9 @@
         R.pivot.scale.setScalar(st.s * (1 + instab * 0.012 * Math.sin(t * 50 + i)));
         R.pivot.visible = st.o > 0.01;
         R.mats.forEach(function (m) { m.opacity = st.o; });
-        R.edge.opacity = R.marks.opacity = st.o;
+        R.edge.opacity = R.marks.opacity = R.ind.opacity = st.o;
+        for (var q = 0; q < R.subs.length; q++) R.subs[q].g.rotation.y = R.subs[q].rate * w + R.subs[q].ph;   // sub-assemblies turn at their own rates
+        var ip = 0.75 + 0.5 * Math.sin(w * 1.3 + i * 2.1); R.ind.color.setRGB(0.6 * ip, 0.42 * ip, 1.0 * ip);
         var glow = 0.28 + 1.0 * (1 - st.form) * st.form * 4 + 0.6 * instab + energy * 0.08;
         R.edge.color.setRGB(0.66 * glow, 0.55 * glow, 0.94 * glow);
       }
@@ -381,16 +452,16 @@
         arr[i * stride + off] = r * Math.cos(a); arr[i * stride + off + 1] = z; arr[i * stride + off + 2] = r * Math.sin(a);
       }
     }
-    var BN = Math.round(3600 * Q), bpos = new Float32Array(BN * 3), bdir = new Float32Array(BN * 3), bseed = new Float32Array(BN * 4);
+    var BN = Math.round(3600 * Q), bpos = new Float32Array(BN * 3), bdir = new Float32Array(BN * 3), bseed = new Float32Array(BN * 4), breach = new Float32Array(BN);
     sphereDirs(BN, bdir, 3, 0);
     for (var bi = 0; bi < BN * 4; bi++) bseed[bi] = Math.random();
     var burstGeo = new THREE.BufferGeometry();
-    burstGeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3)); burstGeo.setAttribute('aDir', new THREE.BufferAttribute(bdir, 3)); burstGeo.setAttribute('aSeed', new THREE.BufferAttribute(bseed, 4));
+    burstGeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3)); burstGeo.setAttribute('aDir', new THREE.BufferAttribute(bdir, 3)); burstGeo.setAttribute('aSeed', new THREE.BufferAttribute(bseed, 4)); burstGeo.setAttribute('aReach', new THREE.BufferAttribute(breach, 1));
     var burstU = { uAge: { value: -1 }, uPR: { value: PR } };
     var burst = new THREE.Points(burstGeo, additive(new THREE.ShaderMaterial({ uniforms: burstU, vertexShader: BURST_V, fragmentShader: DOT_F.replace('varying float vA; varying vec3 vC;', 'varying float vA; varying vec3 vC;') })));
     burst.frustumCulled = false; burst.visible = false; rig.add(burst);
 
-    var SN = Math.round(170 * Q), spos = new Float32Array(SN * 2 * 3), sdir = new Float32Array(SN * 2 * 3), sseed = new Float32Array(SN * 2 * 3), send = new Float32Array(SN * 2);
+    var SN = Math.round(170 * Q), spos = new Float32Array(SN * 2 * 3), sdir = new Float32Array(SN * 2 * 3), sseed = new Float32Array(SN * 2 * 3), send = new Float32Array(SN * 2), sreach = new Float32Array(SN * 2);
     var tmpD = new Float32Array(SN * 3); sphereDirs(SN, tmpD, 3, 0);
     for (var si = 0; si < SN; si++) {
       var sx = Math.random(), sy = Math.random(), sz = Math.random();
@@ -398,7 +469,7 @@
     }
     var streakGeo = new THREE.BufferGeometry();
     streakGeo.setAttribute('position', new THREE.BufferAttribute(spos, 3)); streakGeo.setAttribute('aDir', new THREE.BufferAttribute(sdir, 3));
-    streakGeo.setAttribute('aSeed', new THREE.BufferAttribute(sseed, 3)); streakGeo.setAttribute('aEnd', new THREE.BufferAttribute(send, 1));
+    streakGeo.setAttribute('aSeed', new THREE.BufferAttribute(sseed, 3)); streakGeo.setAttribute('aEnd', new THREE.BufferAttribute(send, 1)); streakGeo.setAttribute('aReach', new THREE.BufferAttribute(sreach, 1));
     var streakU = { uAge: { value: -1 } };
     var streaks = new THREE.LineSegments(streakGeo, additive(new THREE.ShaderMaterial({ uniforms: streakU, vertexShader: STREAK_V, fragmentShader: STREAK_F })));
     streaks.frustumCulled = false; streaks.visible = false; rig.add(streaks);
@@ -450,14 +521,14 @@
         col.setHex(hex).multiplyScalar(0.8 + Math.random() * 0.4);
         var slot = cnt[cl]++; shardMeshes[cl].setColorAt(slot, col);
         shard.push({ cl: cl, slot: slot, p: v.clone(), d: dir, sp: 3 + Math.random() * 7, ax: rv().normalize(), w: (Math.random() - 0.5) * 9, g: 0.15 + Math.random() * 0.3,
-          sz: 0.035 + Math.random() * 0.1 * (1 + (i % 3) * 0.3), asp: new THREE.Vector3(1.4 + Math.random() * 1.6, 0.4 + Math.random() * 0.5, 0.35 + Math.random() * 0.6), life: 2.4 + Math.random() * 2.0 });
+          sz: 0.05 + Math.random() * 0.13 * (1 + (i % 3) * 0.3), asp: new THREE.Vector3(1.4 + Math.random() * 1.6, 0.4 + Math.random() * 0.5, 0.35 + Math.random() * 0.6), life: 3.6 + Math.random() * 3.0 });
       }
       shardMeshes.forEach(function (m) { m.count = Math.max(cnt[shardMeshes.indexOf(m)], 1); m.instanceColor.needsUpdate = true; });
     }
     seedShards();
     var qs = new THREE.Quaternion(), vs = new THREE.Vector3(), one = new THREE.Vector3();
     function updateShards(a) {
-      var show = a > 0 && a < 4.6;
+      var show = a > 0 && a < 7;
       shardMeshes.forEach(function (m) { if (m.visible !== show) m.visible = show; });
       if (!show) return;
       for (var i = 0; i < SH; i++) {
@@ -487,12 +558,12 @@
       for (var pi = 0; pi < CORE_COL.length; pi++) { acc += CORE_COL[pi][1]; if (pr <= acc) { ph = CORE_COL[pi][0]; break; } }
       var hot = ph === 0xf6f2ff;
       frag.push({ cl: fcl, slot: fcnt[fcl]++, d: fd, sp: 0.9 + Math.pow(Math.random(), 1.6) * 5.2, ax: rv().normalize(), w: (Math.random() - 0.5) * 12, g: 0.1 + Math.random() * 0.2,
-        sz: 0.025 + Math.random() * 0.085, asp: new THREE.Vector3(1.0 + Math.random() * 0.9, 0.6 + Math.random() * 0.5, 0.4 + Math.random() * 0.5), life: 1.8 + Math.random() * 2.4, lag: Math.random() * 0.1,
+        sz: 0.04 + Math.random() * 0.12, asp: new THREE.Vector3(1.0 + Math.random() * 0.9, 0.6 + Math.random() * 0.5, 0.4 + Math.random() * 0.5), life: 2.6 + Math.random() * 3.4, lag: Math.random() * 0.1,
         c0: new THREE.Color(hot ? 0xffffff : ph).multiplyScalar(hot ? 1.8 : 1), c1: new THREE.Color(hot ? 0xb9a3ff : ph), b: 0.7 + Math.random() * 0.7 });
     }
     fragMeshes.forEach(function (m, k) { m.count = Math.max(fcnt[k], 1); });
     function updateFrags(a) {
-      var show = a > 0 && a < 4.6;
+      var show = a > 0 && a < 7;
       fragMeshes.forEach(function (m) { if (m.visible !== show) m.visible = show; });
       if (!show) return;
       for (var i = 0; i < CN; i++) {
@@ -583,6 +654,45 @@
     var fil = new THREE.LineSegments(filGeo, additive(new THREE.ShaderMaterial({ uniforms: filU, vertexShader: FIL_V, fragmentShader: FIL_F })));
     fil.frustumCulled = false; fil.visible = false; rig.add(fil);
 
+    /* ── the explosion's destinations, from the camera's real frustum ──
+       At layout time we read the camera's world right / up / forward, size the visible rectangle at the distance the camera will keep
+       a moment after the bang, and give every piece a target spread over that whole rectangle (a Halton sequence, so the coverage is even
+       and nothing piles up in the middle) at a depth from the foreground to the background. Pieces then travel from their real origin to it. */
+    var BX = { dist: 9, hw: 3, hh: 2, shockR: 26 };
+    var refCam = new THREE.PerspectiveCamera(35, 1, 0.1, 400), bR = new THREE.Vector3(), bU = new THREE.Vector3(), bF = new THREE.Vector3(), bT = new THREE.Vector3(), bO = new THREE.Vector3(), bD = new THREE.Vector3();
+    function halton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+    function screenTarget(i, out) {
+      var nx, ny;
+      if (i % 5 === 0) { var rr = Math.sqrt(Math.random()), an = Math.random() * 6.2832; nx = Math.cos(an) * rr; ny = Math.sin(an) * rr; }   // a minority stay near the core
+      else { nx = (halton(i + 1, 2) * 2 - 1) * 1.3; ny = (halton(i + 1, 3) * 2 - 1) * 1.3; }                                              // the rest cover the frame, 30% past its edges
+      var zd = (Math.pow(Math.random(), 1.15) * 1.45 - 0.5) * BX.dist, k = (BX.dist + zd) / BX.dist;                                       // -0.5..+0.95 of the distance: foreground to background
+      return out.copy(bO).addScaledVector(bF, zd).addScaledVector(bR, nx * BX.hw * k).addScaledVector(bU, ny * BX.hh * k);
+    }
+    function seedExplosion() {
+      var tRef = BANG + 1.4, z = baseZ(tRef), el = mix(0.2, L.el, sm(seg(tRef, 4.8, 12)));
+      refCam.fov = camera.fov; refCam.aspect = camera.aspect; refCam.updateProjectionMatrix();
+      refCam.position.set(0, z * Math.sin(el), z * Math.cos(el)); refCam.lookAt(0, 0, 0); refCam.updateMatrixWorld(true);
+      refCam.matrixWorld.extractBasis(bR, bU, bF); bF.negate();
+      BX.dist = z; BX.hh = Math.tan(refCam.fov * Math.PI / 360) * z; BX.hw = BX.hh * refCam.aspect; BX.shockR = Math.max(BX.hw, BX.hh) * 1.9;
+      var i;
+      for (i = 0; i < BN; i++) {
+        screenTarget(i, bT); var len = bT.length(); bD.copy(bT).divideScalar(len || 1);
+        bdir[i * 3] = bD.x; bdir[i * 3 + 1] = bD.y; bdir[i * 3 + 2] = bD.z; breach[i] = len * (0.85 + Math.random() * 0.5);
+      }
+      burstGeo.attributes.aDir.needsUpdate = true; burstGeo.attributes.aReach.needsUpdate = true;
+      for (i = 0; i < SN; i++) {
+        screenTarget(i * 3 + 1, bT); var sl = bT.length(); bD.copy(bT).divideScalar(sl || 1);
+        for (var e = 0; e < 2; e++) { var o = (i * 2 + e) * 3; sdir[o] = bD.x; sdir[o + 1] = bD.y; sdir[o + 2] = bD.z; sreach[i * 2 + e] = sl * (0.8 + (sseed[o] * 0.6)); }
+      }
+      streakGeo.attributes.aDir.needsUpdate = true; streakGeo.attributes.aReach.needsUpdate = true;
+      for (i = 0; i < CN; i++) {   // core debris: out from the core surface to its own target
+        var F = frag[i]; screenTarget(i * 7 + 2, bT); var fl = bT.length(); F.d.copy(bT).divideScalar(fl || 1); F.sp = fl * 1.6 * (0.5 + Math.random() * 0.55);
+      }
+      for (i = 0; i < SH; i++) {   // ring debris: from its real position on the ring to its target (no teleporting)
+        var S = shard[i]; screenTarget(i * 5 + 3, bT); bD.copy(bT).sub(S.p); var sd = bD.length(); S.d.copy(bD).divideScalar(sd || 1); S.sp = sd * 1.1 * (0.55 + Math.random() * 0.55);
+      }
+    }
+
     /* ── layout: where the core sits, how far the camera is, where the six streams land ── */
     var L = { W: 1, H: 1, f: 1428, zF: 21, el: 0.12, ix: 0, iy: 0, fx: 0, fy: 0 };
     var vtmp = new THREE.Vector3(), dtmp = new THREE.Vector3();
@@ -613,16 +723,19 @@
         var dist = probe.position.distanceTo(tgt);
         cards[i].set(a.w * 0.5 * dist / L.f, a.h * 0.5 * dist / L.f, 0.5 * sc);
       });
+      seedExplosion();
     }
 
     /* ── the camera: a real dolly through the scene, never a scale ── */
     var shk = new THREE.Vector3(), upNow = 0, upEnd = -1;
+    function baseZ(t) {
+      if (t < 4.8) return 17 - 0.5 * seg(t, 1.5, 4.8);
+      if (t < 7.5) return mix(16.5, 8.4, eio(seg(t, 4.8, 7.5)));
+      if (t < 9.9) return mix(8.4, 6.7, sm(seg(t, 7.5, 9.9)));
+      return Math.exp(mix(Math.log(6.7), Math.log(L.zF), eio(seg(t, 9.9, 12.6))));
+    }
     function placeCamera(t, ptr) {
-      var z;
-      if (t < 4.8) z = 17 - 0.5 * seg(t, 1.5, 4.8);
-      else if (t < 7.5) z = mix(16.5, 8.4, eio(seg(t, 4.8, 7.5)));
-      else if (t < 9.9) z = mix(8.4, 6.7, sm(seg(t, 7.5, 9.9)));
-      else z = Math.exp(mix(Math.log(6.7), Math.log(L.zF), eio(seg(t, 9.9, 12.6))));
+      var z = baseZ(t);
       var a = t - BANG, impact = a > 0 ? Math.exp(-a * 4.2) : 0;
       var instab = t < BANG ? sm(seg(t, 7.2, BANG)) : 0;
       z += impact * 0.55 * (z / 6.7);
@@ -668,6 +781,7 @@
         cage.scale.setScalar(0.9 + a * 4.2);
         cageMat.color.setRGB(0.8 * cageA, 0.6 * cageA, 1.0 * cageA);
       }
+      shellU.uA.value = (0.18 + 0.28 * Math.min(energy, 1.5)) * awake * (1 - comp * 0.3);
       coreU.uTime.value = uptime; coreU.uEnergy.value = energy; coreU.uInstab.value = a > 0 ? instab * calm : instab; coreU.uCompress.value = comp;
       coreLight.intensity = (energy * 8.5 + light * 0.4) * (t < 3 ? awake : 1);
       // halo
@@ -687,7 +801,7 @@
       shocks.forEach(function (m, i) {
         var age = a - i * 0.2, show = age > 0 && age < 6;
         m.visible = show; if (!show) return;
-        m.scale.setScalar(1 + 26 * (1 - Math.exp(-age * (i ? 0.95 : 1.5))));
+        m.scale.setScalar(1 + BX.shockR * (1 - Math.exp(-age * (i ? 0.95 : 1.5))));
         shockU[i].uA.value = (i ? 0.7 : 1.3) * Math.exp(-age * (i ? 0.7 : 0.9)) * smWin(age);
       });
       updateShards(a);
@@ -913,7 +1027,7 @@
     });
     gsap.set(nodes.concat(spark ? [spark] : []), { autoAlpha: 1 });
     gsap.set($$('.sv-line, .sv-guide, .sv-trail', hero), { opacity: 1, strokeDashoffset: 0 });
-    gsap.set($$('.sv-eyebrow, .sv-title, .sv-intro, .sv-cta, .sv-contents li', hero), { autoAlpha: 1, y: 0 });
+    gsap.set($$('.sv-title, .sv-cta', hero), { autoAlpha: 1, y: 0 });
     gsap.set($$('.sv-title .mask > span', hero), { autoAlpha: 1, yPercent: 0 });
   }
   function finish() {
@@ -923,6 +1037,7 @@
     try { sessionStorage.setItem(STORE, '1'); } catch (e) {}
     if (skipBtn) { skipBtn.textContent = 'Replay intro'; skipBtn.setAttribute('aria-label', 'Replay the opening animation'); }
     hero.classList.add('is-done');
+    armReveal();
   }
 
   function buildTimeline() {
@@ -950,12 +1065,9 @@
       t.fromTo($('figcaption', art), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', immediateRender: false }, T + 1.5);
     });
     // type
-    t.fromTo(q('.sv-eyebrow'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.0, immediateRender: false }, 14.4)
-     .set(q('.sv-title'), { autoAlpha: 1 }, 14.5)
+    t.set(q('.sv-title'), { autoAlpha: 1 }, 14.5)
      .fromTo(q('.sv-title .mask > span'), { autoAlpha: 0, yPercent: 108 }, { autoAlpha: 1, yPercent: 0, duration: 1.3, ease: 'expo.out', stagger: 0.14, immediateRender: false }, 14.55)
-     .fromTo(q('.sv-intro'), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 1.1, immediateRender: false }, 15.0)
-     .fromTo(q('.sv-cta'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.0, immediateRender: false }, 15.2)
-     .fromTo(q('.sv-contents li'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.07, immediateRender: false }, 14.9);
+     .fromTo(q('.sv-cta'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.0, immediateRender: false }, 15.2);
     return t;
   }
 
@@ -1021,12 +1133,74 @@
     });
   }
 
+  /* ───────────────────────── first-scroll cinematic reveal ─────────────────────────
+     One scrubbed, pinned timeline: the scene blurs and recedes, a frosted panel rises, and the six disciplines are typeset over it.
+     The links are generated from the sticky chapter index (single source of truth); that index stays the real navigation. */
+  var pinTrig = null, revealMM = null, reveal = $('.sv-reveal', hero), panel = $('.sv-panel', hero), veil = $('.sv-veil', hero), disc = $('.sv-disc', hero);
+  function buildDisciplines() {
+    var src = $$('.sv-index a');
+    if (!reveal || !disc || !src.length) return false;
+    if (!disc.children.length) src.forEach(function (a) {
+      var num = $('.meta', a), li = document.createElement('li'), l = document.createElement('a');
+      l.href = a.getAttribute('href');
+      l.innerHTML = '<span class="meta"></span><span class="nm"><span></span></span><span class="go" aria-hidden="true">&darr;</span>';
+      $('.meta', l).textContent = num ? num.textContent : '';
+      $('.nm > span', l).textContent = a.textContent.slice(num ? num.textContent.length : 0).trim();
+      li.appendChild(l); disc.appendChild(li);
+    });
+    contents = $$('a', disc);
+    contents.forEach(function (a, i) {
+      ['pointerenter', 'focus'].forEach(function (ev) { a.addEventListener(ev, function () { hovered = i; light(i); }); });
+      ['pointerleave', 'blur'].forEach(function (ev) { a.addEventListener(ev, function () { hovered = -1; }); });
+    });
+    return true;
+  }
+  function armReveal() {
+    if (revealMM || !S7.motion || !window.gsap || !window.ScrollTrigger || !gsap.matchMedia || location.hash || hero.classList.contains('is-flat')) return;
+    if (!buildDisciplines()) return;
+    hero.classList.add('has-reveal');
+    var names = $$('.nm > span', panel), lis = $$('li', disc), stage = $('.sv-stage', hero);
+    revealMM = gsap.matchMedia();
+    revealMM.add('(min-width: 901px)', function () {
+      reveal.inert = true; reveal.setAttribute('aria-hidden', 'true');
+      gsap.set(panel, { yPercent: 105 }); gsap.set(names, { yPercent: 112 }); gsap.set(lis, { '--ln': 0 }); gsap.set(veil, { opacity: 0, '--vb': '0px' });
+      var tl2 = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: {
+        trigger: hero, start: 'top top', end: function () { return '+=' + Math.round(window.innerHeight * 1.15); }, pin: true, scrub: 0.6, anticipatePin: 1,
+        invalidateOnRefresh: true, refreshPriority: 1,
+        onUpdate: function (self) {
+          scrollP = self.progress;
+          var live = self.isActive && self.progress > 0.5;
+          if (reveal.classList.contains('is-live') !== live) { reveal.classList.toggle('is-live', live); reveal.inert = !live; reveal.setAttribute('aria-hidden', live ? 'false' : 'true'); }
+        }
+      } });
+      pinTrig = tl2.scrollTrigger;
+      tl2.to(veil, { opacity: 1, '--vb': '16px', duration: 0.38 }, 0)
+         .to(glHost, { scale: 0.9, opacity: 0.55, duration: 0.7, transformOrigin: '50% 50%' }, 0)
+         .to(stage, { scale: 0.96, opacity: 0.4, duration: 0.55, transformOrigin: '50% 50%' }, 0)
+         .to(panel, { yPercent: 0, duration: 0.5, ease: 'power2.out' }, 0.24)
+         .to(names, { yPercent: 0, duration: 0.34, ease: 'power3.out', stagger: 0.06 }, 0.52)
+         .to(lis, { '--ln': 1, duration: 0.34, stagger: 0.06 }, 0.5)
+         .to({}, { duration: 0.22 }, 1.02);
+      return function () { pinTrig = null; reveal.inert = false; reveal.classList.remove('is-live'); gsap.set([glHost, stage, veil, panel].concat(names, lis), { clearProps: 'all' }); };
+    });
+    revealMM.add('(max-width: 900px)', function () {
+      // no pin on small screens: the disciplines arrive as a typeset list under the artwork
+      reveal.inert = false; reveal.setAttribute('aria-hidden', 'false');
+      gsap.set(names, { yPercent: 112 }); gsap.set(lis, { '--ln': 0 });
+      var tl3 = gsap.timeline({ scrollTrigger: { trigger: disc, start: 'top 88%', once: true } });
+      tl3.to(names, { yPercent: 0, duration: 0.8, ease: 'power3.out', stagger: 0.07 }, 0).to(lis, { '--ln': 1, duration: 0.8, stagger: 0.07 }, 0);
+      return function () { gsap.set(names.concat(lis), { clearProps: 'all' }); };
+    });
+    ScrollTrigger.refresh();
+  }
+
   /* controls */
   if (skipBtn) {
     skipBtn.addEventListener('click', function () {
       if (playing && tl) { skipNow(); }
       else if (tl) { // replay
         root.classList.add('sv-gen'); hero.classList.remove('is-done'); skipBtn.textContent = 'Skip intro'; skipBtn.setAttribute('aria-label', 'Skip the opening animation');
+        if (window.scrollY > 4) { if (S7.lenis) S7.lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0); }
         playing = true; liveLoop = true; tl.restart(); kick();
       }
     });
@@ -1053,9 +1227,9 @@
     // the artworks drift at their own speed as the hero leaves, and the light follows the scroll
     var drifts = [-7, 5, -11, 8, -5, 10];
     ScrollTrigger.matchMedia({ '(min-width: 901px)': function () {
-      ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: function (self) { arts.forEach(function (a, i) { a.style.setProperty('--dy', (drifts[i] * self.progress).toFixed(2) + '%'); }); } });
+      ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: function (self) { if (pinTrig) return; arts.forEach(function (a, i) { a.style.setProperty('--dy', (drifts[i] * self.progress).toFixed(2) + '%'); }); } });
     } });
-    ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: function (self) { scrollP = self.progress; glHost.style.opacity = (1 - self.progress * 0.75).toFixed(3); } });
+    ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: function (self) { if (pinTrig) return; scrollP = self.progress; glHost.style.opacity = (1 - self.progress * 0.75).toFixed(3); } });
   }
 
   S7.genesis = { seek: function (t) { if (tl) { playing = false; tl.pause(); tl.time(t); clock.t = t; kick(); } }, skip: skipNow, get state() { return gen ? gen.st : null; } };
