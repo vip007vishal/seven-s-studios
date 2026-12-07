@@ -50,46 +50,62 @@
     'float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s; }'
   ].join('\n');
 
+  var FLOWFN = 'float coreFlow(vec3 d){ return fbm(d*2.1+vec3(uFlow*.17,uFlow*.1,-uFlow*.13)); }';   // one current field, shared by the surface and the inner source
   var CORE_V = [
-    'uniform float uTime, uInstab; varying vec3 vN, vP, vV;', NOISE,
-    'void main(){ vec3 p=position; float d=fbm(p*1.6+uTime*.3); p*=1.0+(d-.5)*(.05+.2*uInstab);',
-    ' vec4 mv=modelViewMatrix*vec4(p,1.); vN=normalize(normalMatrix*normal); vP=position; vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }'
+    'uniform float uTime, uInstab, uEnergy, uDef, uSee, uFlow; varying vec3 vN, vP, vV;', NOISE,
+    // broad, smooth "pressure" displacement: two low-frequency layers plus a slow breath. Normals are rebuilt from the displaced surface.
+    'vec3 dsp(vec3 p){ float a1=.07+.15*uInstab+.04*uEnergy, a2=.025+.07*uInstab;',
+    ' float d1=vn(p*.9+vec3(uFlow*.11,0.,uFlow*.07)), d2=vn(p*1.7-vec3(0.,uFlow*.16,uFlow*.1));',
+    ' return p*(1.+uDef*((d1-.5)*a1*2.+(d2-.5)*a2*2.)+.018*uDef*sin(uTime*1.3)); }',
+    'void main(){ vec3 p=position, nrm=normal;',
+    ' if(uSee>.5){ vec3 n0=normalize(position); vec3 up=abs(n0.y)<.99?vec3(0.,1.,0.):vec3(1.,0.,0.); vec3 t1=normalize(cross(up,n0)), t2=cross(n0,t1); float r=length(position), e=.03;',
+    '  vec3 P0=dsp(position), P1=dsp(normalize(n0+t1*e)*r), P2=dsp(normalize(n0+t2*e)*r); nrm=normalize(cross(P1-P0,P2-P0)); p=P0; }',
+    ' else { float d=fbm(p*1.6+uTime*.3); p*=1.0+(d-.5)*(.05+.2*uInstab); }',
+    ' vec4 mv=modelViewMatrix*vec4(p,1.); vN=normalize(normalMatrix*nrm); vP=position; vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }'
   ].join('\n');
   var CORE_F = [
-    'uniform float uTime, uEnergy, uInstab, uCompress, uClip, uFace, uRim, uSee; varying vec3 vN, vP, vV;', NOISE,
+    'uniform float uTime, uEnergy, uInstab, uCompress, uClip, uFace, uRim, uSee, uFlow, uRel; varying vec3 vN, vP, vV;', NOISE, FLOWFN,
     'void main(){ if(vP.y>uClip) discard; vec3 N=normalize(vN), V=normalize(vV); float f=max(dot(N,V),0.);',
-    ' vec3 q=vP*1.7; float sw=fbm(q+vec3(0.,uTime*.22,0.));',
-    ' float n=fbm(q*1.5+sw*1.6+vec3(uTime*.18,0.,uTime*.1));',
-    ' float ridge=pow(1.-abs(2.*fbm(q*2.6-vec3(0.,uTime*.35,0.)+sw)-1.),7.);',
-    // fluid currents: a second, slower field bends the lookup so the surface flows instead of scrolling
-    ' vec3 fl=vec3(fbm(q*.9+vec3(0.,uTime*.12,3.)),fbm(q*.9+vec3(5.,uTime*.1,0.)),fbm(q*.9+vec3(2.,7.,uTime*.09))); vec3 q2=q+(fl-.5)*1.5;',
-    ' float cur=fbm(q2*2.1+vec3(uTime*.25,0.,0.));',
-    ' float vein=pow(1.-abs(2.*fbm(q2*3.6+vec3(0.,0.,uTime*.08))-1.),12.);',
-    ' float cau=pow(1.-abs(2.*vn(q2*5.2+vec3(0.,uTime*.4,0.))-1.),6.);',
-    ' vec3 deep=vec3(.05,.015,.15), mid=vec3(.29,.09,.74), hot=vec3(.66,.55,.94), wht=vec3(.97,.95,1.);',
-    ' float pl=smoothstep(.2,.8,n+.22*uEnergy); vec3 c=mix(deep,mid,pl);',
-    ' c=mix(c,hot,pow(pl,2.5)*(.3+.5*uEnergy));',
-    ' float face=pow(f,1.6)*uFace; c+=hot*face*(.3+.62*uEnergy); c+=wht*pow(f,7.)*(.2+.75*uEnergy)*uFace;',
-    ' c+=hot*ridge*(.2+1.1*uInstab)*(.4+.6*face);',
-    ' c+=vec3(.42,.16,.95)*pow(1.-f,3.)*(.3+.6*uEnergy)*uRim+hot*pow(1.-f,5.)*uRim*.35;',
-    // layered finish: flowing veins, caustic light, and a soft violet-to-lavender iridescence that follows the view angle and the energy
-    ' float rch=.5+.5*uSee; vec3 irid=mix(vec3(.28,.1,.8),vec3(.8,.7,1.),.5+.5*cos(6.2832*(f*.8+cur*.7+uTime*.03)));',
-    ' c+=hot*vein*(.1+.5*uEnergy+.5*uInstab)*(.45+.55*f)*rch; c+=wht*cau*pow(f,.8)*(.05+.2*uEnergy)*rch;',
-    ' c+=irid*pow(1.-f,1.6)*(.1+.28*uEnergy)*rch;',
+    ' vec3 q=vP*1.7; float gi=coreFlow(normalize(vP));',
+    ' float sw=fbm(q+vec3(0.,uFlow*.22,0.));',
+    '#ifdef HQ',
+    ' vec3 fl=vec3(fbm(q*.9+vec3(0.,uFlow*.12,3.)),fbm(q*.9+vec3(5.,uFlow*.1,0.)),fbm(q*.9+vec3(2.,7.,uFlow*.09))); vec3 q2=q+(fl-.5)*1.5;',
+    '#else',
+    ' vec3 q2=q+(sw-.5)*1.5;',
+    '#endif',
+    ' float n=fbm(q2*1.4+sw*1.2+vec3(uFlow*.18,0.,uFlow*.1));',
+    ' float chan=pow(1.-abs(2.*fbm(q2*2.7-vec3(0.,uFlow*.3,0.))-1.),9.);',          // soft channels flowing beneath the skin
+    ' float vein=pow(1.-abs(2.*fbm(q2*4.+vec3(0.,0.,uFlow*.08))-1.),14.);',         // fine detail, visible up close
+    ' float rch=.5+.5*uSee;',
+    ' vec3 deep=vec3(.04,.012,.13), amy=vec3(.2,.06,.52), mid=vec3(.31,.1,.78), lav=vec3(.66,.55,.94), wht=vec3(.97,.95,1.);',
+    ' float pl=smoothstep(.15,.85,n*.8+gi*.35+.2*uEnergy);',
+    ' vec3 c=mix(deep,amy,smoothstep(0.,.45,pl)); c=mix(c,mid,smoothstep(.35,.8,pl)); c=mix(c,lav,pow(pl,3.)*(.25+.5*uEnergy));',
+    // the interior answers the surface: where the inner current is strong the skin above it lifts in colour and brightness
+    ' c+=mix(mid,lav,gi)*pow(gi,2.2)*(.25+.9*uEnergy+.6*uCompress)*(.5+.5*(1.-f))*uSee;',
+    ' float face=pow(f,1.6)*uFace; c+=lav*face*(.3+.62*uEnergy); c+=wht*pow(f,7.)*(.2+.75*uEnergy)*uFace;',
+    ' c+=lav*chan*(.18+.9*uEnergy+.9*uInstab)*(.4+.6*gi)*rch;',
+    ' c+=lav*vein*(.08+.4*uEnergy+.4*uInstab)*(.5+.5*f)*rch;',
+    ' float hs=smoothstep(.7,.96,n*.5+gi*.5+chan*.35+.2*uEnergy+.25*uInstab); c=mix(c,wht,hs*(.18+.5*uEnergy)*rch);',
+    ' c+=vec3(.42,.16,.95)*pow(1.-f,3.)*(.3+.6*uEnergy)*uRim+lav*pow(1.-f,5.)*uRim*.35;',
+    ' float fine=vn(q2*7.5+vec3(uFlow*.1,0.,0.)); c*=1.-.07*uSee+.14*fine*uSee;',
     ' c+=vec3(.95,.9,1.)*(1.-smoothstep(0.,.1,uClip-vP.y))*step(vP.y,uClip)*.9;',
-    // a drifting internal key light: the form reveals different planes as it turns, with a tight specular and veins brightest on the lit side
+    // lighting follows the displaced normal: a drifting key light, a tight specular and a grazing sheen that shows the curvature
     ' vec3 Ld=normalize(vec3(sin(uTime*.45)*.8,.55,.7+cos(uTime*.37)*.4)); float dif=max(dot(N,Ld),0.); float spc=pow(max(dot(reflect(-Ld,N),V),0.),26.);',
-    ' c*=.78+.4*dif*uFace+.22*(1.-uFace); c+=wht*spc*(.25+.4*uEnergy)*uFace; c+=hot*ridge*pow(dif,1.5)*.35*uFace;',
+    ' c*=.78+.4*dif*uFace+.22*(1.-uFace); c+=wht*spc*(.25+.4*uEnergy)*uFace; c+=lav*pow(1.-f,3.5)*(.25+.5*dif)*.3*uSee;',
     ' c*=1.+uCompress*1.1; c=c/(1.+max(c.r,max(c.g,c.b))*.12);',
-    // the core is a translucent plasma skin over a bright inner source: clearer face-on, denser at the limb, denser as it destabilises
-    ' float al=mix(.6,1.,pow(1.-f,.7)); al=clamp(al+.22*uInstab+.18*ridge+.1*uCompress,0.,1.); gl_FragColor=vec4(c,mix(1.,al,uSee)); }'
+    // translucent skin: clearer face-on, denser at the limb and as it destabilises, and it thins at the instant of release so the interior shows through
+    ' float al=mix(.64,1.,pow(1.-f,.75)); al=clamp(al+.2*chan+.2*uInstab+.1*uCompress,0.,1.); al*=1.-.5*uRel; gl_FragColor=vec4(c,mix(1.,al,uSee)); }'
   ].join('\n');
 
   /* the inner source: a bright, swirling light that shows through the plasma skin */
   var INNER_F = [
-    'varying vec3 vN, vV, vP; uniform float uI, uTime;', NOISE,
-    'void main(){ float f=max(dot(normalize(vN),normalize(vV)),0.); float sw=fbm(vP*2.2+vec3(uTime*.3,0.,uTime*.17)); float core=pow(f,1.3);',
-    ' vec3 c=mix(vec3(.3,.1,.9),vec3(.98,.95,1.),pow(f,3.5))*(.5+.8*sw)*core*uI; gl_FragColor=vec4(c,1.); }'
+    'varying vec3 vN, vV, vP; uniform float uI, uTime, uFlow;', NOISE, FLOWFN,
+    // a soft nucleus, not a dot: a wide Gaussian body, two parallax-offset turbulence lookups for depth inside the light, and the same current field the surface reads
+    'void main(){ vec3 N=normalize(vN), V=normalize(vV); float f=max(dot(N,V),0.); float r=sqrt(max(1.-f*f,0.)); float g=coreFlow(normalize(vP));',
+    ' float sw=fbm(vP*2.4+V*.6+vec3(uFlow*.3,0.,uFlow*.17)); float sw2=fbm(vP*4.6-V*1.1+vec3(0.,uFlow*.24,0.));',
+    ' float body=exp(-r*r*2.6); float k=body*(.55+.7*sw+.3*sw2)*(.55+.9*g);',
+    ' vec3 c=mix(vec3(.16,.05,.5),vec3(.5,.24,.95),smoothstep(0.,.6,k)); c=mix(c,vec3(.8,.7,1.),smoothstep(.45,1.1,k)); c=mix(c,vec3(.98,.96,1.),smoothstep(1.,1.8,k)*.5);',
+    ' c*=uI*(.35+.9*k); c=c/(1.+max(c.r,max(c.g,c.b))*.6); gl_FragColor=vec4(c,1.); }'
   ].join('\n');
   /* a smooth glass shell with thin concentric bands that catch light at the limb (no geometry on it, so the silhouette stays clean) */
   var SHELL_F = [
@@ -231,13 +247,14 @@
 
     /* ── the energy core ── */
     var core = new THREE.Group(); rig.add(core);
-    var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: 99 }, uFace: { value: 1 }, uRim: { value: 1 } };
+    var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: 99 }, uFace: { value: 1 }, uRim: { value: 1 }, uDef: { value: 0 }, uFlow: { value: 0 }, uRel: { value: 0 } };
     coreU.uSee = { value: 1 };
     var coreMat = new THREE.ShaderMaterial({ uniforms: coreU, vertexShader: CORE_V, fragmentShader: CORE_F }); coreMat.transparent = true;
-    var coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, small ? 3 : 5), coreMat);
+    if (!small) coreMat.defines = { HQ: 1 };   // desktop: three-axis current warp; phones use a single warp
+    var coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, small ? 6 : 12), coreMat);   // dense enough that the displaced silhouette is smooth, with analytic normals
     coreMesh.renderOrder = 2; core.add(coreMesh);
     // the deep inner source (additive), seen through the translucent skin
-    var innerU = { uI: { value: 0 }, uTime: coreU.uTime };
+    var innerU = { uI: { value: 0 }, uTime: coreU.uTime, uFlow: coreU.uFlow };
     var inner = new THREE.Mesh(new THREE.SphereGeometry(0.5, small ? 24 : 40, small ? 16 : 28), additive(new THREE.ShaderMaterial({ uniforms: innerU, vertexShader: SHOCK_V, fragmentShader: INNER_F })));
     inner.renderOrder = 1; inner.frustumCulled = false; core.add(inner);
     // a faint plasma shell hugging the surface (fresnel glow, no wireframe)
@@ -660,8 +677,8 @@
       smoothCrease(sGeo, 0.6);   // Extrude is non-indexed (flat normals): smooth across the bevel and curves, keep the hard lid/side edges
       sGeo.computeBoundingBox(); sYmin = sGeo.boundingBox.min.y; sYmax = sGeo.boundingBox.max.y;
       // the same shader and the same uniforms as the core (own energy and clip), so the S is the core's material reborn
-      sU = { uTime: coreU.uTime, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: -9 }, uFace: { value: 0.6 }, uRim: { value: 2.4 } };
-      sMesh = new THREE.Mesh(sGeo, new THREE.ShaderMaterial({ uniforms: sU, vertexShader: CORE_V, fragmentShader: CORE_F }));
+      sU = { uTime: coreU.uTime, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: -9 }, uFace: { value: 0.6 }, uRim: { value: 2.4 }, uFlow: coreU.uFlow, uDef: { value: 0 }, uRel: { value: 0 } };
+      sMesh = new THREE.Mesh(sGeo, new THREE.ShaderMaterial({ uniforms: sU, vertexShader: CORE_V, fragmentShader: CORE_F, defines: small ? {} : { HQ: 1 } }));
       sLogo.add(sMesh);
       pts.push(pts[0].slice());   // close the contour so the trace has no gap
       var tp = new Float32Array(pts.length * 3), tu = new Float32Array(pts.length);
@@ -794,6 +811,7 @@
     }
 
     /* ── frame update: everything is a function of t ── */
+    var flowAcc = 0, lastUp = 0;
     var st = { flash: 0, lift: 0, bg: 0.1, cx: 0, cy: 0, vis: true };
     function update(t, uptime, ptr, scroll) {
       var a = t - BANG;
@@ -822,11 +840,17 @@
         cageMat.color.setRGB(0.8 * cageA, 0.6 * cageA, 1.0 * cageA);
       }
       // formation: the inner source glows first; buildup: skin, bands and membrane answer the energy; instability: everything brightens and tightens
-      innerU.uI.value = (light * 0.5 + awake * (0.4 + 1.0 * Math.min(energy, 1.6)) + comp * 0.9 + instab * 0.4) * (1 + 0.15 * (pulse - 0.5));
-      shellU.uA.value = (0.18 + 0.28 * Math.min(energy, 1.5) + 0.2 * instab) * awake * (1 - comp * 0.3);
-      shellU.uBand.value = 0.35 + 0.65 * Math.min(energy, 1.2) + 0.5 * instab;
-      memU.uA.value = (0.1 + 0.2 * Math.min(energy, 1.5) + 0.16 * instab) * awake;
-      var fa = (0.22 + 0.4 * Math.min(energy, 1.4)) * awake * (a > 0 ? 0 : 1);
+      // The currents run on their own accumulated clock, so they speed up with the build and the instability without any jump in phase.
+      flowAcc += clamp(uptime - lastUp, 0, 0.1) * (0.8 + 1.1 * Math.min(energy, 1.4) * awake + 2.0 * instab); lastUp = uptime;
+      coreU.uFlow.value = flowAcc;
+      coreU.uDef.value = sm(seg(t, 2.4, 6.5));                       // the body's deformation starts almost imperceptibly and deepens with the build
+      coreU.uRel.value = a > 0 ? sm(clamp(a / 0.12, 0, 1)) : 0;      // at the bang the skin thins so the energy leaves from within
+      innerU.uI.value = (light * 0.5 + awake * (0.4 + 1.0 * Math.min(energy, 1.6)) + comp * 0.9 + instab * 0.35 + (a > 0 ? 2.2 * (1 - sm(clamp(a / 0.12, 0, 1))) : 0)) * (1 + (0.12 * instab + 0.08) * (pulse - 0.5));
+      // the decorative layers stay quiet: the body is the subject
+      shellU.uA.value = (0.1 + 0.15 * Math.min(energy, 1.5) + 0.1 * instab) * awake * (1 - comp * 0.3);
+      shellU.uBand.value = 0.25 + 0.35 * Math.min(energy, 1.2) + 0.25 * instab;
+      memU.uA.value = (0.05 + 0.1 * Math.min(energy, 1.5) + 0.08 * instab) * awake;
+      var fa = (0.1 + 0.18 * Math.min(energy, 1.4)) * awake * (a > 0 ? 0 : 1);
       fieldMat.color.setRGB(0.5 * fa, 0.36 * fa, 0.95 * fa);
       fields[0].rotation.set(1.05 + 0.2 * Math.sin(t * 0.31), t * 0.22 + cw * 0.08, 0.3); fields[1].rotation.set(0.3, -t * 0.17 - cw * 0.06, 1.1 + 0.2 * Math.cos(t * 0.27));
       coreU.uTime.value = uptime; coreU.uEnergy.value = energy; coreU.uInstab.value = a > 0 ? instab * calm : instab; coreU.uCompress.value = comp;
