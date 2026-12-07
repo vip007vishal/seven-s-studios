@@ -56,22 +56,47 @@
     ' vec4 mv=modelViewMatrix*vec4(p,1.); vN=normalize(normalMatrix*normal); vP=position; vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }'
   ].join('\n');
   var CORE_F = [
-    'uniform float uTime, uEnergy, uInstab, uCompress, uClip, uFace, uRim; varying vec3 vN, vP, vV;', NOISE,
+    'uniform float uTime, uEnergy, uInstab, uCompress, uClip, uFace, uRim, uSee; varying vec3 vN, vP, vV;', NOISE,
     'void main(){ if(vP.y>uClip) discard; vec3 N=normalize(vN), V=normalize(vV); float f=max(dot(N,V),0.);',
     ' vec3 q=vP*1.7; float sw=fbm(q+vec3(0.,uTime*.22,0.));',
     ' float n=fbm(q*1.5+sw*1.6+vec3(uTime*.18,0.,uTime*.1));',
     ' float ridge=pow(1.-abs(2.*fbm(q*2.6-vec3(0.,uTime*.35,0.)+sw)-1.),7.);',
+    // fluid currents: a second, slower field bends the lookup so the surface flows instead of scrolling
+    ' vec3 fl=vec3(fbm(q*.9+vec3(0.,uTime*.12,3.)),fbm(q*.9+vec3(5.,uTime*.1,0.)),fbm(q*.9+vec3(2.,7.,uTime*.09))); vec3 q2=q+(fl-.5)*1.5;',
+    ' float cur=fbm(q2*2.1+vec3(uTime*.25,0.,0.));',
+    ' float vein=pow(1.-abs(2.*fbm(q2*3.6+vec3(0.,0.,uTime*.08))-1.),12.);',
+    ' float cau=pow(1.-abs(2.*vn(q2*5.2+vec3(0.,uTime*.4,0.))-1.),6.);',
     ' vec3 deep=vec3(.05,.015,.15), mid=vec3(.29,.09,.74), hot=vec3(.66,.55,.94), wht=vec3(.97,.95,1.);',
     ' float pl=smoothstep(.2,.8,n+.22*uEnergy); vec3 c=mix(deep,mid,pl);',
     ' c=mix(c,hot,pow(pl,2.5)*(.3+.5*uEnergy));',
     ' float face=pow(f,1.6)*uFace; c+=hot*face*(.3+.62*uEnergy); c+=wht*pow(f,7.)*(.2+.75*uEnergy)*uFace;',
     ' c+=hot*ridge*(.2+1.1*uInstab)*(.4+.6*face);',
     ' c+=vec3(.42,.16,.95)*pow(1.-f,3.)*(.3+.6*uEnergy)*uRim+hot*pow(1.-f,5.)*uRim*.35;',
+    // layered finish: flowing veins, caustic light, and a soft violet-to-lavender iridescence that follows the view angle and the energy
+    ' float rch=.5+.5*uSee; vec3 irid=mix(vec3(.28,.1,.8),vec3(.8,.7,1.),.5+.5*cos(6.2832*(f*.8+cur*.7+uTime*.03)));',
+    ' c+=hot*vein*(.1+.5*uEnergy+.5*uInstab)*(.45+.55*f)*rch; c+=wht*cau*pow(f,.8)*(.05+.2*uEnergy)*rch;',
+    ' c+=irid*pow(1.-f,1.6)*(.1+.28*uEnergy)*rch;',
     ' c+=vec3(.95,.9,1.)*(1.-smoothstep(0.,.1,uClip-vP.y))*step(vP.y,uClip)*.9;',
     // a drifting internal key light: the form reveals different planes as it turns, with a tight specular and veins brightest on the lit side
     ' vec3 Ld=normalize(vec3(sin(uTime*.45)*.8,.55,.7+cos(uTime*.37)*.4)); float dif=max(dot(N,Ld),0.); float spc=pow(max(dot(reflect(-Ld,N),V),0.),26.);',
     ' c*=.78+.4*dif*uFace+.22*(1.-uFace); c+=wht*spc*(.25+.4*uEnergy)*uFace; c+=hot*ridge*pow(dif,1.5)*.35*uFace;',
-    ' c*=1.+uCompress*1.1; c=c/(1.+max(c.r,max(c.g,c.b))*.12); gl_FragColor=vec4(c,1.); }'
+    ' c*=1.+uCompress*1.1; c=c/(1.+max(c.r,max(c.g,c.b))*.12);',
+    // the core is a translucent plasma skin over a bright inner source: clearer face-on, denser at the limb, denser as it destabilises
+    ' float al=mix(.6,1.,pow(1.-f,.7)); al=clamp(al+.22*uInstab+.18*ridge+.1*uCompress,0.,1.); gl_FragColor=vec4(c,mix(1.,al,uSee)); }'
+  ].join('\n');
+
+  /* the inner source: a bright, swirling light that shows through the plasma skin */
+  var INNER_F = [
+    'varying vec3 vN, vV, vP; uniform float uI, uTime;', NOISE,
+    'void main(){ float f=max(dot(normalize(vN),normalize(vV)),0.); float sw=fbm(vP*2.2+vec3(uTime*.3,0.,uTime*.17)); float core=pow(f,1.3);',
+    ' vec3 c=mix(vec3(.3,.1,.9),vec3(.98,.95,1.),pow(f,3.5))*(.5+.8*sw)*core*uI; gl_FragColor=vec4(c,1.); }'
+  ].join('\n');
+  /* a smooth glass shell with thin concentric bands that catch light at the limb (no geometry on it, so the silhouette stays clean) */
+  var SHELL_F = [
+    'varying vec3 vN, vV, vP; uniform float uA, uPow, uTime, uBand;', NOISE,
+    'void main(){ float f=abs(dot(normalize(vN),normalize(vV))); float rim=pow(1.-f,uPow); float n=vn(vP*2.6+uTime*.25);',
+    ' float d=abs(fract(vP.y*4.6+vP.x*1.2+uTime*.015)-.5); float band=1.-smoothstep(0.,.02,.5-d); float d2=abs(fract(vP.z*3.2-vP.y*1.6-uTime*.012)-.5); band=max(band,(1.-smoothstep(0.,.016,.5-d2))*.7);',
+    ' vec3 c=mix(vec3(.42,.18,.95),vec3(.9,.86,1.),pow(1.-f,3.))*(rim*(.55+.6*n)+band*pow(1.-f,.7)*.5*uBand); gl_FragColor=vec4(c*uA,1.); }'
   ].join('\n');
 
   var HALO_V = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
@@ -207,12 +232,27 @@
     /* ── the energy core ── */
     var core = new THREE.Group(); rig.add(core);
     var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: 99 }, uFace: { value: 1 }, uRim: { value: 1 } };
-    var coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, small ? 3 : 5), new THREE.ShaderMaterial({ uniforms: coreU, vertexShader: CORE_V, fragmentShader: CORE_F }));
-    core.add(coreMesh);
+    coreU.uSee = { value: 1 };
+    var coreMat = new THREE.ShaderMaterial({ uniforms: coreU, vertexShader: CORE_V, fragmentShader: CORE_F }); coreMat.transparent = true;
+    var coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, small ? 3 : 5), coreMat);
+    coreMesh.renderOrder = 2; core.add(coreMesh);
+    // the deep inner source (additive), seen through the translucent skin
+    var innerU = { uI: { value: 0 }, uTime: coreU.uTime };
+    var inner = new THREE.Mesh(new THREE.SphereGeometry(0.5, small ? 24 : 40, small ? 16 : 28), additive(new THREE.ShaderMaterial({ uniforms: innerU, vertexShader: SHOCK_V, fragmentShader: INNER_F })));
+    inner.renderOrder = 1; inner.frustumCulled = false; core.add(inner);
     // a faint plasma shell hugging the surface (fresnel glow, no wireframe)
-    var shellU = { uA: { value: 0 }, uPow: { value: 2.6 }, uTime: coreU.uTime };
-    var shell = new THREE.Mesh(new THREE.SphereGeometry(0.8, small ? 32 : 56, small ? 20 : 36), additive(new THREE.ShaderMaterial({ uniforms: shellU, vertexShader: SHOCK_V, fragmentShader: SHOCK_F, side: THREE.FrontSide })));
-    shell.frustumCulled = false; core.add(shell);
+    var shellU = { uA: { value: 0 }, uPow: { value: 2.6 }, uTime: coreU.uTime, uBand: { value: 0.5 } };
+    var shell = new THREE.Mesh(new THREE.SphereGeometry(0.8, small ? 32 : 56, small ? 20 : 36), additive(new THREE.ShaderMaterial({ uniforms: shellU, vertexShader: SHOCK_V, fragmentShader: SHELL_F, side: THREE.FrontSide })));
+    shell.renderOrder = 3; shell.frustumCulled = false; core.add(shell);
+    // a thin outer membrane, smoother and fainter than the shell
+    var memU = { uA: { value: 0 }, uPow: { value: 4.2 }, uTime: coreU.uTime, uBand: { value: 0 } };
+    var membrane = new THREE.Mesh(new THREE.SphereGeometry(0.9, small ? 28 : 48, small ? 18 : 32), additive(new THREE.ShaderMaterial({ uniforms: memU, vertexShader: SHOCK_V, fragmentShader: SHELL_F, side: THREE.FrontSide })));
+    membrane.renderOrder = 3; membrane.frustumCulled = false; core.add(membrane);
+    // two faint elliptical field paths that precess around the core
+    var fieldMat = additive(new THREE.LineBasicMaterial({ color: new THREE.Color(0, 0, 0) }));
+    var fieldPts = new THREE.EllipseCurve(0, 0, 1.0, 0.82, 0, Math.PI * 2, false, 0).getPoints(small ? 72 : 120).map(function (p) { return new THREE.Vector3(p.x, p.y, 0); });
+    var fieldGeo = new THREE.BufferGeometry().setFromPoints(fieldPts);
+    var fields = [0, 1].map(function () { var l = new THREE.LineLoop(fieldGeo, fieldMat); l.renderOrder = 3; l.frustumCulled = false; core.add(l); return l; });
     // the burst cage: a faceted wireframe that exists only for the instant of the bang (never visible while the core builds)
     var cageGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.93, 1));
     var cageMat = additive(new THREE.LineBasicMaterial({ color: new THREE.Color(0.33, 0.2, 0.7) }));
@@ -781,7 +821,14 @@
         cage.scale.setScalar(0.9 + a * 4.2);
         cageMat.color.setRGB(0.8 * cageA, 0.6 * cageA, 1.0 * cageA);
       }
-      shellU.uA.value = (0.18 + 0.28 * Math.min(energy, 1.5)) * awake * (1 - comp * 0.3);
+      // formation: the inner source glows first; buildup: skin, bands and membrane answer the energy; instability: everything brightens and tightens
+      innerU.uI.value = (light * 0.5 + awake * (0.4 + 1.0 * Math.min(energy, 1.6)) + comp * 0.9 + instab * 0.4) * (1 + 0.15 * (pulse - 0.5));
+      shellU.uA.value = (0.18 + 0.28 * Math.min(energy, 1.5) + 0.2 * instab) * awake * (1 - comp * 0.3);
+      shellU.uBand.value = 0.35 + 0.65 * Math.min(energy, 1.2) + 0.5 * instab;
+      memU.uA.value = (0.1 + 0.2 * Math.min(energy, 1.5) + 0.16 * instab) * awake;
+      var fa = (0.22 + 0.4 * Math.min(energy, 1.4)) * awake * (a > 0 ? 0 : 1);
+      fieldMat.color.setRGB(0.5 * fa, 0.36 * fa, 0.95 * fa);
+      fields[0].rotation.set(1.05 + 0.2 * Math.sin(t * 0.31), t * 0.22 + cw * 0.08, 0.3); fields[1].rotation.set(0.3, -t * 0.17 - cw * 0.06, 1.1 + 0.2 * Math.cos(t * 0.27));
       coreU.uTime.value = uptime; coreU.uEnergy.value = energy; coreU.uInstab.value = a > 0 ? instab * calm : instab; coreU.uCompress.value = comp;
       coreLight.intensity = (energy * 8.5 + light * 0.4) * (t < 3 ? awake : 1);
       // halo
