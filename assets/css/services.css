@@ -19,7 +19,7 @@
 /* the stage: the title above, the constellation filling the middle, one quiet call to action below */
 .sv-stage { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; }
 .sv-copy { display: contents; }
-.sv-title { grid-area: 1 / 1; justify-self: center; position: relative; z-index: 3; display: flex; flex-wrap: nowrap; align-items: baseline; justify-content: center; column-gap: 0.26em; margin: 0; text-align: center; font-size: clamp(2.6rem, min(5.2vw, 9.4vh), 7.6rem); line-height: 1; letter-spacing: -0.055em; font-weight: 500; }
+.sv-title { grid-area: 1 / 1; justify-self: center; position: relative; z-index: 3; display: flex; flex-wrap: nowrap; align-items: baseline; justify-content: center; column-gap: 0.26em; margin: 0; translate: 0 -10px; text-align: center; font-size: clamp(2.6rem, min(5.2vw, 9.4vh), 7.6rem); line-height: 1; letter-spacing: -0.055em; font-weight: 500; }
 .sv-title .mask { padding-bottom: 0.08em; }
 .sv-title .mask > span { white-space: nowrap; }
 .sv-line2 { color: var(--violet); }
@@ -62,12 +62,12 @@
 .sv-card figcaption strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 
 /* centres in % of the constellation box; width in %, depth in px, tilt on its own axis (measured, not nudged) */
-.sv-art--graphic { left: 8.47%; top: 40.42%; width: 11.5%; aspect-ratio: 0.75; --ax: 0.1 1 0; --ang: 16deg; --z: 26px; }
-.sv-art--web { left: 38.87%; top: 14.26%; width: 18%; aspect-ratio: 1.6; --ax: 1 -0.2 0; --ang: 9deg; --z: -44px; }
-.sv-art--app { left: 78.77%; top: 22.5%; width: 6.6%; aspect-ratio: 0.4737; --ax: 0 1 0.05; --ang: -18deg; --z: 54px; }
-.sv-art--video { left: 88.81%; top: 58.95%; width: 17%; aspect-ratio: 2.33; --ax: 0.1 1 0; --ang: -14deg; --z: 10px; }
-.sv-art--vfx { left: 57.47%; top: 86.44%; width: 14%; aspect-ratio: 1.3333; --ax: 1 0.3 0; --ang: -8deg; --z: 40px; }
-.sv-art--3d { left: 17.06%; top: 73.78%; width: 16%; aspect-ratio: 1.7778; --ax: 0.2 1 0; --ang: 20deg; --z: -22px; }
+.sv-art--graphic { left: 10.5%; top: 37%; width: 12.2%; aspect-ratio: 0.75; --ax: 0.1 1 0; --ang: 14deg; --z: 30px; }
+.sv-art--web { left: 35.5%; top: 13%; width: 18.8%; aspect-ratio: 1.6; --ax: 1 -0.2 0; --ang: 8deg; --z: -48px; }
+.sv-art--app { left: 85%; top: 28%; width: 7.1%; aspect-ratio: 0.4737; --ax: 0 1 0.05; --ang: -16deg; --z: 58px; }
+.sv-art--video { left: 88%; top: 68%; width: 16.5%; aspect-ratio: 2.33; --ax: 0.1 1 0; --ang: -12deg; --z: 16px; }
+.sv-art--vfx { left: 64%; top: 87%; width: 14.5%; aspect-ratio: 1.3333; --ax: 1 0.3 0; --ang: -7deg; --z: 44px; }
+.sv-art--3d { left: 17%; top: 77%; width: 16.8%; aspect-ratio: 1.7778; --ax: 0.2 1 0; --ang: 17deg; --z: -28px; }
 /* kind-specific frames: a layered plane behind graphic and web, a bezel on the app, feathered edges on the vfx, a bevel on 3D */
 .sv-art--graphic .sv-card { border-radius: 2px; box-shadow: -14px 14px 0 -1px rgba(109, 32, 245, 0.28), -14px 14px 0 0 rgba(169, 139, 239, 0.42), 0 30px 50px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(244, 244, 246, 0.2); }
 .sv-art--web .sv-card { border-radius: 4px; box-shadow: 0 -10px 0 -4px rgba(109, 32, 245, 0.2), 0 -11px 0 -4px rgba(169, 139, 239, 0.3), 0 30px 50px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(244, 244, 246, 0.2); }
@@ -171,7 +171,7 @@ html.sv-gen body.page-services .site-nav { opacity: 0; transform: translateY(-14
   .sv-copy { display: block; position: relative; z-index: 3; max-width: 760px; }
   .sv-title, .sv-cta { grid-area: auto; justify-self: auto; align-self: auto; }
   .sv-hero .sv-skip { top: 14px; }
-  .sv-title { display: block; text-align: left; margin: 0 0 clamp(18px, 3vh, 30px); font-size: clamp(2.9rem, 10.4vw, 6.4rem); line-height: 0.94; }
+  .sv-title { display: block; translate: none; text-align: left; margin: 0 0 clamp(18px, 3vh, 30px); font-size: clamp(2.9rem, 10.4vw, 6.4rem); line-height: 0.94; }
   .sv-line2 { padding-left: 0.5em; }
   .sv-const { grid-area: auto; min-height: 0; margin: 0; }
   .sv-core { position: relative; inset: auto; width: min(100%, 520px); margin-inline: auto; aspect-ratio: 1; }
