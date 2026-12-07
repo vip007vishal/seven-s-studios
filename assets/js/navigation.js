@@ -13,7 +13,7 @@
       var y = nav.offsetHeight / 2, light = false;
       surfaces.forEach(function (s) {
         var r = s.getBoundingClientRect();
-        if (r.height && r.top <= y && r.bottom > y) light = /env-(ivory|grey)/.test(s.className);
+        if (r.height && r.top <= y && r.bottom > y) light = s.classList.contains('env-ivory') || s.classList.contains('env-frost');
       });
       // a dark index bar docked under the nav keeps the nav dark too, so they read as one unit
       stuck.forEach(function (s) {

@@ -93,7 +93,7 @@
 .up-list a span { font: 400 var(--t-meta) var(--f-mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); white-space: nowrap; }
 
 /* ───────── Viewer ───────── */
-.lb { position: fixed; inset: 0; z-index: 180; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; background: #03040E; color: var(--soft-white); }
+.lb { position: fixed; inset: 0; z-index: 180; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; background: var(--black); color: var(--soft-white); }
 .lb[hidden] { display: none; }
 .lb-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px var(--gutter); }
 .lb-top-right { display: flex; align-items: center; gap: 22px; }

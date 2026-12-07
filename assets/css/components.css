@@ -54,7 +54,7 @@ body[data-nav="light"] .site-nav:not(.is-open) .nav-cta:hover { color: var(--sof
 
 .menu {
   position: fixed; inset: 0; z-index: 90;
-  background: var(--deep-grey); color: var(--soft-white);
+  background: var(--black); color: var(--soft-white);
   display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
   padding: 96px var(--gutter) 32px; overflow-y: auto;
   visibility: hidden; clip-path: inset(0 0 100% 0);
@@ -134,7 +134,7 @@ body[data-nav="light"] .site-nav:not(.is-open) .nav-cta:hover { color: var(--sof
 .curtain {
   position: fixed; inset: 0; z-index: 220; pointer-events: none; visibility: hidden;
   display: grid; place-items: center;
-  background: radial-gradient(60% 60% at 50% 50%, var(--violet-night), var(--black) 75%);
+  background: radial-gradient(26% 32% at 50% 50%, rgba(109, 32, 245, 0.18), transparent), var(--black);
   clip-path: circle(0% at var(--x, 50%) var(--y, 50%));
 }
 .curtain svg { width: 54px; height: 54px; fill: var(--soft-white); }

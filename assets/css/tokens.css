@@ -1,19 +1,21 @@
 /* SEVEN'S STUDIOS — design tokens. Single source of truth for colour.
-   Palette: near-black, two charcoals, neutral grey and one electric violet, with cool light greys. */
+   Obsidian, cool silver and frosted silver with electric violet as an accent only. */
 :root {
   /* core */
   --black: #03040E;
-  --deep-grey: #101010;
-  --charcoal: #181818;
+  --deep-grey: #101010;    /* component surfaces only, never a section */
+  --charcoal: #181818;     /* component surfaces only, never a section */
   --neutral-grey: #9EA0AE;
   --violet: #6D20F5;
   /* supporting */
-  --light-grey: #E5E5EA;
+  --light-grey: #E5E5EA;   /* cool silver */
+  --frost: #D5D7DF;        /* frosted silver */
   --soft-white: #F4F4F6;
   --dark-ink: #111116;
   --violet-deep: #4F19B7;
   --violet-soft: #A98BEF;   /* small accent text on dark, where #6D20F5 is too low-contrast */
-  --violet-night: #0B0819;  /* near-black with a violet undertone */
+  --ink-muted: #45464F;     /* secondary text on both silvers */
+  --rule-dark: #2C2C31;     /* hairlines inside dark mock-ups (browser, phone, film strip) */
 
   /* type */
   --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
@@ -42,15 +44,12 @@
   --d-reveal: 900ms;
 }
 
-/* Section environments. Each section picks one; components read --bg/--fg/...
-   --accent is always safe for small text on that background; --violet is used for fills. */
+/* Section environments: obsidian, cool silver (ivory) and frosted silver (frost). Each section picks one;
+   components read --bg/--fg/... Violet is never a section background. --accent is safe for small text on that
+   surface; --violet is for fills. --edge and --seam-shadow shape the top of a section that slides over another. */
 :root,
-.env-obsidian     { --bg: var(--black);        --fg: var(--soft-white); --muted: var(--neutral-grey); --line: rgba(158, 160, 174, 0.2);  --accent: var(--violet-soft); }
-.env-graphite     { --bg: var(--deep-grey);    --fg: var(--soft-white); --muted: var(--neutral-grey); --line: rgba(158, 160, 174, 0.18); --accent: var(--violet-soft); }
-.env-dark-surface { --bg: var(--charcoal);     --fg: var(--soft-white); --muted: var(--neutral-grey); --line: rgba(158, 160, 174, 0.2);  --accent: var(--violet-soft); }
-.env-violet       { --bg: var(--violet-night); --fg: var(--soft-white); --muted: var(--neutral-grey); --line: rgba(169, 139, 239, 0.2);  --accent: var(--violet-soft); }
-.env-ivory        { --bg: var(--light-grey);   --fg: var(--dark-ink);   --muted: #4A4B57;             --line: rgba(17, 17, 22, 0.15);    --accent: var(--violet); }
-.env-grey         { --bg: var(--light-grey);   --fg: var(--dark-ink);   --muted: #45464F;             --line: rgba(17, 17, 22, 0.2);     --accent: var(--violet-deep); }
+.env-obsidian { --bg: var(--black);      --fg: var(--soft-white); --muted: var(--neutral-grey); --line: rgba(158, 160, 174, 0.2); --accent: var(--violet-soft); --edge: rgba(158, 160, 174, 0.18); --seam-shadow: rgba(3, 4, 14, 0.32); }
+.env-ivory    { --bg: var(--light-grey); --fg: var(--dark-ink);   --muted: var(--ink-muted);    --line: rgba(17, 17, 22, 0.17);   --accent: var(--violet);      --edge: rgba(17, 17, 22, 0.1);      --seam-shadow: rgba(3, 4, 14, 0.16); }
+.env-frost    { --bg: var(--frost);      --fg: var(--dark-ink);   --muted: var(--ink-muted);    --line: rgba(17, 17, 22, 0.18);   --accent: var(--violet-deep); --edge: rgba(17, 17, 22, 0.1);      --seam-shadow: rgba(3, 4, 14, 0.16); }
 
 [class*="env-"] { background-color: var(--bg); color: var(--fg); }
-.env-violet { background-image: radial-gradient(70% 45% at 82% 0%, rgba(109, 32, 245, 0.11), transparent 70%); }

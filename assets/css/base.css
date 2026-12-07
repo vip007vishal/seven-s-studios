@@ -97,9 +97,9 @@ main > section, main > nav, .site-foot { overflow-x: clip; }
  * Seams: a section slides over the one before it as a rounded sheet, with a violet
  * hairline drawing along its leading edge (--seam is scrubbed by motion.js).
  */
-[data-seam] { position: relative; margin-top: calc(var(--seam-r) * -1); border-radius: var(--seam-r) var(--seam-r) 0 0; --seam: 1; --seam-r: clamp(20px, 3.4vw, 48px); }
+[data-seam] { border-top: 1px solid var(--edge); box-shadow: 0 -16px 30px -24px var(--seam-shadow); position: relative; margin-top: calc(var(--seam-r) * -1); border-radius: var(--seam-r) var(--seam-r) 0 0; --seam: 1; --seam-r: clamp(20px, 3.4vw, 48px); }
 [data-seam]::after {
-  content: ""; position: absolute; left: var(--seam-r); right: var(--seam-r); top: 0; height: 2px; pointer-events: none; z-index: 6;
+  content: ""; position: absolute; left: var(--seam-r); right: var(--seam-r); top: -1px; height: 1px; pointer-events: none; z-index: 6;
   background: linear-gradient(90deg, transparent, var(--violet) 30%, var(--violet) 70%, transparent);
   transform: scaleX(var(--seam)); opacity: calc(1.15 - var(--seam));
 }

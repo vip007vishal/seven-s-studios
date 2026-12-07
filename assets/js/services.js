@@ -127,7 +127,7 @@
       last = t;
       lx += (aim - lx) * 0.04; ly += (aimY - ly) * 0.04;
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = '#8B4BFF';
+      ctx.fillStyle = '#A98BEF';
       dots.forEach(function (d) {
         d.y -= d.v * dt; d.x += Math.sin(t / 1400 + d.s) * 0.006 * dt;
         if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); }
@@ -227,7 +227,7 @@
     };
 
     /* graphic design: the title slides into register, a letterform fills, outlines are drawn around the work */
-    gsap.fromTo('.ch-graphic-design .ch-title .w', { x: function (i) { return i ? 110 : -70; } }, { x: 0, ease: 'power1.out', scrollTrigger: scrub('.ch-graphic-design .ch-head', 'top 95%', 'top 38%') });
+    gsap.fromTo('.ch-graphic-design .ch-title .w', { y: function (i) { return i ? 34 : -22; } }, { y: 0, ease: 'power1.out', scrollTrigger: scrub('.ch-graphic-design .ch-head', 'top 95%', 'top 38%') });
     var glyph = add($('.art-gd'), 'span', 'gd-glyph', '<i>Aa</i><i>Aa</i>');
     gsap.fromTo(glyph.lastChild, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none', scrollTrigger: scrub('.art-gd', 'top 75%', 'center 45%') });
     gsap.fromTo(glyph, { y: 70 }, { y: -70, ease: 'none', scrollTrigger: scrub('.art-gd') });
