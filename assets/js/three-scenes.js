@@ -125,7 +125,7 @@
         else if (s[0] === 'C') shape.bezierCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]), vx(s[5]), vy(s[6]));
       });
       var geo = new THREE.ExtrudeGeometry(shape, {
-        depth: 0.55, curveSegments: small ? 3 : 4, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.04, bevelOffset: -0.04, bevelSegments: small ? 6 : 10
+        depth: 0.55, curveSegments: small ? 12 : 24, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.04, bevelOffset: -0.04, bevelSegments: small ? 6 : 10
       });
       geo.center();
       creaseNormals(THREE, geo, 48);

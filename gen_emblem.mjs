@@ -1,8 +1,5 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const root = path.dirname(fileURLToPath(import.meta.url)) + path.sep;
+const root = 'c:/Users/Vishal/seven-s-studios/';
 const svg = fs.readFileSync(root + 'assets/img/brand/emblem-source.svg', 'utf8');
 const d = svg.match(/<path[^>]*\sd="([^"]+)"/)[1];
 const toks = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g);
