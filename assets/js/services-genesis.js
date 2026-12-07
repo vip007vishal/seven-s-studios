@@ -26,7 +26,7 @@
 
   var skipBtn = $('.sv-skip', hero), flash = $('.sv-flash', hero);
   var arts = $$('.sv-art', hero), nodes = $$('.sv-node', hero), contents = $$('.sv-contents a', hero);
-  var svg = $('.sv-orbit', hero), line = $('.sv-line', svg), spark = $('.sv-spark', svg);
+  var svg = $('.sv-orbit', hero), line = $('.sv-line', svg), spark = $('.sv-spark', hero);
 
   /* ───────────────────────── helpers ───────────────────────── */
   var clamp = function (x, a, b) { return Math.min(b, Math.max(a, x)); };
@@ -146,6 +146,19 @@
     ' a=clamp(a,0.,1.); a*=1.+vHead*1.5; gl_FragColor=vec4(vC*a*vA,1.); }'
   ].join('\n');
 
+  /* energy filaments: a Bezier thread from the explosion to each artwork, drawn by the same controls as the stream particles */
+  var FIL_V = [
+    'attribute float aU; attribute float aStream; attribute float aK; uniform vec3 uCtrl[24]; uniform float uProg[6]; uniform float uSettle[6]; uniform float uTime; uniform float uOp; varying float vA; varying float vL;',
+    'vec3 bez(vec3 a,vec3 b,vec3 c,vec3 d,float t){ float u=1.-t; return u*u*u*a+3.*u*u*t*b+3.*u*t*t*c+t*t*t*d; }',
+    'void main(){ int s=int(aStream+.5); float h=uProg[s]; float se=uSettle[s]; float t=aU*min(h,1.);',
+    ' vec3 p=bez(uCtrl[s*4],uCtrl[s*4+1],uCtrl[s*4+2],uCtrl[s*4+3],t); float body=sin(3.14159*t);',
+    ' p+=vec3(sin(aU*9.+aK*3.+uTime*.6),cos(aU*7.+aK*5.-uTime*.5),sin(aU*5.+aK*2.+uTime*.4)*.6)*.075*body*(.4+aK)*(1.-se*.55);',
+    ' gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);',
+    ' float lead=exp(-(1.-aU)*6.5); float pulse=exp(-pow((aU-fract(uTime*.16+aK*.37+float(s)*.19))*7.,2.));',
+    ' vL=lead; vA=step(.001,h)*smoothstep(0.,.05,aU)*uOp*(((.2+lead*1.7)*(1.-se))+se*(.07+pulse*.5)); }'
+  ].join('\n');
+  var FIL_F = 'varying float vA; varying float vL; void main(){ vec3 c=mix(vec3(.5,.32,.96),vec3(.97,.94,1.),clamp(vL*1.4,0.,1.)); gl_FragColor=vec4(c*vA,1.); }';
+
   var TRACE_V = 'attribute float aU; varying float vU; void main(){ vU=aU; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
   var TRACE_F = 'varying float vU; uniform float uDraw, uOp; void main(){ float vis=step(vU,uDraw); float head=exp(-(uDraw-vU)*14.); vec3 c=mix(vec3(.55,.4,.95),vec3(.97,.95,1.),head); gl_FragColor=vec4(c*vis*(.45+head*1.4)*uOp,1.); }';
 
@@ -252,17 +265,35 @@
       var pts = [[R - th, -w + bev], [R - th + bev, -w], [R + th - bev, -w], [R + th, -w + bev], [R + th, w - bev], [R + th - bev, w], [R - th + bev, w], [R - th, w - bev], [R - th, -w + bev]];
       return new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), segs);
     }
+    var Y_AXIS = new THREE.Vector3(0, 1, 0);
     var dummy = new THREE.Object3D();
+    /* each ring: orientation pivot -> roll group (tumbles about an in-plane axis) -> spin group (turns about its own normal) */
     var SPEC = [
-      { R: 2.3, w: 0.1, th: 0.05, bev: 0.025, n: [0.1, 0.93, 0.35], tint: 0xb4b6c4, rough: 0.34, spin: 0.55, pAxis: [0.2, 1, 0.1], pW: 0.1 },
-      { R: 3.15, w: 0.14, th: 0.068, bev: 0.034, n: [0.6, 0.55, 0.58], tint: 0x9b9dac, rough: 0.4, spin: -0.38, pAxis: [1, 0.2, 0.3], pW: -0.085 },
-      { R: 4.1, w: 0.2, th: 0.1, bev: 0.05, n: [0.95, 0.05, 0.3], tint: 0x858797, rough: 0.46, spin: 0.2, pAxis: [0.1, 1, 0.6], pW: 0.05 }
+      { R: 2.3, w: 0.1, th: 0.05, bev: 0.025, n: [0.1, 0.93, 0.35], tint: 0xb4b6c4, rough: 0.34, spin: 0.95, rAxis: [1, 0, 0.3], rW: 0.3, rPh: 0.4 },
+      { R: 3.15, w: 0.14, th: 0.068, bev: 0.034, n: [0.6, 0.55, 0.58], tint: 0x9b9dac, rough: 0.4, spin: -0.62, rAxis: [0.25, 0, 1], rW: -0.52, rPh: 2.1 },
+      { R: 4.1, w: 0.2, th: 0.1, bev: 0.05, n: [0.95, 0.05, 0.3], tint: 0x858797, rough: 0.46, spin: 0.44, rAxis: [1, 0, -0.55], rW: 0.34, rPh: 4.0 }
     ];
-    var ringMatShare = [];
+    /* asymmetric machined details: [angle, tangential length, height, depth] on the rim, so a turn is always readable */
+    var DET = [
+      { notch: [[0.2, 0.1, 0.05], [0.75, 0.16, 0.05], [1.3, 0.07, 0.05], [1.62, 0.12, 0.05], [2.35, 0.09, 0.05], [2.6, 0.15, 0.05], [3.5, 0.08, 0.05], [3.95, 0.13, 0.05], [4.7, 0.1, 0.05], [5.25, 0.07, 0.05], [5.8, 0.14, 0.05]],
+        mark: [[0.5, 0.15, 0.03], [3.2, 0.12, 0.03]], plate: [[2.0, 0.62, 0.14]], face: [[0.2, 0.22, 0], [1.1, 0.12, 1], [2.9, 0.3, 2], [4.2, 0.14, 1], [5.4, 0.2, 0]] },
+      { plate: [[0.0, 0.44, 0.2], [0.3, 0.3, 0.2], [0.6, 0.38, 0.2], [1.0, 0.24, 0.2], [1.25, 0.4, 0.2], [1.8, 0.46, 0.2], [2.15, 0.28, 0.2], [2.5, 0.36, 0.2], [3.1, 0.42, 0.2], [3.45, 0.26, 0.2], [3.8, 0.4, 0.2], [4.35, 0.3, 0.2], [4.7, 0.44, 0.2], [5.1, 0.28, 0.2], [5.55, 0.38, 0.2], [5.9, 0.3, 0.2]],
+        long: [[1.5, 0.95, 0.12], [4.0, 0.8, 0.1]], mark: [[0.15, 0.06, 0.03], [0.85, 0.05, 0.03], [1.65, 0.09, 0.03], [2.3, 0.05, 0.03], [3.3, 0.07, 0.03], [3.95, 0.05, 0.03], [4.5, 0.08, 0.03], [5.3, 0.05, 0.03], [5.75, 0.07, 0.03]],
+        face: [[0.4, 0.3, 1], [1.5, 0.7, 2], [2.7, 0.2, 0], [4.0, 0.6, 2], [5.0, 0.24, 1]] },
+      { clamp: [[0.4, 0.62, 0.34], [1.85, 0.46, 0.3], [3.55, 0.7, 0.36], [5.0, 0.4, 0.28]],
+        plate: [[0.95, 0.5, 0.16], [1.2, 0.3, 0.16], [2.6, 0.58, 0.18], [3.0, 0.26, 0.16], [4.3, 0.4, 0.16], [4.55, 0.3, 0.16], [5.6, 0.52, 0.18], [6.0, 0.24, 0.14]],
+        mark: [[0.7, 0.07, 0.03], [1.45, 0.06, 0.03], [2.25, 0.08, 0.03], [3.85, 0.06, 0.03], [4.8, 0.07, 0.03], [5.35, 0.06, 0.03]],
+        groove: [[0.1, 0.9, 0.03], [3.2, 1.2, 0.03]], strip: [[2.1, 1.1, 0.07]], face: [[0.2, 0.5, 1], [1.2, 0.3, 0], [2.3, 0.8, 2], [3.7, 0.4, 1], [4.6, 0.9, 2], [5.6, 0.3, 0]] }
+    ];
+    function inst(parent, geo, mat, list, f) {
+      var m = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach(function (it, k) { f(dummy, it); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); });
+      parent.add(m); return m;
+    }
+    var box = new THREE.BoxGeometry(1, 1, 1);
     var rings = SPEC.map(function (sp, i) {
       var mat = new THREE.MeshStandardMaterial({ color: sp.tint, metalness: 1, roughness: sp.rough, bumpMap: brushed, bumpScale: 0.5, roughnessMap: brushed, envMapIntensity: 1.15, transparent: true });
-      ringMatShare.push(mat);
-      var pivot = new THREE.Group(), spinG = new THREE.Group(); pivot.add(spinG); rig.add(pivot);
+      var pivot = new THREE.Group(), roll = new THREE.Group(), spinG = new THREE.Group(); pivot.add(roll); roll.add(spinG); rig.add(pivot);
       spinG.add(new THREE.Mesh(lathe(sp.R, sp.w, sp.th, sp.bev), mat));
       var edgeMat = new THREE.MeshBasicMaterial({ color: 0xa98bef, transparent: true, toneMapped: false });
       [-1, 1].forEach(function (sd) { // thin illuminated violet edges
@@ -270,33 +301,42 @@
         tor.rotation.x = Math.PI / 2; tor.position.y = sd * (sp.w + 0.004); spinG.add(tor);
       });
       var detailMat = new THREE.MeshStandardMaterial({ color: sp.tint, metalness: 1, roughness: sp.rough + 0.12, envMapIntensity: 1.1, transparent: true });
-      ringMatShare.push(detailMat);
       var marks = new THREE.MeshBasicMaterial({ color: 0x8a5cff, transparent: true, toneMapped: false });
-      if (i === 0) { // small machined notches
-        var notch = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.05, 0.03), detailMat, 18);
-        for (var k = 0; k < 18; k++) { var a = k / 18 * 6.2832; dummy.position.set(Math.cos(a) * (sp.R + sp.th + 0.01), 0, Math.sin(a) * (sp.R + sp.th + 0.01)); dummy.rotation.set(0, -a + Math.PI / 2, 0); dummy.updateMatrix(); notch.setMatrixAt(k, dummy.matrix); }
-        spinG.add(notch);
-      } else if (i === 1) { // segmented plates with a few violet markers
-        var plates = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.2, 0.045), detailMat, 28);
-        for (var p = 0; p < 28; p++) { var b = p / 28 * 6.2832; dummy.position.set(Math.cos(b) * (sp.R + sp.th + 0.018), 0, Math.sin(b) * (sp.R + sp.th + 0.018)); dummy.rotation.set(0, -b + Math.PI / 2, 0); dummy.updateMatrix(); plates.setMatrixAt(p, dummy.matrix); }
-        spinG.add(plates);
-        var dots = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.026, 0.02), marks, 14);
-        for (var q = 0; q < 14; q++) { var c = (q + 0.5) / 14 * 6.2832; dummy.position.set(Math.cos(c) * (sp.R + sp.th + 0.046), 0, Math.sin(c) * (sp.R + sp.th + 0.046)); dummy.rotation.set(0, -c + Math.PI / 2, 0); dummy.updateMatrix(); dots.setMatrixAt(q, dummy.matrix); }
-        spinG.add(dots);
-      } else { // heavy clamps and a groove: slow, weighty
-        var clamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.34, 0.12), detailMat, 4);
-        for (var m = 0; m < 4; m++) { var d = m / 4 * 6.2832 + 0.4; dummy.position.set(Math.cos(d) * (sp.R + sp.th + 0.05), 0, Math.sin(d) * (sp.R + sp.th + 0.05)); dummy.rotation.set(0, -d + Math.PI / 2, 0); dummy.updateMatrix(); clamps.setMatrixAt(m, dummy.matrix); }
-        spinG.add(clamps);
-        var ticks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.03, 0.02), marks, 8);
-        for (var n2 = 0; n2 < 8; n2++) { var e2 = n2 / 8 * 6.2832 + 0.4; dummy.position.set(Math.cos(e2) * (sp.R + sp.th + 0.136), 0, Math.sin(e2) * (sp.R + sp.th + 0.136)); dummy.rotation.set(0, -e2 + Math.PI / 2, 0); dummy.updateMatrix(); ticks.setMatrixAt(n2, dummy.matrix); }
-        spinG.add(ticks);
-      }
+      var dark = new THREE.MeshBasicMaterial({ color: 0x07060c, transparent: true });
+      var bright = new THREE.MeshBasicMaterial({ color: 0xe6e7f2, transparent: true, toneMapped: false });
+      var D = DET[i], rim = sp.R + sp.th;
+      var onRim = function (off, sy, sz) { return function (d, it) { var a = it[0]; d.position.set(Math.cos(a) * (rim + off), 0, Math.sin(a) * (rim + off)); d.rotation.set(0, -a + Math.PI / 2, 0); d.scale.set(it[1], sy || it[2], sz || 0.03); }; };
+      if (D.notch) inst(spinG, box, detailMat, D.notch, onRim(0.012, 0.05, 0.03));
+      if (D.plate) inst(spinG, box, detailMat, D.plate, function (d, it) { onRim(0.018, 0, 0.045)(d, it); d.scale.set(it[1], it[2], 0.045); });
+      if (D.long) inst(spinG, box, detailMat, D.long, function (d, it) { onRim(0.03, 0, 0.06)(d, it); d.scale.set(it[1], sp.w * 1.7, 0.06); });
+      if (D.clamp) inst(spinG, box, detailMat, D.clamp, function (d, it) { onRim(0.05, 0, 0.12)(d, it); d.scale.set(it[1], it[2], 0.12); });
+      if (D.mark) inst(spinG, box, marks, D.mark, function (d, it) { onRim(i === 2 ? 0.14 : 0.048, 0, 0.02)(d, it); d.scale.set(it[1], it[2] * (i === 2 ? 1.1 : 0.9), 0.02); });
+      if (D.groove) inst(spinG, box, dark, D.groove, function (d, it) { onRim(0.003, 0, 0.01)(d, it); d.position.y = (it[0] > 1 ? 1 : -1) * sp.w * 0.45; d.scale.set(it[1], it[2], 0.012); });
+      if (D.strip) inst(spinG, box, bright, D.strip, function (d, it) { onRim(0.004, 0, 0.008)(d, it); d.position.y = sp.w * 0.2; d.scale.set(it[1], it[2], 0.01); });
+      // marks laid on both faces: violet, bright, dark, so the turn reads from any angle
+      var faceMats = [marks, bright, dark];
+      var fl = [[], [], []];
+      (D.face || []).forEach(function (f) { fl[f[2]].push([f[0], f[1]]); });
+      fl.forEach(function (list, k) {
+        if (!list.length) return;
+        [-1, 1].forEach(function (sd) {
+          inst(spinG, box, faceMats[k], list, function (d, it) {
+            var a = it[0], rr = sp.R + (k === 0 ? 0 : (k === 1 ? -0.3 : 0.3)) * sp.th;
+            d.position.set(Math.cos(a) * rr, sd * (sp.w + 0.003), Math.sin(a) * rr); d.rotation.set(0, -a + Math.PI / 2, 0);
+            d.scale.set(it[1] * (i + 1) * 0.5 + 0.08, 0.006, sp.th * (k === 0 ? 0.9 : 0.55));
+          });
+        });
+      });
       var base = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().fromArray(sp.n).normalize());
-      return { sp: sp, pivot: pivot, spinG: spinG, mat: mat, detail: detailMat, edge: edgeMat, marks: marks, base: base, pAxis: new THREE.Vector3().fromArray(sp.pAxis).normalize(), phase: i * 1.7 };
+      pivot.quaternion.copy(base);
+      return { sp: sp, pivot: pivot, roll: roll, spinG: spinG, mats: [mat, detailMat, dark, bright], edge: edgeMat, marks: marks, rAxis: new THREE.Vector3().fromArray(sp.rAxis).normalize() };
     });
-    var qa = new THREE.Quaternion();
     var FINAL_RING = 0.85;
-    function warp(t) { var x = seg(t, 7.2, BANG); return t + 1.7 * Math.pow(x, 2.5) + (t > BANG ? 0 : 0); }
+    /* the master angle: accelerates through the instability, a kick at the bang, then a calm independent turn */
+    function warp(t) {
+      if (t < BANG) return t + 1.7 * Math.pow(seg(t, 7.2, BANG), 2.5);
+      return BANG + 1.7 + (t - BANG) * 0.62 + 2.6 * out3(seg(t, BANG, BANG + 2.8));
+    }
     function ringState(t, i) {
       var form = out3(seg(t, 3.0 + 0.45 * i, 4.5 + 0.45 * i)), sep = seg(t, BANG, BANG + 1.9), re = out3(seg(t, 12.9 + 0.3 * i, 14.5 + 0.3 * i));
       var s, o;
@@ -309,15 +349,14 @@
       var w = warp(t);
       for (var i = 0; i < 3; i++) {
         var R = rings[i], st = ringState(t, i), sp = R.sp;
-        qa.setFromAxisAngle(R.pAxis, sp.pW * w + R.phase);
-        R.pivot.quaternion.multiplyQuaternions(qa, R.base);
+        // two independent rotations, composed as quaternions: roll about an in-plane axis, spin about the ring's own normal
+        R.roll.quaternion.setFromAxisAngle(R.rAxis, sp.rW * w + sp.rPh);
+        R.spinG.quaternion.setFromAxisAngle(Y_AXIS, sp.spin * w + i * 2.0);
         var vib = (0.006 + 0.03 * instab * instab) * (t < BANG ? 1 : 0);
         R.pivot.position.set(Math.sin(t * 31 + i) * vib, Math.cos(t * 27 + i * 2) * vib, 0);
-        var boost = t > BANG && t < 12.9 ? 1 + 5 * seg(t, BANG, BANG + 1.5) : 1;
-        R.spinG.rotation.y = sp.spin * w * boost;
         R.pivot.scale.setScalar(st.s * (1 + instab * 0.012 * Math.sin(t * 50 + i)));
         R.pivot.visible = st.o > 0.01;
-        R.mat.opacity = R.detail.opacity = st.o;
+        R.mats.forEach(function (m) { m.opacity = st.o; });
         R.edge.opacity = R.marks.opacity = st.o;
         var glow = 0.28 + 1.0 * (1 - st.form) * st.form * 4 + 0.6 * instab + energy * 0.08;
         R.edge.color.setRGB(0.66 * glow, 0.55 * glow, 0.94 * glow);
@@ -426,6 +465,13 @@
     var streamU = { uCtrl: { value: ctrl }, uProg: { value: [0, 0, 0, 0, 0, 0] }, uSettle: { value: [0, 0, 0, 0, 0, 0] }, uCard: { value: cards }, uPR: { value: PR } };
     var streams = new THREE.Points(streamGeo, additive(new THREE.ShaderMaterial({ uniforms: streamU, vertexShader: STREAM_V, fragmentShader: STREAM_F })));
     streams.frustumCulled = false; streams.visible = false; rig.add(streams);
+    var filU = { uCtrl: streamU.uCtrl, uProg: streamU.uProg, uSettle: streamU.uSettle, uTime: coreU.uTime, uOp: { value: 0 } };
+    var FN = small ? 36 : 56, fpos = new Float32Array(6 * 2 * FN * 2 * 3), fU = new Float32Array(6 * 2 * FN * 2), fS = new Float32Array(6 * 2 * FN * 2), fK = new Float32Array(6 * 2 * FN * 2);
+    for (var fs = 0, fv = 0; fs < 6; fs++) for (var fk = 0; fk < 2; fk++) for (var fj = 0; fj < FN; fj++) for (var fe = 0; fe < 2; fe++, fv++) { fU[fv] = (fj + fe) / FN; fS[fv] = fs; fK[fv] = fk; }
+    var filGeo = new THREE.BufferGeometry();
+    filGeo.setAttribute('position', new THREE.BufferAttribute(fpos, 3)); filGeo.setAttribute('aU', new THREE.BufferAttribute(fU, 1)); filGeo.setAttribute('aStream', new THREE.BufferAttribute(fS, 1)); filGeo.setAttribute('aK', new THREE.BufferAttribute(fK, 1));
+    var fil = new THREE.LineSegments(filGeo, additive(new THREE.ShaderMaterial({ uniforms: filU, vertexShader: FIL_V, fragmentShader: FIL_F })));
+    fil.frustumCulled = false; fil.visible = false; rig.add(fil);
 
     /* ── layout: where the core sits, how far the camera is, where the six streams land ── */
     var L = { W: 1, H: 1, f: 1428, zF: 21, el: 0.12, ix: 0, iy: 0, fx: 0, fy: 0 };
@@ -493,7 +539,7 @@
       var pulse = 0.5 + 0.28 * Math.sin(ph) + 0.14 * Math.sin(ph * 1.73 + 1.1) + 0.08 * Math.sin(ph * 2.9 + 2.3);
       var calm = a > 0 ? Math.exp(-a * 0.9) : 0;
       var energy = (awake * (0.5 + 0.5 * pulse) * (0.55 + 0.6 * instab) + comp * 0.9) * (a > 0 ? 0 : 1) + (a > 0 ? 0.5 + 0.2 * pulse + calm * 1.0 : 0);
-      var radius = (0.04 + 0.96 * awake) * (1 + 0.05 * (pulse - 0.5)) * (1 - 0.3 * comp) * (a > 0 ? 1 + 0.06 * calm : 1);
+      var radius = (0.04 + 0.96 * awake) * (1 + 0.05 * (pulse - 0.5)) * (1 - 0.3 * comp) * (a > 0 ? 1 + 0.06 * calm + 0.3 * sm(seg(t, 12.2, 14.4)) : 1);
       var vibe = (0.004 + 0.045 * instab * instab) * (t < BANG ? 1 : 0);
       core.position.set(Math.sin(t * 43) * vibe, Math.cos(t * 37) * vibe, Math.sin(t * 29) * vibe * 0.5);
       core.scale.setScalar(Math.max(radius, 0.0001));
@@ -532,6 +578,7 @@
         streamU.uProg.value[i] = h; streamU.uSettle.value[i] = se; if (h > 0 && se < 1) any = true;
       }
       streams.visible = any;
+      filU.uOp.value = sm(seg(t, 10.2, 10.9)); fil.visible = t > 10.2;
       // screen-space light: flash, bg lift
       st.flash = a > 0 ? Math.min(1, Math.exp(-Math.max(a - 0.05, 0) * 4.8) * smWin2(a)) * 0.92 : comp * comp * 0.2;
       st.lift = a > 0 ? Math.exp(-a * 0.55) * 0.55 + 0.45 : 0.35 * awake + 0.45 * instab * pulse * 0.4;
@@ -557,49 +604,100 @@
   }
 
   /* ───────────────────────── the HTML layers ───────────────────────── */
-  var FRAG = {
-    graphic: [[6, 8, 36, 24], [48, 4, 44, 14], [8, 46, 26, 30], [42, 54, 50, 26], [70, 28, 22, 20], [18, 84, 54, 8]],
-    web: [[0, 0, 100, 11], [6, 17, 52, 46], [62, 17, 32, 21], [62, 43, 32, 20], [6, 69, 28, 24], [36, 69, 28, 24], [66, 69, 28, 24]],
-    app: [[29, 4, 42, 92], [36, 18, 28, 4], [36, 26, 18, 4], [37, 38, 26, 20], [36, 78, 28, 7]],
-    video: [[3, 14, 29, 42], [35, 14, 29, 42], [67, 14, 29, 42], [3, 66, 94, 3], [3, 78, 46, 3]],
-    vfx: [[4, 14, 54, 66], [40, 6, 56, 66], [22, 38, 62, 66], [0, 46, 44, 56]],
-    '3d': [[6, 8, 42, 46], [50, 6, 44, 42], [14, 48, 48, 46], [56, 46, 38, 46], [34, 26, 32, 34], [2, 60, 30, 34]]
-  };
-  function buildFrags() {
-    arts.forEach(function (art) {
-      var kind = art.getAttribute('data-kind'), box = document.createElement('div');
-      box.className = 'sv-frags sv-frags--' + kind; box.setAttribute('aria-hidden', 'true');
-      FRAG[kind].forEach(function (r, i) {
-        var f = document.createElement('i'); f.className = 'sv-frag';
-        f.style.cssText = 'left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%';
-        if (kind === 'graphic') f.style.background = ['#6D20F5', '#A98BEF', '#D5D7DF', '#4F19B7', '#F4F4F6', '#251832'][i];
-        if (kind === '3d') f.style.clipPath = ['polygon(50% 0,100% 100%,0 100%)', 'polygon(0 0,100% 20%,70% 100%)', 'polygon(30% 0,100% 50%,0 100%)', 'polygon(0 30%,100% 0,60% 100%)', 'polygon(50% 0,100% 50%,50% 100%,0 50%)', 'polygon(0 0,100% 50%,0 100%)'][i];
-        if (kind === 'app' && i === 0) f.style.borderRadius = '14px';
-        if (kind === 'app' && i === 3) f.style.borderRadius = '50%';
-        box.appendChild(f);
-      });
-      art.appendChild(box);
-    });
+  /* Each service builds its own artwork. The overlay (.sv-build) holds that service's vocabulary; the timeline draws it,
+     then opens the real work beneath it. Every builder returns the time at which its artwork is fully open. */
+  function el(parent, cls, html) { var e = document.createElement('i'); e.className = cls; if (html) e.innerHTML = html; parent.appendChild(e); return e; }
+  function svgIn(parent, vb, body) {
+    parent.insertAdjacentHTML('beforeend', '<svg viewBox="' + vb + '" preserveAspectRatio="none" focusable="false">' + body + '</svg>');
+    return $$('svg *', parent).filter(function (n) { return n.tagName !== 'svg'; });
   }
-  /* each artwork is revealed with its own gesture */
-  var CLIP = {
-    graphic: ['polygon(0 0,0 0,0 100%,0 100%)', 'polygon(0 0,100% 0,100% 100%,0 100%)'],
-    web: ['inset(0 0 100% 0)', 'inset(0 0 0% 0)'],
-    app: ['inset(50% 0 50% 0)', 'inset(0% 0 0% 0)'],
-    video: ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'],
-    vfx: ['circle(0% at 50% 50%)', 'circle(80% at 50% 50%)'],
-    '3d': ['polygon(50% 50%,50% 50%,50% 50%,50% 50%)', 'polygon(-60% -60%,160% -60%,160% 160%,-60% 160%)']
+  var P1 = function (d, c) { return '<path pathLength="1" ' + (c ? 'class="' + c + '" ' : '') + 'd="' + d + '"/>'; };
+  function draw(t, nodesList, at, dur, gap, rest) {
+    t.set(nodesList, { strokeDasharray: 1 }, 0);
+    t.fromTo(nodesList, { opacity: 1, strokeDashoffset: 1 }, { opacity: 1, strokeDashoffset: 0, duration: dur, ease: 'power2.inOut', stagger: gap, immediateRender: false }, at);
+    if (rest !== undefined) t.to(nodesList, { opacity: rest, duration: 0.8, ease: 'power2.out' }, at + dur + gap * nodesList.length);
+  }
+  var BUILD = {
+    /* geometric composition: construction lines, three slanted colour planes and a typographic mark, then the poster opens through a mask */
+    graphic: function (t, art, card, b, T) {
+      var ln = svgIn(b, '0 0 100 133', P1('M6 6H94V127H6Z') + P1('M68 24A20 20 0 1 1 67.9 24', 'v') + P1('M6 100H94') + P1('M6 127L94 6', 'v') + P1('M22 22V38M14 30H30'));
+      var pl = [el(b, 'pl p1'), el(b, 'pl p2'), el(b, 'pl p3')], tx = el(b, 't', 'Aa');
+      draw(t, ln, T, 0.9, 0.07, 0.3);
+      pl.forEach(function (p, k) { t.fromTo(p, { opacity: 0, x: [-50, 60, -30][k], y: [-30, 20, 50][k], rotation: [-8, 6, -4][k] }, { opacity: 1, x: 0, y: 0, rotation: [-2, 3, -1][k], duration: 1.0, ease: 'expo.out', immediateRender: false }, T + 0.1 + k * 0.14); });
+      t.fromTo(tx, { opacity: 1, clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.7, ease: 'power3.out', immediateRender: false }, T + 0.45);
+      t.fromTo(card, { autoAlpha: 0, clipPath: 'inset(100% 0 0 0)' }, { autoAlpha: 1, clipPath: 'inset(0% 0 0 0)', duration: 1.0, ease: 'power3.inOut', immediateRender: false }, T + 0.75);
+      t.to(pl.concat(tx), { opacity: 0, duration: 0.7, ease: 'power2.out', stagger: 0.05 }, T + 1.3);
+      return T + 1.9;
+    },
+    /* interface layers: a wireframe, a grid and a scanline that reads the page open from the top */
+    web: function (t, art, card, b, T) {
+      var gr = el(b, 'gr');
+      var ln = svgIn(b, '0 0 160 100', P1('M1 1H159V99H1Z') + P1('M1 12H159') + P1('M8 6H30M120 6H152') + P1('M8 20H98V70H8Z', 'v') + P1('M106 20H152V44H106Z') + P1('M106 48H152V70H106Z') + P1('M8 76H48V94H8ZM56 76H96V94H56ZM104 76H152V94H104Z'));
+      var sc = el(b, 'scan');
+      draw(t, ln, T, 0.9, 0.06, 0.25);
+      t.fromTo(gr, { opacity: 0 }, { opacity: 0.8, duration: 0.5, immediateRender: false }, T + 0.1);
+      t.fromTo(card, { autoAlpha: 1, clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.2, ease: 'power2.inOut', immediateRender: false }, T + 0.55);
+      t.fromTo(sc, { opacity: 1, top: '0%' }, { top: '100%', duration: 1.2, ease: 'power2.inOut', immediateRender: false }, T + 0.55);
+      t.to(sc, { opacity: 0, duration: 0.3 }, T + 1.8).to([gr].concat(ln), { opacity: 0, duration: 0.8 }, T + 1.5);
+      return T + 2.0;
+    },
+    /* a dimensional device: the outline draws, interface components arrive in depth, the screen lights from the middle */
+    app: function (t, art, card, b, T) {
+      var ln = svgIn(b, '0 0 50 105', P1('M9 1H41A8 8 0 0 1 49 9V96A8 8 0 0 1 41 104H9A8 8 0 0 1 1 96V9A8 8 0 0 1 9 1Z') + P1('M18 5H32', 'v'));
+      var gl = el(b, 'glow'), cm = [el(b, 'cmp c1'), el(b, 'cmp c2'), el(b, 'cmp c3')];
+      draw(t, ln, T, 0.9, 0.15, 0.35);
+      t.fromTo(gl, { opacity: 0, scale: 0.3 }, { opacity: 0.9, scale: 1, duration: 0.9, ease: 'power2.out', immediateRender: false }, T + 0.2);
+      cm.forEach(function (c, k) { t.fromTo(c, { opacity: 0, x: [-30, 34, -22][k], z: 140, rotationY: [50, -50, 40][k], transformPerspective: 500 }, { opacity: 1, x: 0, z: 0, rotationY: 0, duration: 0.9, ease: 'expo.out', immediateRender: false }, T + 0.3 + k * 0.14); });
+      t.fromTo(card, { autoAlpha: 1, clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0% 0 0% 0)', duration: 1.1, ease: 'power3.inOut', immediateRender: false }, T + 0.8);
+      t.to(cm.concat(gl), { opacity: 0, duration: 0.6, stagger: 0.04 }, T + 1.4);
+      return T + 2.0;
+    },
+    /* a cinematic frame: letterbox bars open, film frames flicker in along a timeline and a playhead sweeps the picture on */
+    video: function (t, art, card, b, T) {
+      var fr = [0, 1, 2, 3, 4].map(function (k) { var f = el(b, 'fr'); f.style.left = (3 + k * 19.5) + '%'; f.style.backgroundPosition = (k * 25) + '% 50%'; return f; });
+      var tk = el(b, 'tk'), ph = el(b, 'ph'), b1 = el(b, 'bar b1'), b2 = el(b, 'bar b2');
+      t.fromTo([b1, b2], { opacity: 1, scaleY: 1 }, { scaleY: 0, duration: 0.8, ease: 'power3.inOut', immediateRender: false }, T + 1.1);
+      t.fromTo(fr, { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.35, stagger: 0.09, ease: 'power2.out', immediateRender: false }, T + 0.15);
+      t.fromTo(tk, { opacity: 0, scaleX: 0, transformOrigin: '0 50%' }, { opacity: 1, scaleX: 1, duration: 0.7, immediateRender: false }, T + 0.1);
+      t.fromTo(ph, { opacity: 1, left: '0%' }, { left: '100%', duration: 1.1, ease: 'power2.inOut', immediateRender: false }, T + 0.5);
+      t.fromTo(card, { autoAlpha: 1, clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.1, ease: 'power2.inOut', immediateRender: false }, T + 0.5);
+      t.to(fr.concat([tk, ph, b1, b2]), { opacity: 0, duration: 0.6, stagger: 0.03 }, T + 1.3);
+      return T + 1.9;
+    },
+    /* atmosphere: volumetric light blooms, a blurred ghost of the shot and drifting particles resolve into the frame */
+    vfx: function (t, art, card, b, T) {
+      var gh = el(b, 'gh'), bl = [[8, 10, 50, 60], [42, 4, 56, 62], [20, 36, 60, 62], [50, 40, 46, 56]].map(function (r) { var e = el(b, 'bl'); e.style.cssText = 'left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%'; return e; });
+      var dt = []; for (var k = 0; k < 9; k++) { var d = el(b, 'dt'); d.style.left = (8 + (k * 37) % 84) + '%'; d.style.top = (10 + (k * 53) % 76) + '%'; dt.push(d); }
+      t.fromTo(gh, { opacity: 0, scale: 1.25 }, { opacity: 0.7, scale: 1, duration: 1.2, ease: 'power2.out', immediateRender: false }, T);
+      bl.forEach(function (e, i) { t.fromTo(e, { opacity: 0, scale: 0.2 }, { opacity: 0.95, scale: 1.5, duration: 1.3, ease: 'power2.out', immediateRender: false }, T + i * 0.12); });
+      t.fromTo(dt, { opacity: 0, y: 14 }, { opacity: 1, y: -10, duration: 1.3, stagger: 0.07, ease: 'power1.out', immediateRender: false }, T + 0.2);
+      t.fromTo(card, { autoAlpha: 1, '--r': '0%', scale: 1.1 }, { '--r': '100%', scale: 1, duration: 1.8, ease: 'power2.out', immediateRender: false }, T + 0.25);
+      t.to(bl.concat(dt, [gh]), { opacity: 0, duration: 0.9, ease: 'power2.in' }, T + 1.2);
+      return T + 2.1;
+    },
+    /* dimensional fragments: six facets fly in from different depths and assemble the frame, then swap to the clean image */
+    '3d': function (t, art, card, b, T) {
+      var ti = []; for (var k = 0; k < 6; k++) { var f = el(b, 'tl'), c = k % 3, r = (k / 3) | 0; f.style.cssText = 'left:' + c * 33.33 + '%;top:' + r * 50 + '%;background-position:' + c * 50 + '% ' + r * 100 + '%'; ti.push(f); }
+      var rnd = [[-1, -1, 1], [1, -1, -1], [-1, 1, -1], [1, 1, 1], [0, -1, 1], [-1, 0, -1]];
+      ti.forEach(function (f, k) {
+        t.fromTo(f, { opacity: 0, x: rnd[k][0] * 190, y: rnd[k][1] * 130, z: rnd[k][2] * 260, rotationX: rnd[k][1] * 110, rotationY: -rnd[k][0] * 100, transformPerspective: 700 },
+          { opacity: 1, x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, duration: 1.3, ease: 'expo.out', immediateRender: false }, T + k * 0.1);
+      });
+      t.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01, immediateRender: false }, T + 1.5);
+      t.to(ti, { opacity: 0, duration: 0.5, ease: 'power2.out', stagger: 0.03 }, T + 1.55);
+      return T + 2.1;
+    }
   };
 
-  /* connectors and node light, reused from the earlier constellation */
+  /* connectors and node light: the orbit is a 0..100 box shared with the nodes, the spark and the core */
   var lit = -1, hovered = -1, at = [], len = 0;
-  // read the node positions once from the markup: GSAP rewrites the transform attribute when it animates them
-  var nodePts = nodes.map(function (n) { var m = /translate\(([-\d.]+)[ ,]([-\d.]+)\)/.exec(n.getAttribute('transform')); return m ? [+m[1], +m[2]] : [0, 0]; });
+  var nodePts = nodes.map(function (n) { return [parseFloat(n.style.left), parseFloat(n.style.top)]; });
   function measureNodes() {
+    if (!line) return;
     len = line.getTotalLength(); at = [];
     nodes.forEach(function (n, k) {
-      var m = [0, nodePts[k][0], nodePts[k][1]], best = 0, bd = 1e9;
-      for (var i = 0; i <= 240; i++) { var p = line.getPointAtLength(len * i / 240), d = Math.hypot(p.x - m[1], p.y - m[2]); if (d < bd) { bd = d; best = i / 240; } }
+      var best = 0, bd = 1e9;
+      for (var i = 0; i <= 240; i++) { var p = line.getPointAtLength(len * i / 240), d = Math.hypot(p.x - nodePts[k][0], p.y - nodePts[k][1]); if (d < bd) { bd = d; best = i / 240; } }
       at.push(best);
     });
   }
@@ -611,8 +709,9 @@
     contents.forEach(function (a, k) { a.classList.toggle('is-lit', k === i); });
   }
   function place(f) {
+    if (!line || !len) return;
     var p = line.getPointAtLength((((f % 1) + 1) % 1) * len);
-    spark.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')');
+    spark.style.left = p.x.toFixed(2) + '%'; spark.style.top = p.y.toFixed(2) + '%';
     var near = -1, bd = 0.045;
     at.forEach(function (a, i) { var d = Math.abs((((f - a + 1.5) % 1) + 1) % 1 - 0.5); if (d < bd) { bd = d; near = i; } });
     light(near);
@@ -683,22 +782,20 @@
     t.fromTo(q('.sv-guide'), { opacity: 0, strokeDashoffset: 1 }, { opacity: 1, strokeDashoffset: 0, duration: 2.2, ease: 'power2.inOut', immediateRender: false }, 13.0)
      .fromTo(q('.sv-trail'), { opacity: 0 }, { opacity: 1, duration: 1.6, immediateRender: false }, 13.6)
      .fromTo(q('.sv-line'), { opacity: 0, strokeDashoffset: 1 }, { opacity: 1, strokeDashoffset: 0, duration: 2.2, ease: 'power2.inOut', immediateRender: false }, 13.2)
-     .fromTo(nodes, { autoAlpha: 0, scale: 0.4, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.9, stagger: 0.2, immediateRender: false }, 13.4)
+     .fromTo(nodes, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.9, stagger: 0.2, immediateRender: false }, 13.4)
      .fromTo(spark, { opacity: 0 }, { opacity: 1, duration: 1, immediateRender: false }, 15);
-    // artworks: each stream arrives, its fragments assemble, the artwork opens
+    // artworks: each stream arrives with its own filament, then the service builds its own artwork
+    var rin = [16, -12, 20, -18, 10, -14], zin = [-160, 120, -200, 90, 150, -120];
     arts.forEach(function (art, i) {
-      var kind = art.getAttribute('data-kind'), card = $('.sv-card', art), frags = $$('.sv-frag', art), arrive = 10.2 + 0.4 * i + 1.55;
-      var dx = (hero.clientWidth * 0.5 - (art.getBoundingClientRect().left - hero.getBoundingClientRect().left)) * 0.0;
-      var from = function (k) { return { x: (Math.random() - 0.5) * 160, y: (Math.random() - 0.5) * 120, rotation: (Math.random() - 0.5) * 120, scale: 0.3, opacity: 0 }; };
-      t.set(art, { autoAlpha: 1 }, arrive - 0.35);
+      var kind = art.getAttribute('data-kind'), card = $('.sv-card', art), T = 10.2 + 0.4 * i + 1.55;
+      var b = document.createElement('div'); b.className = 'sv-build sv-b--' + kind; b.setAttribute('aria-hidden', 'true');
+      var im = $('img', art); if (im) b.style.setProperty('--img', 'url("' + new URL(im.getAttribute('src'), document.baseURI).href + '")');
+      art.appendChild(b);
       t.set(card, { autoAlpha: 0 }, 0);
-      var spec = kind === 'web' || kind === 'video' ? { transformOrigin: '0% 50%', scaleX: 0, scaleY: 1, opacity: 0 } : null;
-      frags.forEach(function (f, k) {
-        var a0 = spec ? spec : from(k);
-        t.fromTo(f, a0, { x: 0, y: 0, rotation: 0, scale: 1, scaleX: 1, opacity: kind === 'vfx' ? 0.65 : 1, duration: 1.15, ease: 'expo.out', immediateRender: false }, arrive - 0.35 + k * 0.07);
-        t.to(f, { opacity: 0, scale: kind === 'vfx' ? 1.5 : 1, duration: 0.8, ease: 'power2.out' }, arrive + 0.75 + k * 0.02);
-      });
-      t.fromTo(card, { autoAlpha: 0, clipPath: CLIP[kind][0], scale: 1.06 }, { autoAlpha: 1, clipPath: CLIP[kind][1], scale: 1, duration: 1.4, ease: 'expo.out', immediateRender: false }, arrive + 0.45);
+      t.set(art, { autoAlpha: 1 }, T - 0.35);
+      t.fromTo(art, { '--zin': zin[i] + 'px', '--rin': rin[i] + 'deg', '--sin': 0.86 }, { '--zin': '0px', '--rin': '0deg', '--sin': 1, duration: 2.1, ease: 'expo.out', immediateRender: false }, T - 0.2);
+      BUILD[kind](t, art, card, b, T);
+      t.fromTo($('figcaption', art), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', immediateRender: false }, T + 1.5);
     });
     // type
     t.fromTo(q('.sv-eyebrow'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.0, immediateRender: false }, 14.4)
@@ -737,7 +834,6 @@
       measureNodes();
       gen.layout(measure());
       hero.classList.add('is-gl');
-      buildFrags();
       tl = buildTimeline();
       window.__svHero = true;
 
@@ -786,6 +882,7 @@
     hero.addEventListener('pointermove', function (e) {
       if (mql.narrow.matches) return;
       var r = hero.getBoundingClientRect(); ptrT.x = (e.clientX - r.left) / r.width - 0.5; ptrT.y = (e.clientY - r.top) / r.height - 0.5;
+      hero.style.setProperty('--mx', ((ptrT.x + 0.5) * 100).toFixed(0) + '%'); hero.style.setProperty('--my', ((ptrT.y + 0.5) * 100).toFixed(0) + '%');
       // the artworks float at their own depth
       if (!playing && window.gsap) {
         if (!qt) qt = arts.map(function (a, i) {
@@ -801,7 +898,7 @@
     // the artworks drift at their own speed as the hero leaves, and the light follows the scroll
     var drifts = [-7, 5, -11, 8, -5, 10];
     ScrollTrigger.matchMedia({ '(min-width: 901px)': function () {
-      arts.forEach(function (a, i) { gsap.to(a, { yPercent: drifts[i], ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } }); });
+      ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: function (self) { arts.forEach(function (a, i) { a.style.setProperty('--dy', (drifts[i] * self.progress).toFixed(2) + '%'); }); } });
     } });
     ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: function (self) { scrollP = self.progress; glHost.style.opacity = (1 - self.progress * 0.75).toFixed(3); } });
   }

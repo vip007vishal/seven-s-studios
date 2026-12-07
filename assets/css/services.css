@@ -1,68 +1,84 @@
-/* ───────── Hero: S Constellation ─────────
-   Depth, back to front: atmosphere, orbital guides, the S, floating artboards, type. The orbit is one SVG,
-   the artwork is plain HTML, and the only WebGL object is the studio's own S (see S7.emblemScene). */
+/* ───────── Hero: Cosmic Genesis ─────────
+   The final composition is centred on the core: type above and below, six artworks arranged around it in depth.
+   One WebGL canvas (the core, rings and energy) sits behind plain HTML artwork and a thin SVG orbit. */
 .sv-hero {
   position: relative; isolation: isolate; overflow: clip; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
-  padding-top: calc(var(--nav-h) + 20px); padding-bottom: 22px; background-color: #03040E;
+  padding-top: calc(var(--nav-h) + 10px); padding-bottom: 22px; background-color: #03040E;
 }
 .sv-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: var(--bgA, 1); }
 .sv-bg > i { position: absolute; inset: 0; }
 .sv-bg-glow {
   background:
-    radial-gradient(ellipse 52% 62% at 72% 46%, rgba(37, 24, 50, 0.95), rgba(22, 14, 36, 0.55) 52%, transparent 78%),
-    radial-gradient(ellipse 70% 50% at 100% 100%, rgba(79, 25, 183, 0.22), transparent 70%),
+    radial-gradient(ellipse 50% 56% at 50% 50%, rgba(37, 24, 50, 0.95), rgba(22, 14, 36, 0.5) 52%, transparent 78%),
+    radial-gradient(ellipse 70% 50% at 100% 100%, rgba(79, 25, 183, 0.2), transparent 70%),
     linear-gradient(180deg, #0B0715 0%, #03040E 62%, #03040E 100%);
 }
-.sv-bg-bounce { background: radial-gradient(ellipse 30% 36% at 72% 52%, rgba(109, 32, 245, 0.2), transparent 70%), radial-gradient(ellipse 40% 14% at 62% 100%, rgba(169, 139, 239, 0.1), transparent 80%); }
+.sv-bg-bounce { background: radial-gradient(ellipse 26% 34% at 50% 52%, rgba(109, 32, 245, 0.2), transparent 70%), radial-gradient(ellipse 40% 14% at 50% 100%, rgba(169, 139, 239, 0.1), transparent 80%); }
 .sv-bg-grain { opacity: 0.55; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E"); }
 
-.sv-stage { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(20px, 3vw, 56px); width: 100%; }
-.sv-copy { position: relative; z-index: 3; max-width: 640px; }
-.sv-eyebrow { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(18px, 3vh, 34px); color: var(--muted); }
+/* the stage: eyebrow and title above, the constellation in the middle, supporting copy and the call to action below */
+.sv-stage { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: clamp(20px, 4vw, 72px); width: 100%; }
+.sv-copy { display: contents; }
+.sv-eyebrow { grid-area: 1 / 1 / 2 / -1; justify-self: center; position: relative; z-index: 3; display: flex; align-items: center; gap: 14px; margin: 0 0 clamp(8px, 1.4vh, 16px); color: var(--muted); }
 .sv-eyebrow i { width: clamp(28px, 4vw, 56px); height: 1px; background: var(--violet); }
-.sv-title { font-size: clamp(3rem, min(5.6vw, 10.5vh), 8.4rem); line-height: 0.92; letter-spacing: -0.055em; font-weight: 500; margin: 0 0 clamp(20px, 3.2vh, 38px); }
+.sv-title { grid-area: 2 / 1 / 3 / -1; justify-self: center; position: relative; z-index: 3; display: flex; flex-wrap: nowrap; align-items: baseline; justify-content: center; column-gap: 0.26em; margin: 0; text-align: center; font-size: clamp(2.6rem, min(5.2vw, 9.4vh), 7.6rem); line-height: 1; letter-spacing: -0.055em; font-weight: 500; }
+.sv-title .mask { padding-bottom: 0.08em; }
 .sv-title .mask > span { white-space: nowrap; }
-.sv-line2 { padding-left: 0.5em; color: var(--violet); }
-.sv-line2 em { font-size: 1.1em; letter-spacing: -0.03em; padding-right: 0.08em; }
-.sv-intro { max-width: 40ch; margin-bottom: clamp(20px, 3.4vh, 36px); }
+.sv-line2 { color: var(--violet); }
+.sv-line2 em { font-size: 1.08em; letter-spacing: -0.03em; padding-right: 0.08em; }
+.sv-intro { grid-area: 4 / 1; position: relative; z-index: 3; align-self: end; max-width: 46ch; margin: 0; }
+.sv-cta { grid-area: 4 / 2; position: relative; z-index: 3; align-self: end; display: flex; flex-wrap: wrap; gap: 12px; }
 .sv-cta .btn { white-space: nowrap; }
 
-/* constellation */
-.sv-const { position: relative; justify-self: end; width: min(100%, calc((100vh - 250px) * 1.163)); width: min(100%, calc((100svh - 250px) * 1.163)); min-width: 0; aspect-ratio: 1000 / 860; perspective: 1400px; }
+/* constellation: one box, one centre. The core, the orbit, the nodes and the artwork are all measured from it. */
+.sv-const { grid-area: 3 / 1 / 4 / -1; position: relative; min-width: 0; min-height: clamp(280px, 40vh, 560px); margin-block: clamp(2px, 1vh, 12px); }
 .sv-core { position: absolute; inset: 0; }
-
+.sv-core-spot { position: absolute; left: 50%; top: 50%; height: 80%; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
 .sv-orbit { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .sv-orbit path { fill: none; vector-effect: non-scaling-stroke; }
-.sv-guide { stroke: rgba(158, 160, 174, 0.17); stroke-width: 1; }
-.sv-trail { stroke: rgba(213, 215, 223, 0.14); stroke-width: 3; stroke-dasharray: 1 12; stroke-linecap: round; }
-.sv-line { stroke: rgba(169, 139, 239, 0.62); stroke-width: 1.2; }
-.sv-node-halo { fill: rgba(109, 32, 245, 0.2); transition: r 500ms var(--ease-out), fill 400ms; }
-.sv-node-dot { fill: #F4F4F6; stroke: #6D20F5; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.sv-node-no { fill: #9EA0AE; font: 500 11px/1 var(--f-mono); letter-spacing: 0.1em; transition: fill 400ms; }
-.sv-node.is-lit .sv-node-halo { r: 24px; fill: rgba(109, 32, 245, 0.42); }
-.sv-node.is-lit .sv-node-no { fill: #A98BEF; }
-.sv-spark { opacity: 0; }
-.sv-spark-halo { fill: rgba(169, 139, 239, 0.3); }
-.sv-spark-dot { fill: #F4F4F6; }
+.sv-guide { stroke: rgba(158, 160, 174, 0.15); stroke-width: 1; }
+.sv-trail { stroke: rgba(213, 215, 223, 0.13); stroke-width: 3; stroke-dasharray: 1 12; stroke-linecap: round; }
+.sv-line { stroke: rgba(169, 139, 239, 0.5); stroke-width: 1.2; }
+.sv-node { position: absolute; z-index: 5; width: 11px; height: 11px; translate: -50% -50%; border-radius: 50%; background: #F4F4F6; box-shadow: 0 0 0 1.5px #6D20F5, 0 0 0 7px rgba(109, 32, 245, 0.2); pointer-events: none; transition: box-shadow 400ms var(--ease-out); }
+.sv-node b { position: absolute; left: 50%; top: -22px; translate: -50% 0; color: #9EA0AE; font: 500 11px/1 var(--f-mono); letter-spacing: 0.1em; text-shadow: 0 0 6px #03040E, 0 0 2px #03040E; transition: color 400ms; }
+.sv-node.is-lit { box-shadow: 0 0 0 1.5px #A98BEF, 0 0 0 11px rgba(109, 32, 245, 0.34), 0 0 22px 6px rgba(109, 32, 245, 0.4); }
+.sv-node.is-lit b { color: #A98BEF; }
+.sv-spark { position: absolute; z-index: 5; width: 7px; height: 7px; translate: -50% -50%; border-radius: 50%; background: #F4F4F6; box-shadow: 0 0 0 5px rgba(169, 139, 239, 0.28), 0 0 18px 4px rgba(169, 139, 239, 0.7); opacity: 0; pointer-events: none; }
 
-.sv-arts { position: absolute; inset: 0; pointer-events: none; }
-.sv-art { position: absolute; margin: 0; pointer-events: auto; cursor: pointer; will-change: transform; }
-.sv-card { position: relative; width: 100%; height: 100%; overflow: hidden; border: 1px solid rgba(213, 215, 223, 0.22); background: #080611; box-shadow: 0 34px 60px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(3, 4, 14, 0.5); transition: border-color 400ms; }
-.sv-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, rgba(244, 244, 246, 0.1), transparent 38%, rgba(3, 4, 14, 0.22)); }
-.sv-art:hover .sv-card, .sv-art.is-lit .sv-card { border-color: rgba(169, 139, 239, 0.7); }
-.sv-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.92) contrast(1.04); transition: scale 800ms var(--ease-out), filter 800ms; }
-.sv-art:hover .sv-card > img { scale: 1.04; filter: saturate(1.05) contrast(1.05); }
-.sv-card figcaption { position: absolute; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 22px 10px 8px; color: #F4F4F6; background: linear-gradient(transparent, rgba(3, 4, 14, 0.9)); font-size: clamp(0.58rem, 0.72vw, 0.74rem); line-height: 1.1; }
+/* the six artworks: placed by their centres, each at its own depth and tilt */
+@property --fy { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.sv-arts { position: absolute; inset: 0; pointer-events: none; perspective: 1500px; perspective-origin: 50% 50%; }
+.sv-art {
+  position: absolute; margin: 0; pointer-events: auto; cursor: pointer;
+  translate: -50% calc(-50% + var(--dy, 0%) + var(--fy, 0px)) calc(var(--z, 0px) + var(--zin, 0px));
+  rotate: var(--ax, 0 1 0) calc(var(--ang, 0deg) + var(--rin, 0deg));
+  scale: var(--sin, 1);
+}
+.sv-art::after { content: ""; position: absolute; z-index: -1; left: 10%; right: 10%; bottom: -9%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.62), transparent); filter: blur(7px); pointer-events: none; }
+.sv-card { position: relative; width: 100%; height: 100%; overflow: hidden; border: 1px solid rgba(213, 215, 223, 0.2); border-radius: 3px; background: #080611; box-shadow: 0 30px 50px -28px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(3, 4, 14, 0.5), inset 0 1px 0 rgba(244, 244, 246, 0.2); transition: border-color 400ms, box-shadow 500ms; }
+.sv-card::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(135deg, rgba(244, 244, 246, 0.13), transparent 34%, rgba(3, 4, 14, 0.24)), radial-gradient(ellipse 60% 50% at var(--mx, 30%) var(--my, 0%), rgba(169, 139, 239, 0.13), transparent 70%); }
+.sv-art:hover .sv-card, .sv-art.is-lit .sv-card { border-color: rgba(169, 139, 239, 0.75); box-shadow: 0 34px 56px -26px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(3, 4, 14, 0.5), 0 0 34px -4px rgba(109, 32, 245, 0.5), inset 0 1px 0 rgba(244, 244, 246, 0.3); }
+.sv-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 800ms var(--ease-out), filter 800ms; }
+.sv-art:hover .sv-card > img, .sv-art.is-lit .sv-card > img { scale: 1.04; }
+.sv-card figcaption { position: absolute; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 22px 10px 8px; color: #F4F4F6; background: linear-gradient(transparent, rgba(3, 4, 14, 0.88)); font-size: clamp(0.56rem, 0.7vw, 0.72rem); line-height: 1.1; }
 .sv-card figcaption .meta { color: #A98BEF; font-size: 0.9em; }
 .sv-card figcaption strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-/* boxes are % of the stage; each node sits on one edge of its artboard */
-.sv-art--graphic { left: 6.5%; top: 34.1%; width: 17%; aspect-ratio: 3 / 4; }
-.sv-art--web { left: 41.9%; top: 4.3%; width: 27%; aspect-ratio: 16 / 10; }
-.sv-art--app { left: 83.5%; top: 19.5%; width: 10.5%; aspect-ratio: 9 / 19; }
-.sv-art--app .sv-card { border-radius: 14px; }
-.sv-art--video { left: 72.4%; top: 50%; width: 23%; aspect-ratio: 2.33 / 1; }
-.sv-art--vfx { left: 48.6%; top: 70.6%; width: 17.5%; aspect-ratio: 4 / 3; }
-.sv-art--3d { left: 15.4%; top: 71%; width: 21.5%; aspect-ratio: 16 / 9; }
+
+/* centres in % of the constellation box; width in %, depth in px, tilt on its own axis (measured, not nudged) */
+.sv-art--graphic { left: 8.47%; top: 40.42%; width: 11.5%; aspect-ratio: 0.75; --ax: 0.1 1 0; --ang: 16deg; --z: 26px; }
+.sv-art--web { left: 38.87%; top: 14.26%; width: 18%; aspect-ratio: 1.6; --ax: 1 -0.2 0; --ang: 9deg; --z: -44px; }
+.sv-art--app { left: 78.77%; top: 22.5%; width: 6.6%; aspect-ratio: 0.4737; --ax: 0 1 0.05; --ang: -18deg; --z: 54px; }
+.sv-art--video { left: 88.81%; top: 58.95%; width: 17%; aspect-ratio: 2.33; --ax: 0.1 1 0; --ang: -14deg; --z: 10px; }
+.sv-art--vfx { left: 57.47%; top: 86.44%; width: 14%; aspect-ratio: 1.3333; --ax: 1 0.3 0; --ang: -8deg; --z: 40px; }
+.sv-art--3d { left: 17.06%; top: 73.78%; width: 16%; aspect-ratio: 1.7778; --ax: 0.2 1 0; --ang: 20deg; --z: -22px; }
+/* kind-specific frames: a layered plane behind graphic and web, a bezel on the app, feathered edges on the vfx, a bevel on 3D */
+.sv-art--graphic .sv-card { border-radius: 2px; box-shadow: -14px 14px 0 -1px rgba(109, 32, 245, 0.28), -14px 14px 0 0 rgba(169, 139, 239, 0.42), 0 30px 50px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(244, 244, 246, 0.2); }
+.sv-art--web .sv-card { border-radius: 4px; box-shadow: 0 -10px 0 -4px rgba(109, 32, 245, 0.2), 0 -11px 0 -4px rgba(169, 139, 239, 0.3), 0 30px 50px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(244, 244, 246, 0.2); }
+.sv-art--app .sv-card { border-radius: 16% / 7.4%; border: 3px solid #1A1426; outline: 1px solid rgba(213, 215, 223, 0.32); outline-offset: -1px; }
+.sv-art--video .sv-card { border-radius: 1px; border-block: 5px solid #03040E; box-shadow: 0 0 0 1px rgba(213, 215, 223, 0.24), 0 30px 50px -28px rgba(0, 0, 0, 0.9); }
+.sv-art--vfx .sv-card { --r: 100%; border: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, #000 calc(var(--r) * 0.66), transparent var(--r)); mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, #000 calc(var(--r) * 0.66), transparent var(--r)); }
+.sv-art--vfx::after { background: radial-gradient(closest-side, rgba(109, 32, 245, 0.5), transparent); bottom: -4%; height: 20%; filter: blur(14px); }
+.sv-art--3d .sv-card { border-radius: 1px; box-shadow: 8px 8px 0 -3px rgba(213, 215, 223, 0.14), 0 30px 50px -28px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(244, 244, 246, 0.14), inset 0 1px 0 rgba(244, 244, 246, 0.3); }
 .sv-art--app figcaption { padding-top: 16px; grid-template-columns: minmax(0, 1fr); }
 .sv-art--app figcaption .meta { display: none; }
 
@@ -76,8 +92,50 @@
 .sv-app-line.short { width: 54%; margin-top: -3%; background: rgba(158, 160, 174, 0.45); }
 .sv-app-action { display: block; width: 68%; height: 10px; margin-top: auto; border: 1px solid rgba(213, 215, 223, 0.52); border-radius: 99px; }
 
+/* the calm final state: the artwork floats on its own slow rhythm */
+@keyframes sv-float { 0%, 100% { --fy: 0px; } 50% { --fy: -9px; } }
+.sv-hero.is-done:not(.is-flat) .sv-art { animation: sv-float 7.5s ease-in-out infinite; }
+.sv-hero.is-done .sv-art--web { animation-duration: 8.6s; animation-delay: -2s; }
+.sv-hero.is-done .sv-art--app { animation-duration: 6.4s; animation-delay: -4s; }
+.sv-hero.is-done .sv-art--video { animation-duration: 9.2s; animation-delay: -1s; }
+.sv-hero.is-done .sv-art--vfx { animation-duration: 7.9s; animation-delay: -5s; }
+.sv-hero.is-done .sv-art--3d { animation-duration: 8.2s; animation-delay: -3s; }
+.sv-art:hover, .sv-art.is-lit { z-index: 2; }
+
+/* the reveal layer of each artwork: service-specific construction, removed by the timeline once the work is open */
+.sv-build { position: absolute; inset: 0; z-index: 4; pointer-events: none; container-type: size; }
+.sv-build > *, .sv-build svg * { opacity: 0; }
+.sv-build svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sv-build svg * { fill: none; stroke: rgba(213, 215, 223, 0.8); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+.sv-build svg .v { stroke: #A98BEF; }
+.sv-build .pl, .sv-build .t, .sv-build .cmp, .sv-build .bar, .sv-build .fr, .sv-build .bl { position: absolute; display: block; }
+.sv-b--graphic .pl { border: 1px solid rgba(213, 215, 223, 0.5); }
+.sv-b--graphic .p1 { left: 8%; top: 9%; width: 62%; height: 44%; background: rgba(109, 32, 245, 0.5); }
+.sv-b--graphic .p2 { left: 32%; top: 40%; width: 60%; height: 34%; background: rgba(213, 215, 223, 0.38); }
+.sv-b--graphic .p3 { left: 6%; top: 68%; width: 52%; height: 24%; background: rgba(37, 24, 50, 0.92); border-color: rgba(169, 139, 239, 0.7); }
+.sv-b--graphic .t { left: 10%; bottom: 14%; font: 500 46cqw/0.8 var(--f-display); letter-spacing: -0.05em; color: #F4F4F6; mix-blend-mode: screen; }
+.sv-b--web .gr { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(169, 139, 239, 0.22) 0 1px, transparent 1px 9%), repeating-linear-gradient(90deg, rgba(169, 139, 239, 0.22) 0 1px, transparent 1px 7%); }
+.sv-b--web .scan { position: absolute; left: -2%; right: -2%; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #F4F4F6 30%, #A98BEF 70%, transparent); box-shadow: 0 0 18px 4px rgba(169, 139, 239, 0.65); }
+.sv-b--app .cmp { border: 1px solid rgba(213, 215, 223, 0.7); border-radius: 8px; background: rgba(109, 32, 245, 0.28); }
+.sv-b--app .c1 { left: 12%; top: 16%; width: 76%; height: 12%; }
+.sv-b--app .c2 { left: 12%; top: 34%; width: 76%; height: 34%; border-radius: 12px; }
+.sv-b--app .c3 { left: 12%; top: 76%; width: 50%; height: 8%; border-radius: 99px; }
+.sv-b--app .glow { position: absolute; inset: -30% -60%; background: radial-gradient(closest-side, rgba(109, 32, 245, 0.55), transparent); }
+.sv-b--video .bar { left: 0; right: 0; height: 52%; background: #03040E; }
+.sv-b--video .b1 { top: 0; transform-origin: 50% 0; }
+.sv-b--video .b2 { bottom: 0; transform-origin: 50% 100%; }
+.sv-b--video .fr { top: 20%; height: 60%; width: 17%; border: 1px solid rgba(213, 215, 223, 0.8); background-image: var(--img); background-size: cover; box-shadow: 0 0 0 3px rgba(3, 4, 14, 0.7); }
+.sv-b--video .tk { position: absolute; left: 3%; right: 3%; bottom: 7%; height: 1px; background: rgba(213, 215, 223, 0.55); }
+.sv-b--video .ph { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: #F4F4F6; box-shadow: 0 0 14px 3px rgba(169, 139, 239, 0.8); }
+.sv-b--vfx .bl { border-radius: 50%; background: radial-gradient(closest-side, rgba(169, 139, 239, 0.75), rgba(109, 32, 245, 0.3) 55%, transparent); filter: blur(10px); }
+.sv-b--vfx .dt { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #F4F4F6; box-shadow: 0 0 8px 2px rgba(169, 139, 239, 0.9); }
+.sv-b--vfx .gh { position: absolute; inset: -6%; background-image: var(--img); background-size: cover; filter: blur(16px) saturate(1.3); }
+.sv-b--3d { perspective: 800px; }
+.sv-b--3d .tl { position: absolute; width: 33.34%; height: 50.1%; background-image: var(--img); background-size: 300% 200%; box-shadow: inset 0 0 0 1px rgba(169, 139, 239, 0.8); }
+.sv-hero:not(.is-gl) .sv-build { display: none; }
+
 /* service index, docked to the foot of the hero */
-.sv-hero-foot { position: relative; z-index: 3; margin-top: clamp(14px, 2.4vh, 28px); }
+.sv-hero-foot { position: relative; z-index: 3; margin-top: clamp(10px, 1.8vh, 22px); }
 .sv-contents { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: clamp(12px, 2vw, 28px); }
 .sv-contents a { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 14px 0 6px; border-top: 1px solid var(--line); font-family: var(--f-display); font-size: clamp(0.74rem, 0.94vw, 0.92rem); white-space: nowrap; transition: color var(--d-micro), padding var(--d-ui) var(--ease-out); }
 .sv-contents a::before { content: ""; position: absolute; left: 0; top: -1px; width: 100%; height: 1px; background: var(--violet); transform: scaleX(0); transform-origin: left; transition: transform var(--d-ui) var(--ease-out); }
@@ -93,32 +151,21 @@
 .sv-gl { position: absolute; inset: 0; z-index: 0; pointer-events: none; transition: opacity 600ms; }
 .sv-gl canvas { display: block; width: 100% !important; height: 100% !important; }
 .sv-flash { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: var(--flash, 0); mix-blend-mode: screen; background: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), rgba(244, 244, 246, 0.96) 0, rgba(169, 139, 239, 0.72) 12%, rgba(109, 32, 245, 0.36) 36%, transparent 70%); }
-.sv-core-spot { position: absolute; left: 50%; top: 48%; width: 66%; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
 .sv-flat-s { display: none; position: absolute; inset: 0; width: 60%; margin: auto; }
 .sv-hero.is-flat .sv-flat-s, html:not(.sv-js) .sv-flat-s { display: block; }
 .sv-hero.is-flat .sv-skip { display: none; }
 .sv-hero::after { content: ""; position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(109, 32, 245, 0.7), transparent); pointer-events: none; }
 
-.sv-skip { position: absolute; z-index: 6; right: var(--gutter); top: calc(var(--nav-h) + 8px); padding: 8px 14px; border: 1px solid var(--line); border-radius: 99px; background: rgba(3, 4, 14, 0.5); color: var(--muted); cursor: pointer; transition: color var(--d-micro), border-color var(--d-micro), opacity var(--d-ui); }
+.sv-skip { position: absolute; z-index: 130; right: var(--gutter); top: calc(var(--nav-h) + 8px); padding: 8px 14px; border: 1px solid var(--line); border-radius: 99px; background: rgba(3, 4, 14, 0.5); color: var(--muted); cursor: pointer; transition: color var(--d-micro), border-color var(--d-micro), opacity var(--d-ui); }
 .sv-skip:hover, .sv-skip:focus-visible { color: var(--soft-white); border-color: var(--violet); }
 .sv-hero.is-done .sv-skip { opacity: 0.55; }
 .sv-hero.is-done .sv-skip:hover, .sv-hero.is-done .sv-skip:focus-visible { opacity: 1; }
-
-.sv-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .arrow--down { transition: transform var(--d-ui) var(--ease-out); }
 .btn:hover .arrow--down { transform: translateY(4px); }
 
-/* fragments that assemble each artwork: every discipline has its own vocabulary */
-.sv-frags { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.sv-frag { position: absolute; display: block; opacity: 0; border: 1px solid rgba(169, 139, 239, 0.85); background: rgba(109, 32, 245, 0.1); }
-.sv-frags--graphic .sv-frag { border: 0; }
-.sv-frags--web .sv-frag { background: transparent; border-color: rgba(213, 215, 223, 0.7); }
-.sv-frags--app .sv-frag { background: rgba(213, 215, 223, 0.5); border: 0; }
-.sv-frags--app .sv-frag:first-child { background: transparent; border: 1.5px solid rgba(213, 215, 223, 0.85); }
-.sv-frags--video .sv-frag { background: rgba(3, 4, 14, 0.5); border-color: rgba(213, 215, 223, 0.8); }
-.sv-frags--video .sv-frag:nth-child(n+4) { background: #A98BEF; border: 0; box-shadow: 0 0 12px rgba(169, 139, 239, 0.8); }
-.sv-frags--vfx .sv-frag { border: 0; background: radial-gradient(closest-side, rgba(169, 139, 239, 0.6), rgba(109, 32, 245, 0.28) 55%, transparent); }
-.sv-frags--3d .sv-frag { border: 0; background: linear-gradient(135deg, rgba(213, 215, 223, 0.9), rgba(109, 32, 245, 0.65)); }
+/* the opening hides the main navigation: it fades and lifts away, then returns when the hero is released */
+body.page-services .site-nav { transition: opacity 900ms var(--ease-out), transform 900ms var(--ease-out), visibility 0s linear 0s, height var(--d-ui) var(--ease-out), background-color var(--d-ui), color var(--d-ui), border-color var(--d-ui); }
+html.sv-gen body.page-services .site-nav { opacity: 0; transform: translateY(-14px); visibility: hidden; pointer-events: none; transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out), visibility 0s linear 600ms; }
 
 /* the intro hides the hero's content until the sequence reveals it; a timeout releases it if the sequence never starts */
 .sv-gen .sv-copy > *, .sv-gen .sv-title .mask > span, .sv-gen .sv-contents li, .sv-gen .sv-art, .sv-gen .sv-node, .sv-gen .sv-spark { visibility: hidden; }
@@ -126,26 +173,36 @@
 .sv-gen .sv-gl { opacity: 1; }
 
 @media (max-width: 1100px) {
-  .sv-stage { grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr); }
-  .sv-title { font-size: clamp(2.6rem, 5.8vw, 6rem); }
+  .sv-title { font-size: clamp(2.4rem, 5.4vw, 5.6rem); }
+  .sv-const { min-height: clamp(300px, 42vh, 520px); }
 }
 
-/* tablet and phone: type first, then the S with its orbit, then the six artboards as a connected sequence */
+/* tablet and phone: type first, then the core with its ring of nodes, then the six artworks as an ordered, connected sequence */
 @media (max-width: 900px) {
   .sv-hero.is-done .sv-skip { top: auto; right: auto; left: var(--gutter); bottom: 12px; }
   .sv-hero { min-height: 0; padding-bottom: 28px; }
-  .sv-stage { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 18px; }
-  .sv-copy { max-width: 760px; }
-  .sv-title { font-size: clamp(2.9rem, 10.4vw, 6.4rem); }
-  .sv-const { justify-self: stretch; width: 100%; aspect-ratio: auto; perspective: none; }
-  .sv-core { position: relative; inset: auto; width: min(100%, 560px); margin-inline: auto; aspect-ratio: 1000 / 860; }
-  .sv-core-spot { width: 78%; }
-  .sv-orbit .sv-node-no { font-size: 19px; }
-  .sv-arts { position: relative; inset: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+  .sv-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 0; padding-top: 14px; }
+  .sv-copy { display: block; position: relative; z-index: 3; max-width: 760px; }
+  .sv-eyebrow, .sv-title, .sv-intro, .sv-cta { grid-area: auto; justify-self: auto; align-self: auto; }
+  .sv-eyebrow { margin-bottom: 14px; }
+  .sv-hero .sv-skip { top: 14px; }
+  .sv-title { display: block; text-align: left; margin: 0 0 clamp(18px, 3vh, 30px); font-size: clamp(2.9rem, 10.4vw, 6.4rem); line-height: 0.94; }
+  .sv-line2 { padding-left: 0.5em; }
+  .sv-intro { max-width: 40ch; margin-bottom: 22px; }
+  .sv-const { grid-area: auto; min-height: 0; margin: 0; }
+  .sv-core { position: relative; inset: auto; width: min(100%, 520px); margin-inline: auto; aspect-ratio: 1; }
+  .sv-core-spot { height: 92%; }
+  .sv-orbit, .sv-node, .sv-spark { display: none; }
+  .sv-arts { position: relative; inset: auto; perspective: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
   .sv-arts::before { content: ""; position: absolute; left: 4%; right: 4%; top: -14px; height: 1px; background: linear-gradient(90deg, transparent, rgba(169, 139, 239, 0.6), transparent); }
-  .sv-art { position: relative; left: auto !important; top: auto !important; width: auto !important; aspect-ratio: 4 / 3 !important; }
-  .sv-art--app .sv-card { border-radius: 10px; }
+  .sv-art { position: relative; left: auto !important; top: auto !important; width: auto !important; aspect-ratio: 4 / 3 !important; translate: none; rotate: none; scale: none; }
+  .sv-art .sv-card { box-shadow: 0 24px 40px -26px rgba(0, 0, 0, 0.9); border-radius: 4px; }
+  .sv-art--app .sv-card { border-radius: 12px; }
+  .sv-art--vfx .sv-card { mask-image: none; -webkit-mask-image: none; }
+  .sv-art::after { display: none; }
+  .sv-hero.is-done:not(.is-flat) .sv-art { animation: none; }
   .sv-card figcaption { font-size: 0.7rem; }
+  .sv-cta { margin-top: 0; }
   .sv-hero-foot { margin-top: 28px; }
   .sv-contents { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -153,9 +210,8 @@
   .sv-hero { padding-top: calc(var(--nav-h) + 6px); }
   .sv-title { font-size: clamp(2.6rem, 12.6vw, 4.6rem); margin-bottom: 16px; }
   .sv-eyebrow { gap: 10px; font-size: 0.64rem; margin-bottom: 14px; }
-  .sv-core-spot { width: 80%; }
+  .sv-core-spot { height: 96%; }
   .sv-core { margin-top: -6px; }
-  .sv-orbit .sv-node-no { font-size: 28px; }
   .sv-arts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .sv-art { aspect-ratio: 5 / 4 !important; }
   .sv-contents { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
@@ -166,6 +222,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sv-card > img { transition: none; }
+  .sv-hero.is-done .sv-art { animation: none; }
 }
 
 /* ───────── Sticky chapter index ───────── */
