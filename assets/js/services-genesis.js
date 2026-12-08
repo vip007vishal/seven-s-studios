@@ -593,15 +593,12 @@
     function warp(t) { return prof(t, 5); }   // the core's own tumble
     /* peak speed multipliers per rotation mode (relative to each ring's base rate and its own direction) */
     var M_SPIN = 12, M_ROLL = 14.3, M_PIVOT = 14.8, M_SUB = 10, M_BG = 18;
-    function ringState(t, i) {
-      var form = out3(seg(t, 3.0 + 0.45 * i, 4.5 + 0.45 * i)), sep = seg(t, BANG, BANG + 1.9), re = out3(seg(t, BANG + 3.45 + 0.3 * i, BANG + 5.05 + 0.3 * i));
-      var s, o;
-      if (t < BANG) { s = 0.35 + 0.65 * form; o = form; }
-      else if (t < BANG + 3.45) { s = 1 + 1.5 * out3(sep); o = 1 - sm(clamp(sep * 1.5 - 0.15, 0, 1)); }
-      else { s = mix(0.5, FINAL_RING, re); o = re; }
-      return { s: s, o: o, form: form };
+    function ringState(t, i) {   // intact only up to the release: afterwards the rings exist only as debris (see updatePieces) and never re-form
+      var form = out3(seg(t, 3.0 + 0.45 * i, 4.5 + 0.45 * i));
+      return { s: 0.35 + 0.65 * form, o: t <= BANG ? form : 0, form: form };
     }
     function updateRings(t, instab, energy, tR) {
+      if (t > BANG) { for (var h = 0; h < 3; h++) rings[h].pivot.visible = false; return; }   // post-release: the debris owns the rings' pieces
       var te = tR === undefined ? t : tR, wS = prof(te, M_SPIN), wR = prof(te, M_ROLL), wP = prof(te, M_PIVOT), wU = prof(te, M_SUB), w = wU;
       for (var i = 0; i < 3; i++) {
         var R = rings[i], st = ringState(t, i), sp = R.sp;
@@ -679,48 +676,159 @@
       });
     }
 
-    /* fragments of the rings that fly apart: physical metal chips in silver / graphite / pale grey with a trace of violet */
-    var SH = Math.round(96 * Q);
+    /* ── the destruction of the three rings ──
+       At the release the intact rings are replaced, in the same frame, by their own pieces: curved arc sections cut from each ring's real profile (with end caps),
+       detached armour plates, metal chips and a few energy sparks. Every piece is born at its exact place on its ring and keeps turning with the ring's own
+       motion for a moment (time-dilated through the shared speed profile), then is thrown to a target outside the frame. Position, rotation and scale are all
+       pure functions of the time since the release, so scrubbing, skipping and replay are exact. */
+    var PI2 = Math.PI * 2, AEND = 5.0, TAU_R = 0.3, ARC_SPANS = [0.52, 0.8, 1.15];
+    var RING_BIAS = [[0.75, 0.66], [0.55, -0.84], [1.0, 0.25]];        // each ring's main exit direction on screen (up, down, sideways)
+    var RING_Z = [[-0.38, -0.06], [0.15, 0.55], [-0.18, 0.22]];        // and its depth band: toward the camera, away from it, around the middle
+    var RING_T = [1.55, 1.95, 2.4];                                    // and the moment its major sections are out of the frame
+    var ringMetal = SPEC.map(function (sp) {
+      return new THREE.MeshStandardMaterial({ color: sp.tint, metalness: 1, roughness: sp.rough, bumpMap: brushed, bumpScale: 0.5, roughnessMap: brushed, envMapIntensity: 1.15, side: THREE.DoubleSide });
+    });
+    function mergeGeos(list) {
+      var n = 0, i, g; list = list.map(function (x) { return x.index ? x.toNonIndexed() : x; });
+      list.forEach(function (x) { n += x.attributes.position.count; });
+      var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), o = 0;
+      list.forEach(function (x) { pos.set(x.attributes.position.array, o * 3); nor.set(x.attributes.normal.array, o * 3); uv.set(x.attributes.uv.array, o * 2); o += x.attributes.position.count; x.dispose(); });
+      g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      return g;
+    }
+    /* an arc of the ring: the ring's own cross-section swept through `span` radians, closed with two caps, centred on its own middle so it can tumble about itself */
+    function ringArcGeo(sp, span) {
+      var R = sp.R, w = sp.w, th = sp.th, bev = sp.bev;
+      var pts = [[R - th, -w + bev], [R - th + bev, -w], [R + th - bev, -w], [R + th, -w + bev], [R + th, w - bev], [R + th - bev, w], [R - th + bev, w], [R - th, w - bev]]
+        .map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+      var lat = new THREE.LatheGeometry(pts.concat([pts[0].clone()]), Math.max(4, Math.round(segs * span / PI2)), -span / 2, span);
+      var cap = function (phi, sign) {
+        var sg = new THREE.ShapeGeometry(new THREE.Shape(pts)); sg = sg.index ? sg.toNonIndexed() : sg;
+        var p = sg.attributes.position, nrm = new Float32Array(p.count * 3), s = Math.sin(phi), c = Math.cos(phi);
+        for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * s, y, x * c); nrm[i * 3] = c * sign; nrm[i * 3 + 1] = 0; nrm[i * 3 + 2] = -s * sign; }
+        sg.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); return sg;
+      };
+      var g = mergeGeos([lat, cap(-span / 2, -1), cap(span / 2, 1)]);
+      g.translate(0, 0, -R * Math.sin(span / 2) / (span / 2));
+      return g;
+    }
+    var debris = [], debrisMeshes = [];
+    function instMesh(geo, mat, n) {
+      var m = new THREE.InstancedMesh(geo, mat, Math.max(n, 1)); m.frustumCulled = false; m.visible = false; m.setColorAt(0, new THREE.Color()); rig.add(m); debrisMeshes.push(m); return m;
+    }
+    function addPiece(m, slot, ri, kind, pl, ql, sc) {
+      var P = { m: m, s: slot, ri: ri, kind: kind, pl: pl, ql: ql, sc: sc, p0: new THREE.Vector3(), tgt: new THREE.Vector3(), imp: new THREE.Vector3(), Om: new THREE.Vector3(), omN: new THREE.Vector3(),
+        T: 2, tau: 1.4, lag: 0, f0: 3, f1: 4, ph: Math.random() * 6.28, side: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5), par: Math.random() < 0.5 };
+      debris.push(P); return P;
+    }
+    var RQ = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()], qT = new THREE.Quaternion(), qS = new THREE.Quaternion(), axT = new THREE.Vector3();
+    /* the ring's orientation at any master time: the same three rotations updateRings composes (pivot, roll, spin) */
+    function ringQuat(i, te, out) {
+      var R = rings[i], sp = R.sp;
+      out.setFromAxisAngle(R.pAxis, sp.pW * prof(te, M_PIVOT)).multiply(R.base);
+      qT.setFromAxisAngle(R.rAxis, sp.rW * prof(te, M_ROLL) + sp.rPh); out.multiply(qT);
+      qT.setFromAxisAngle(Y_AXIS, sp.spin * prof(te, M_SPIN) + i * 2.0); out.multiply(qT);
+      return out;
+    }
+    var SH = Math.round(190 * Q);
     var shardGeos = [jitterGeo(new THREE.BoxGeometry(1, 0.35, 0.5), 0.2, 11), jitterGeo(new THREE.TetrahedronGeometry(0.7), 0.14, 23),
                      jitterGeo(new THREE.OctahedronGeometry(0.6), 0.16, 37), jitterGeo(new THREE.BoxGeometry(1, 0.12, 0.8), 0.24, 5)];
     var shardMats = [[0.22, 1], [0.34, 1], [0.5, 0.92], [0.42, 0.97]].map(function (rm) {
       return new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: rm[1], roughness: rm[0], envMapIntensity: 1.2 });
     });
-    var shardMeshes = classMeshes(shardGeos, shardMats, SH);
     var SILVER = [0xe3e4ec, 0xc2c4d0, 0xa4a6b4, 0x8d8fa0], GRAPHITE = [0x55565f, 0x3e3f48, 0x6a6877], PALE = [0xe9e9ef, 0xd6d7de], VIOLET = [0x9b8ccc, 0x8a74c0];
-    var shard = [], cnt = [0, 0, 0, 0];
-    function seedShards() {
-      rig.updateMatrixWorld(true);
-      updateRings(BANG, 1, 1);
-      rig.updateMatrixWorld(true);
-      var v = new THREE.Vector3(), col = new THREE.Color();
-      for (var i = 0; i < SH; i++) {
-        var R = rings[i % 3], a = Math.random() * 6.2832, cl = i % 4;
-        v.set(Math.cos(a) * R.sp.R, 0, Math.sin(a) * R.sp.R); R.spinG.localToWorld(v);
-        var dir = v.clone().normalize().add(rv().multiplyScalar(0.7)).normalize();
-        var q = Math.random(), hex = q < 0.4 ? pick(SILVER) : (q < 0.7 ? pick(GRAPHITE) : (q < 0.88 ? pick(PALE) : pick(VIOLET)));
-        col.setHex(hex).multiplyScalar(0.8 + Math.random() * 0.4);
-        var slot = cnt[cl]++; shardMeshes[cl].setColorAt(slot, col);
-        shard.push({ cl: cl, slot: slot, p: v.clone(), d: dir, sp: 3 + Math.random() * 7, ax: rv().normalize(), w: (Math.random() - 0.5) * 9, g: 0.15 + Math.random() * 0.3,
-          sz: 0.05 + Math.random() * 0.13 * (1 + (i % 3) * 0.3), asp: new THREE.Vector3(1.4 + Math.random() * 1.6, 0.4 + Math.random() * 0.5, 0.35 + Math.random() * 0.6), life: 3.6 + Math.random() * 3.0 });
+    var pick = function (list) { return list[(Math.random() * list.length) | 0]; };
+    var rv = function () { return new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5); };
+    function seedPieces() {
+      var col = new THREE.Color(), eu = new THREE.Euler(), i, k, c;
+      var plateGeo = jitterGeo(new THREE.BoxGeometry(1, 1, 1), 0.12, 53), plateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.95, roughness: 0.38, envMapIntensity: 1.2 });
+      var plateN = [0, 1, 2].map(function (r) { return Math.max(4, Math.round((10 + 4 * r) * Math.max(Q, 0.6))); }), plateMesh = instMesh(plateGeo, plateMat, plateN[0] + plateN[1] + plateN[2]), ps = 0;
+      for (i = 0; i < 3; i++) {
+        var sp = SPEC[i], list = [], ang = Math.random() * PI2, rem = PI2, counts = [0, 0, 0];
+        for (;;) {   // lay the ring out as a sequence of arcs with small gaps (the gaps are where it has already shattered into chips)
+          c = (Math.random() * ARC_SPANS.length) | 0;
+          if (rem - ARC_SPANS[c] < 0.3) { if (rem >= ARC_SPANS[0]) c = 0; else break; }
+          list.push({ c: c, mid: ang + ARC_SPANS[c] / 2 }); ang += ARC_SPANS[c] + 0.05; rem -= ARC_SPANS[c] + 0.05;
+        }
+        list.forEach(function (a) { counts[a.c]++; });
+        var meshes = counts.map(function (n, ci) { return n ? instMesh(ringArcGeo(sp, ARC_SPANS[ci]), ringMetal[i], n) : null; }), used = [0, 0, 0];
+        list.forEach(function (a) {
+          var span = ARC_SPANS[a.c], Rc = sp.R * Math.sin(span / 2) / (span / 2), slot = used[a.c]++;
+          col.setHex(0xffffff).multiplyScalar(0.82 + Math.random() * 0.3); meshes[a.c].setColorAt(slot, col);
+          addPiece(meshes[a.c], slot, i, 'arc', new THREE.Vector3(Math.sin(a.mid) * Rc, 0, Math.cos(a.mid) * Rc), new THREE.Quaternion().setFromAxisAngle(Y_AXIS, a.mid), new THREE.Vector3(1, 1, 1));
+        });
+        for (k = 0; k < plateN[i]; k++) {   // armour plates torn from the rim
+          var pa = Math.random() * PI2, pr = sp.R + sp.th + 0.02, slotP = ps++;
+          col.setHex(Math.random() < 0.3 ? pick(GRAPHITE) : sp.tint).multiplyScalar(0.85 + Math.random() * 0.3); plateMesh.setColorAt(slotP, col);
+          addPiece(plateMesh, slotP, i, 'plate', new THREE.Vector3(Math.sin(pa) * pr, (Math.random() - 0.5) * sp.w, Math.cos(pa) * pr), new THREE.Quaternion().setFromAxisAngle(Y_AXIS, pa),
+            new THREE.Vector3(0.3 + Math.random() * 0.5, sp.w * (1.1 + Math.random() * 1.2), 0.08 + i * 0.03 + Math.random() * 0.05));
+        }
       }
-      shardMeshes.forEach(function (m) { m.count = Math.max(cnt[shardMeshes.indexOf(m)], 1); m.instanceColor.needsUpdate = true; });
+      plateMesh.count = ps;
+      var shardMeshes = [0, 1, 2, 3].map(function (cl) { return instMesh(shardGeos[cl], shardMats[cl], Math.ceil(SH / 4) + 1); }), cnt = [0, 0, 0, 0];
+      for (i = 0; i < SH; i++) {   // metal chips, born on the rings
+        var ri = i % 3, sp2 = SPEC[ri], a2 = Math.random() * PI2, cl = i % 4, r2 = sp2.R + (Math.random() - 0.5) * sp2.th * 2, slot = cnt[cl]++, q = Math.random();
+        col.setHex(q < 0.4 ? pick(SILVER) : (q < 0.7 ? pick(GRAPHITE) : (q < 0.88 ? pick(PALE) : pick(VIOLET)))).multiplyScalar(0.8 + Math.random() * 0.4); shardMeshes[cl].setColorAt(slot, col);
+        eu.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+        var sz = 0.06 + Math.random() * 0.15 * (1 + ri * 0.3);
+        addPiece(shardMeshes[cl], slot, ri, 'chip', new THREE.Vector3(Math.sin(a2) * r2, (Math.random() - 0.5) * sp2.w * 2, Math.cos(a2) * r2), new THREE.Quaternion().setFromEuler(eu),
+          new THREE.Vector3(1.4 + Math.random() * 1.6, 0.4 + Math.random() * 0.5, 0.35 + Math.random() * 0.6).multiplyScalar(sz));
+      }
+      shardMeshes.forEach(function (m, cl) { m.count = Math.max(cnt[cl], 1); });
+      var SPK = Math.round(48 * Q), sparkMesh = instMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), SPK);
+      for (i = 0; i < SPK; i++) {   // a few bright violet / white energy particles in the wake
+        var rj = i % 3, spj = SPEC[rj], aj = Math.random() * PI2;
+        col.setHex(Math.random() < 0.45 ? 0xf6f2ff : 0xa98bef).multiplyScalar(1.1 + Math.random() * 0.6); sparkMesh.setColorAt(i, col);
+        eu.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); var ss = 0.04 + Math.random() * 0.06;
+        addPiece(sparkMesh, i, rj, 'spark', new THREE.Vector3(Math.sin(aj) * spj.R, (Math.random() - 0.5) * spj.w * 2, Math.cos(aj) * spj.R), new THREE.Quaternion().setFromEuler(eu), new THREE.Vector3(ss, ss, ss));
+      }
+      debrisMeshes.forEach(function (m) { if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+      for (i = 0; i < 3; i++) ringQuat(i, BANG, RQ[i]);
+      debris.forEach(function (P) { P.p0.copy(P.pl).applyQuaternion(RQ[P.ri]); P.nw = new THREE.Vector3(0, 1, 0).applyQuaternion(RQ[P.ri]); });
     }
-    seedShards();
-    var qs = new THREE.Quaternion(), vs = new THREE.Vector3(), one = new THREE.Vector3();
-    function updateShards(a) {
-      var show = a > 0 && a < 7;
-      for (var mi = 0; mi < shardMeshes.length; mi++) if (shardMeshes[mi].visible !== show) shardMeshes[mi].visible = show;
-      if (!show) return;
-      for (var i = 0; i < SH; i++) {
-        var S = shard[i], k = (1 - Math.exp(-1.1 * a)) / 1.1;
-        vs.copy(S.p).addScaledVector(S.d, S.sp * k); vs.y -= S.g * a * a * 0.5;
-        qs.setFromAxisAngle(S.ax, S.w * a);
-        var sc = S.sz * (1 - sm(seg(a, S.life * 0.4, S.life)));
-        one.copy(S.asp).multiplyScalar(sc);
-        dummy.position.copy(vs); dummy.quaternion.copy(qs); dummy.scale.copy(one); dummy.updateMatrix(); shardMeshes[S.cl].setMatrixAt(S.slot, dummy.matrix);
+    seedPieces();
+    var qs = new THREE.Quaternion(), vs = new THREE.Vector3(), one = new THREE.Vector3(), qr2 = new THREE.Quaternion();
+    /* where each piece is thrown: a target outside the frame, in the frame the camera will have while they leave, different for every ring */
+    var RX = { dist: 14, hw: 5, hh: 3, R: new THREE.Vector3(1, 0, 0), U: new THREE.Vector3(0, 1, 0), F: new THREE.Vector3(0, 0, -1) };
+    function retargetPieces() {
+      for (var n = 0; n < debris.length; n++) {
+        var P = debris[n], ri = P.ri, b = RING_BIAS[ri], zr = RING_Z[ri], kind = P.kind;
+        var x = P.p0.dot(RX.R), y = P.p0.dot(RX.U), l = Math.hypot(x, y) || 1; x /= l; y /= l;
+        var sx = x >= 0 ? 1 : -1, by = ri === 2 ? b[1] * (P.par ? 1 : -1) : b[1];
+        var dx = x * 0.55 + b[0] * sx * 0.85 + (Math.random() - 0.5) * 0.4, dy = y * 0.55 + by * 0.85 + (Math.random() - 0.5) * 0.4, dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+        var S = kind === 'arc' ? 1.7 + Math.random() * 0.7 : (kind === 'plate' ? 1.5 + Math.random() * 1.2 : (kind === 'spark' ? 2.0 + Math.random() * 1.5 : 1.5 + Math.random() * 1.6));
+        var mx = Math.max(Math.abs(dx), Math.abs(dy)) || 1, zd = (zr[0] + Math.random() * (zr[1] - zr[0])) * RX.dist, k = (RX.dist + zd) / RX.dist;
+        P.tgt.set(0, 0, 0).addScaledVector(RX.F, zd).addScaledVector(RX.R, dx / mx * S * RX.hw * k).addScaledVector(RX.U, dy / mx * S * RX.hh * k);
+        var rl = P.p0.length() || 1;
+        if (kind === 'arc') { P.T = RING_T[ri] + (Math.random() - 0.5) * 0.5; P.tau = 1.6; P.f0 = P.T * 1.25; P.f1 = P.T * 1.6; P.imp.copy(P.p0).multiplyScalar(0.35 / rl * (0.6 + Math.random() * 0.8)); P.lag = 0; }
+        else if (kind === 'plate') { P.T = RING_T[ri] * 0.8 + Math.random() * 0.5; P.tau = 1.3; P.f0 = P.T * 1.25; P.f1 = P.T * 1.6; P.imp.copy(P.p0).multiplyScalar(0.6 / rl * (0.6 + Math.random() * 0.8)); P.lag = Math.random() * 0.05; }
+        else if (kind === 'spark') { P.T = 0.7 + Math.random() * 1.0; P.tau = 0.8; P.f0 = P.T * 0.9; P.f1 = P.T * 1.3; P.imp.copy(P.p0).multiplyScalar(1.1 / rl); P.lag = Math.random() * 0.15; }
+        else { P.T = 0.9 + Math.random() * 1.6; P.tau = 1.0; P.f0 = P.T * 1.1; P.f1 = P.T * 1.6; P.imp.copy(P.p0).multiplyScalar(0.8 / rl * (0.6 + Math.random() * 0.8)); P.lag = Math.random() * 0.12; }
+        // angular momentum: a share of the ring's own spin about its normal (so the sense of rotation survives the break) plus a tumble that is faster for smaller pieces
+        var tum = kind === 'arc' ? 0.9 + Math.random() * 1.3 : (kind === 'plate' ? 2.5 + Math.random() * 3 : 6 + Math.random() * 8);
+        P.Om.copy(P.nw).multiplyScalar(SPEC[ri].spin * M_SPIN * (kind === 'arc' ? 0.09 : 0.05)).addScaledVector(rv().normalize(), tum);
       }
-      for (var mj = 0; mj < shardMeshes.length; mj++) shardMeshes[mj].instanceMatrix.needsUpdate = true;
+    }
+    retargetPieces();
+    function updatePieces(a) {
+      var show = a > 0 && a < AEND, mi, n;
+      for (mi = 0; mi < debrisMeshes.length; mi++) if (debrisMeshes[mi].visible !== show) debrisMeshes[mi].visible = show;
+      if (!show) return;
+      var te = BANG + TAU_R * (1 - Math.exp(-a / TAU_R));   // the rings' own motion carries on for a moment as they break: no discontinuity at the release
+      for (mi = 0; mi < 3; mi++) ringQuat(mi, te, RQ[mi]);
+      var kimp = 1 - Math.exp(-a * 10);
+      for (n = 0; n < debris.length; n++) {
+        var P = debris[n], aa = Math.max(a - P.lag, 0), u = aa / P.T, f = u < 1 ? Math.pow(u, 1.8) : 1 + 1.8 * (u - 1);   // accelerates, then carries its momentum on out of frame
+        vs.copy(P.pl).applyQuaternion(RQ[P.ri]);
+        vs.x += (P.tgt.x - vs.x) * f + P.imp.x * kimp; vs.y += (P.tgt.y - vs.y) * f + P.imp.y * kimp; vs.z += (P.tgt.z - vs.z) * f + P.imp.z * kimp;
+        vs.addScaledVector(P.side, Math.sin(a * 1.6 + P.ph) * Math.min(f, 1) * 0.3);
+        var om = P.Om.length(), ang = om * P.tau * (1 - Math.exp(-a / P.tau));
+        qr2.copy(RQ[P.ri]).multiply(P.ql);
+        if (om > 1e-6) { qs.setFromAxisAngle(axT.copy(P.Om).divideScalar(om), ang); qs.multiply(qr2); } else qs.copy(qr2);
+        one.copy(P.sc).multiplyScalar(1 - sm(seg(a, P.f0, P.f1)));
+        dummy.position.copy(vs); dummy.quaternion.copy(qs); dummy.scale.copy(one); dummy.updateMatrix(); P.m.setMatrixAt(P.s, dummy.matrix);
+      }
+      for (mi = 0; mi < debrisMeshes.length; mi++) debrisMeshes[mi].instanceMatrix.needsUpdate = true;
     }
 
     /* core fragments: the plasma sphere genuinely breaks apart. Interiors are dark violet and amethyst, the surfaces lavender,
@@ -869,9 +977,12 @@
       for (i = 0; i < CN; i++) {   // core debris: out from the core surface to its own target
         var F = frag[i]; screenTarget(i * 7 + 2, bT); var fl = bT.length(); F.d.copy(bT).divideScalar(fl || 1); F.sp = fl * 1.6 * (0.5 + Math.random() * 0.55);
       }
-      for (i = 0; i < SH; i++) {   // ring debris: from its real position on the ring to its target (no teleporting)
-        var S = shard[i]; screenTarget(i * 5 + 3, bT); bD.copy(bT).sub(S.p); var sd = bD.length(); S.d.copy(bD).divideScalar(sd || 1); S.sp = sd * 1.1 * (0.55 + Math.random() * 0.55);
-      }
+      // ring debris: targets outside the frame the camera has while the pieces leave (about 2.2 s after the release)
+      var t2 = BANG + 2.2, z2 = baseZ(t2), el2 = mix(0.2, L.el, sm(seg(t2, CAM_A, BANG + 2.55)));
+      refCam.position.set(0, z2 * Math.sin(el2), z2 * Math.cos(el2)); refCam.lookAt(0, 0, 0); refCam.updateMatrixWorld(true);
+      refCam.matrixWorld.extractBasis(RX.R, RX.U, RX.F); RX.F.negate();
+      RX.dist = z2; RX.hh = Math.tan(refCam.fov * Math.PI / 360) * z2; RX.hw = RX.hh * refCam.aspect;
+      retargetPieces();
     }
 
     /* ── layout: where the core sits, how far the camera is, where the six streams land ── */
@@ -1009,7 +1120,7 @@
         m.scale.setScalar(1 + BX.shockR * (1 - Math.exp(-age * (si2 ? 0.95 : 1.5))));
         shockU[si2].uA.value = (si2 ? 0.7 : 1.3) * Math.exp(-age * (si2 ? 0.7 : 0.9)) * smWin(age);
       }
-      updateShards(a);
+      updatePieces(a);
       updateFrags(a);
       // the S: outlined in light after the core has burst, then built solid along the outline, then alive
       if (sMesh) {
