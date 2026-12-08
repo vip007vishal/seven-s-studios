@@ -240,27 +240,29 @@
 
   var BURST_V = [
     'attribute vec3 aDir; attribute vec4 aSeed; attribute float aReach; uniform float uAge,uPR; varying float vA; varying vec3 vC;',
-    'void main(){ float a=max(uAge,0.); float d=aReach*(1.-exp(-a*(1.05+aSeed.x*1.1)))+.9;',
+    'void main(){ float a=max(uAge,0.); float d=aReach*(1.-exp(-a*(1.6+aSeed.x*1.5)))+.9;',
     ' vec3 p=aDir*d; float w=a*(aSeed.w-.5)*.9*(1.-exp(-a)); float c=cos(w), s=sin(w); p.xz=mat2(c,-s,s,c)*p.xz;',
     ' vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;',
     ' float life=smoothstep(0.,.05,a)*exp(-a*(.2+aSeed.z*.45));',
-    ' gl_PointSize=min((.7+aSeed.y*2.6)*uPR*(26./-mv.z)*(1.+exp(-a*3.)*1.5),48.);',
+    ' gl_PointSize=min((.8+aSeed.y*3.1)*uPR*(26./-mv.z)*(1.+exp(-a*3.)*1.6),58.);',
     ' vA=life*smoothstep(.4,2.,-mv.z);',
-    ' vC=aSeed.w>.86?vec3(1.,.97,1.):(aSeed.w>.5?vec3(.66,.5,1.):(aSeed.w>.18?vec3(.42,.18,.95):vec3(.82,.83,.9))); }'
+    ' vC=aSeed.w>.86?vec3(1.,.97,1.):(aSeed.w>.5?vec3(.66,.5,1.):(aSeed.w>.18?vec3(.42,.18,.95):vec3(.82,.83,.9)));',
+    ' vC=mix(vec3(1.,.96,1.),vC,smoothstep(0.,.55,a)); }'
   ].join('\n');
 
   var STREAK_V = [
     'attribute vec3 aDir; attribute vec3 aSeed; attribute float aEnd; attribute float aReach; uniform float uAge; varying float vA;',
-    'void main(){ float a=max(uAge,0.); float head=1.+aReach*(.55+aSeed.x*.45)*(1.-exp(-a*1.3)); float tail=max(1.,head-(1.5+aSeed.y*7.)*(1.+a*.3));',
+    'void main(){ float a=max(uAge,0.); float head=1.+aReach*(.6+aSeed.x*.5)*(1.-exp(-a*2.)); float tail=max(1.,head-(1.5+aSeed.y*7.)*(1.+a*.3));',
     ' vec3 p=aDir*mix(tail,head,aEnd); vA=aEnd*smoothstep(0.,.04,a)*exp(-a*(.5+aSeed.z)); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }'
   ].join('\n');
   var STREAK_F = 'varying float vA; void main(){ gl_FragColor=vec4(vec3(.8,.7,1.)*vA,1.); }';
 
   var SHOCK_V = 'varying vec3 vN, vV, vP; void main(){ vN=normalize(normalMatrix*normal); vP=normal; vV=normalize(-(modelViewMatrix*vec4(position,1.)).xyz); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
   var SHOCK_F = [
-    'varying vec3 vN, vV, vP; uniform float uA, uPow, uTime;', NOISE,
-    'void main(){ float f=abs(dot(normalize(vN),normalize(vV))); float rim=pow(1.-f,uPow); float n=vn(vP*3.+uTime*.6);',
-    ' float edge=pow(1.-f,uPow*2.6); vec3 c=mix(vec3(.42,.18,.95),vec3(.97,.94,1.),edge)*rim*(.65+.7*n);',
+    'varying vec3 vN, vV, vP; uniform float uA, uPow, uTime, uTurb, uWhite;', NOISE,
+    'void main(){ float f=abs(dot(normalize(vN),normalize(vV))); float n=vn(vP*3.+uTime*.6); float n2=vn(vP*7.-uTime*.9);',
+    ' float rim=pow(clamp(1.-f+(n+n2*.6-.8)*uTurb,0.,1.),uPow); float edge=pow(clamp(1.-f+(n-.5)*uTurb,0.,1.),uPow*2.6);',
+    ' vec3 c=mix(mix(vec3(.42,.18,.95),vec3(.66,.5,1.),n2),vec3(.97,.94,1.),clamp(edge+uWhite,0.,1.))*rim*(.6+.8*n);',
     ' gl_FragColor=vec4(c*uA,1.); }'
   ].join('\n');
 
@@ -619,7 +621,9 @@
     }
 
     /* ── explosion layers ── */
-    var shockU = [0, 1].map(function (i) { return { uA: { value: 0 }, uPow: { value: i ? 1.6 : 3.4 }, uTime: coreU.uTime }; });
+    /* three pressure fronts: [radius x shockR, rate, peak, decay, delay, power, turbulence, whiteness]: a compact bright release, the main turbulent plasma shell, a broad soft outer shell */
+    var SHK = [[0.55, 3.4, 1.7, 2.4, 0, 3.2, 0.12, 0.5], [1.0, 1.7, 1.25, 0.9, 0.08, 2.4, 0.5, 0.05], [1.65, 1.05, 0.7, 0.6, 0.3, 1.4, 0.35, 0]];
+    var shockU = SHK.map(function (c) { return { uA: { value: 0 }, uPow: { value: c[5] }, uTurb: { value: c[6] }, uWhite: { value: c[7] }, uTime: coreU.uTime }; });
     var shocks = shockU.map(function (u) {
       var m = new THREE.Mesh(new THREE.SphereGeometry(1, small ? 32 : 56, small ? 20 : 36), additive(new THREE.ShaderMaterial({ uniforms: u, vertexShader: SHOCK_V, fragmentShader: SHOCK_F, side: THREE.DoubleSide })));
       m.visible = false; m.frustumCulled = false; rig.add(m); return m;
@@ -630,7 +634,7 @@
         arr[i * stride + off] = r * Math.cos(a); arr[i * stride + off + 1] = z; arr[i * stride + off + 2] = r * Math.sin(a);
       }
     }
-    var BN = Math.round(3600 * Q), bpos = new Float32Array(BN * 3), bdir = new Float32Array(BN * 3), bseed = new Float32Array(BN * 4), breach = new Float32Array(BN);
+    var BN = Math.round(5000 * Q), bpos = new Float32Array(BN * 3), bdir = new Float32Array(BN * 3), bseed = new Float32Array(BN * 4), breach = new Float32Array(BN);
     sphereDirs(BN, bdir, 3, 0);
     for (var bi = 0; bi < BN * 4; bi++) bseed[bi] = Math.random();
     var burstGeo = new THREE.BufferGeometry();
@@ -639,7 +643,7 @@
     var burst = new THREE.Points(burstGeo, additive(new THREE.ShaderMaterial({ uniforms: burstU, vertexShader: BURST_V, fragmentShader: DOT_F.replace('varying float vA; varying vec3 vC;', 'varying float vA; varying vec3 vC;') })));
     burst.frustumCulled = false; burst.visible = false; rig.add(burst);
 
-    var SN = Math.round(170 * Q), spos = new Float32Array(SN * 2 * 3), sdir = new Float32Array(SN * 2 * 3), sseed = new Float32Array(SN * 2 * 3), send = new Float32Array(SN * 2), sreach = new Float32Array(SN * 2);
+    var SN = Math.round(260 * Q), spos = new Float32Array(SN * 2 * 3), sdir = new Float32Array(SN * 2 * 3), sseed = new Float32Array(SN * 2 * 3), send = new Float32Array(SN * 2), sreach = new Float32Array(SN * 2);
     var tmpD = new Float32Array(SN * 3); sphereDirs(SN, tmpD, 3, 0);
     for (var si = 0; si < SN; si++) {
       var sx = Math.random(), sy = Math.random(), sz = Math.random();
@@ -953,7 +957,7 @@
     function screenTarget(i, out) {
       var nx, ny;
       if (i % 5 === 0) { var rr = Math.sqrt(Math.random()), an = Math.random() * 6.2832; nx = Math.cos(an) * rr; ny = Math.sin(an) * rr; }   // a minority stay near the core
-      else { nx = (halton(i + 1, 2) * 2 - 1) * 1.3; ny = (halton(i + 1, 3) * 2 - 1) * 1.3; }                                              // the rest cover the frame, 30% past its edges
+      else { nx = (halton(i + 1, 2) * 2 - 1) * 1.65; ny = (halton(i + 1, 3) * 2 - 1) * 1.65; }                                           // the rest cover the frame, 65% past its edges
       var zd = (Math.pow(Math.random(), 1.15) * 1.45 - 0.5) * BX.dist, k = (BX.dist + zd) / BX.dist;                                       // -0.5..+0.95 of the distance: foreground to background
       return out.copy(bO).addScaledVector(bF, zd).addScaledVector(bR, nx * BX.hw * k).addScaledVector(bU, ny * BX.hh * k);
     }
@@ -962,11 +966,11 @@
       refCam.fov = camera.fov; refCam.aspect = camera.aspect; refCam.updateProjectionMatrix();
       refCam.position.set(0, z * Math.sin(el), z * Math.cos(el)); refCam.lookAt(0, 0, 0); refCam.updateMatrixWorld(true);
       refCam.matrixWorld.extractBasis(bR, bU, bF); bF.negate();
-      BX.dist = z; BX.hh = Math.tan(refCam.fov * Math.PI / 360) * z; BX.hw = BX.hh * refCam.aspect; BX.shockR = Math.max(BX.hw, BX.hh) * 1.9;
+      BX.dist = z; BX.hh = Math.tan(refCam.fov * Math.PI / 360) * z; BX.hw = BX.hh * refCam.aspect; BX.shockR = Math.max(BX.hw, BX.hh) * 2.6;
       var i;
       for (i = 0; i < BN; i++) {
         screenTarget(i, bT); var len = bT.length(); bD.copy(bT).divideScalar(len || 1);
-        bdir[i * 3] = bD.x; bdir[i * 3 + 1] = bD.y; bdir[i * 3 + 2] = bD.z; breach[i] = len * (0.85 + Math.random() * 0.5);
+        bdir[i * 3] = bD.x; bdir[i * 3 + 1] = bD.y; bdir[i * 3 + 2] = bD.z; var ly = i % 10; breach[i] = len * (ly < 3 ? 0.5 + Math.random() * 0.25 : (ly < 7 ? 0.85 + Math.random() * 0.4 : 1.25 + Math.random() * 0.5));   // dense inner plasma, mid-radius fragments, wide outer ejecta
       }
       burstGeo.attributes.aDir.needsUpdate = true; burstGeo.attributes.aReach.needsUpdate = true;
       for (i = 0; i < SN; i++) {
@@ -1113,12 +1117,12 @@
       var bv = a > 0 && a < 9;
       if (burst.visible !== bv) burst.visible = streaks.visible = bv;
       burstU.uAge.value = streakU.uAge.value = a;
-      for (var si2 = 0; si2 < 2; si2++) {
-        var age = a - si2 * 0.2, show = age > 0 && age < 6, m = shocks[si2];
+      for (var si2 = 0; si2 < 3; si2++) {
+        var sc = SHK[si2], age = a - sc[4], show = age > 0 && age < 6, m = shocks[si2];
         if (m.visible !== show) m.visible = show;
         if (!show) continue;
-        m.scale.setScalar(1 + BX.shockR * (1 - Math.exp(-age * (si2 ? 0.95 : 1.5))));
-        shockU[si2].uA.value = (si2 ? 0.7 : 1.3) * Math.exp(-age * (si2 ? 0.7 : 0.9)) * smWin(age);
+        m.scale.setScalar(1 + BX.shockR * sc[0] * (1 - Math.exp(-age * sc[1])));
+        shockU[si2].uA.value = sc[2] * Math.exp(-age * sc[3]) * smWin(age);
       }
       updatePieces(a);
       updateFrags(a);
