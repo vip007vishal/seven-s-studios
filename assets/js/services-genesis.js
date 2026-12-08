@@ -16,7 +16,10 @@
   var root = document.documentElement;
   var THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
   var STORE = 's7-genesis';
-  var END = 16;                                   // seconds of cinematic on desktop
+  /* Cinematic timing. BANG is the release; everything after it is the original choreography shifted by D, so the post-burst pacing is unchanged.
+     The build-up has four phases: formation (to ~5.4), rotational acceleration (ACC0 -> PEAK), energy overload (INS0 -> BANG) and a held peak-speed crescendo (PEAK -> BANG). */
+  var BANG = 12.35, D = BANG - 9.45, END = 16 + D;   // END ~ 18.9 s on desktop
+  var ACC0 = 4.6, PEAK = BANG - 1.0, INS0 = BANG - 4.0, COMP0 = BANG - 2.0, CAM_A = 5.2, CAM_B = 9.6;
   var clock = { t: 0 };
   var lowData = !!(navigator.connection && navigator.connection.saveData);
   var seenBefore = false;
@@ -35,7 +38,6 @@
   var out3 = function (x) { return 1 - Math.pow(1 - x, 3); };
   var eio = function (x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
   var mix = function (a, b, k) { return a + (b - a) * k; };
-  var BANG = 9.45;                                 // the instant the core releases
 
   function webgl() {
     try {
@@ -576,42 +578,44 @@
       return { sp: sp, base: base, pAxis: new THREE.Vector3().fromArray(sp.pAxis).normalize(), pivot: pivot, roll: roll, spinG: spinG, mats: [mat, detailMat, dark, bright, ti, gr, an, multi, tick], ind: ind, subs: subs, edge: edgeMat, marks: marks, rAxis: new THREE.Vector3().fromArray(sp.rAxis).normalize() };
     });
     var FINAL_RING = 0.85;
-    /* the master angle: accelerates through the instability, a kick at the bang, then a calm independent turn */
-    var WARP_UP = 9.5;
-    /* extra angle for the rolls, the tilts and the backdrop: builds from t=4, keeps climbing into the bang, a final kick just after, then holds (angle and speed stay continuous) */
-    function extra(t, a1, a2) {
-      if (t < BANG) return a1 * Math.pow(seg(t, 4.0, BANG), 2.2);
-      return a1 + a2 * out3(seg(t, BANG, BANG + 2.8));
+    /* ONE speed profile drives every rotation. Speed rises from 1x at ACC0 to Mx at PEAK (u^1.8: gentle first, then steeper), is held at Mx until the bang,
+       and after the bang decays exponentially (TAU) to the calm 0.62x of the finished composition. It is the integral, so angle and speed are continuous everywhere. */
+    var V_END = 0.62, TAU = 1.1;
+    function prof(t, M) {
+      var P = PEAK - ACC0, k = M - 1;
+      if (t < ACC0) return t;
+      if (t < PEAK) return t + k * P * Math.pow((t - ACC0) / P, 2.8) / 2.8;
+      var aP = PEAK + k * P / 2.8;
+      if (t < BANG) return aP + M * (t - PEAK);
+      var a = t - BANG;
+      return aP + M * (BANG - PEAK) + V_END * a + (M - V_END) * TAU * (1 - Math.exp(-a / TAU));
     }
-    function warp(t) {
-      // the spin builds gradually from t=4 and keeps climbing into the bang (extra angle WARP_UP, speed ~4.8x at the instant of release, matching the post-bang kick)
-      if (t < BANG) return t + WARP_UP * Math.pow(seg(t, 4.0, BANG), 2.2);
-      return BANG + WARP_UP + (t - BANG) * 0.62 + 3.9 * out3(seg(t, BANG, BANG + 2.8));
-    }
-    var WARP_END_RATE = 0.62;   // d(warp)/dt once the bang has settled
+    function warp(t) { return prof(t, 5); }   // the core's own tumble
+    /* peak speed multipliers per rotation mode (relative to each ring's base rate and its own direction) */
+    var M_SPIN = 12, M_ROLL = 14.3, M_PIVOT = 14.8, M_SUB = 10, M_BG = 18;
     function ringState(t, i) {
-      var form = out3(seg(t, 3.0 + 0.45 * i, 4.5 + 0.45 * i)), sep = seg(t, BANG, BANG + 1.9), re = out3(seg(t, 12.9 + 0.3 * i, 14.5 + 0.3 * i));
+      var form = out3(seg(t, 3.0 + 0.45 * i, 4.5 + 0.45 * i)), sep = seg(t, BANG, BANG + 1.9), re = out3(seg(t, BANG + 3.45 + 0.3 * i, BANG + 5.05 + 0.3 * i));
       var s, o;
       if (t < BANG) { s = 0.35 + 0.65 * form; o = form; }
-      else if (t < 12.9) { s = 1 + 1.5 * out3(sep); o = 1 - sm(clamp(sep * 1.5 - 0.15, 0, 1)); }
+      else if (t < BANG + 3.45) { s = 1 + 1.5 * out3(sep); o = 1 - sm(clamp(sep * 1.5 - 0.15, 0, 1)); }
       else { s = mix(0.5, FINAL_RING, re); o = re; }
       return { s: s, o: o, form: form };
     }
     function updateRings(t, instab, energy, tR) {
-      var te = tR === undefined ? t : tR, w = warp(te), ex = extra(Math.min(te, END), 9, 5);
+      var te = tR === undefined ? t : tR, wS = prof(te, M_SPIN), wR = prof(te, M_ROLL), wP = prof(te, M_PIVOT), wU = prof(te, M_SUB), w = wU;
       for (var i = 0; i < 3; i++) {
         var R = rings[i], st = ringState(t, i), sp = R.sp;
         // two independent rotations, composed as quaternions: roll about an in-plane axis, spin about the ring's own normal
-        R.pivot.quaternion.setFromAxisAngle(R.pAxis, sp.pW * (w + ex * 1.6)).multiply(R.base);   // tilt (precession) direction
-        R.roll.quaternion.setFromAxisAngle(R.rAxis, sp.rW * (w + ex) + sp.rPh);   // roll direction
-        R.spinG.quaternion.setFromAxisAngle(Y_AXIS, sp.spin * (w + ex * 0.5) + i * 2.0);   // spin about its own normal
+        R.pivot.quaternion.setFromAxisAngle(R.pAxis, sp.pW * wP).multiply(R.base);   // tilt (precession) direction
+        R.roll.quaternion.setFromAxisAngle(R.rAxis, sp.rW * wR + sp.rPh);   // roll direction
+        R.spinG.quaternion.setFromAxisAngle(Y_AXIS, sp.spin * wS + i * 2.0);   // spin about its own normal
         var vib = (0.006 + 0.03 * instab * instab) * (t < BANG ? 1 : 0);
         R.pivot.position.set(Math.sin(t * 31 + i) * vib, Math.cos(t * 27 + i * 2) * vib, 0);
         R.pivot.scale.setScalar(st.s * (1 + instab * 0.012 * Math.sin(t * 50 + i)));
         R.pivot.visible = st.o > 0.01;
         if (R.lastO !== st.o) { for (var mi = 0; mi < R.mats.length; mi++) R.mats[mi].opacity = st.o; R.edge.opacity = R.marks.opacity = R.ind.opacity = st.o; R.lastO = st.o; }
-        for (var q = 0; q < R.subs.length; q++) R.subs[q].g.rotation.y = R.subs[q].rate * w + R.subs[q].ph;   // sub-assemblies turn at their own rates
-        var ip = 0.75 + 0.5 * Math.sin(w * 1.3 + i * 2.1); R.ind.color.setRGB(0.6 * ip, 0.42 * ip, 1.0 * ip);
+        for (var q = 0; q < R.subs.length; q++) R.subs[q].g.rotation.y = R.subs[q].rate * wU + R.subs[q].ph;   // sub-assemblies turn at their own rates
+        var ip = 0.75 + 0.5 * Math.sin(wU * 1.3 + i * 2.1); R.ind.color.setRGB(0.6 * ip, 0.42 * ip, 1.0 * ip);
         var glow = 0.28 + 1.0 * (1 - st.form) * st.form * 4 + 0.6 * instab + energy * 0.08;
         R.edge.color.setRGB(0.66 * glow, 0.55 * glow, 0.94 * glow);
       }
@@ -846,7 +850,7 @@
       return out.copy(bO).addScaledVector(bF, zd).addScaledVector(bR, nx * BX.hw * k).addScaledVector(bU, ny * BX.hh * k);
     }
     function seedExplosion() {
-      var tRef = BANG + 1.4, z = baseZ(tRef), el = mix(0.2, L.el, sm(seg(tRef, 4.8, 12)));
+      var tRef = BANG + 1.4, z = baseZ(tRef), el = mix(0.2, L.el, sm(seg(tRef, CAM_A, BANG + 2.55)));
       refCam.fov = camera.fov; refCam.aspect = camera.aspect; refCam.updateProjectionMatrix();
       refCam.position.set(0, z * Math.sin(el), z * Math.cos(el)); refCam.lookAt(0, 0, 0); refCam.updateMatrixWorld(true);
       refCam.matrixWorld.extractBasis(bR, bU, bF); bF.negate();
@@ -906,25 +910,25 @@
     /* ── the camera: a real dolly through the scene, never a scale ── */
     var shk = new THREE.Vector3(), upNow = 0, upEnd = -1, camOx = -1e9, camOy = -1e9, camRes = { ox: 0, oy: 0, z: 0 };
     function baseZ(t) {
-      if (t < 4.8) return 17 - 0.5 * sm(seg(t, 1.0, 4.8));   // eased, so the velocity is continuous into the next leg
-      if (t < 7.5) return mix(16.5, 8.4, eio(seg(t, 4.8, 7.5)));
-      if (t < 9.9) return mix(8.4, 6.7, sm(seg(t, 7.5, 9.9)));
-      return Math.exp(mix(Math.log(6.7), Math.log(L.zF), eio(seg(t, 9.9, 12.6))));
+      if (t < CAM_A) return 17 - 0.5 * sm(seg(t, 1.0, CAM_A));   // eased, so the velocity is continuous into the next leg
+      if (t < CAM_B) return mix(16.5, 8.4, eio(seg(t, CAM_A, CAM_B)));
+      if (t < BANG + 0.45) return mix(8.4, 6.7, sm(seg(t, CAM_B, BANG + 0.45)));   // the close framing is reached as the core releases
+      return Math.exp(mix(Math.log(6.7), Math.log(L.zF), eio(seg(t, BANG + 0.45, BANG + 3.15))));
     }
     function placeCamera(t, ptr) {
       var z = baseZ(t);
       var a = t - BANG, impact = a > 0 ? (1 - Math.exp(-a * 40)) * Math.exp(-a * 3.8) : 0;   // a hard but not instantaneous kick, then a smooth recoil
-      var instab = t < BANG ? sm(seg(t, 7.2, BANG)) : 0;
+      var instab = t < BANG ? sm(seg(t, INS0, BANG)) : 0;
       z += impact * 0.5 * (z / 6.7);
       var amp = 0.006 * instab * instab;
       shk.set(Math.sin(t * 47.0) * Math.sin(t * 13.1) * amp, Math.sin(t * 41.0 + 1.3) * Math.cos(t * 19.0) * amp, 0);
       if (a > 0) { var ring = 0.05 * Math.exp(-a * 6.0) * (1 - Math.exp(-a * 60)); shk.x += Math.sin(a * 31 + 0.4) * ring; shk.y += Math.sin(a * 23 + 2.0) * ring * 0.8; }   // a short damped oscillation, not a rattle
-      var pull = eio(seg(t, 9.9, 12.6));
-      var el = mix(0.2, L.el, sm(seg(t, 4.8, 12)));
-      var fin = sm(seg(t, 13.5, 16));
+      var pull = eio(seg(t, BANG + 0.45, BANG + 3.15));
+      var el = mix(0.2, L.el, sm(seg(t, CAM_A, BANG + 2.55)));
+      var fin = sm(seg(t, 13.5 + D, END));
       camera.position.set(shk.x + Math.sin(t * 0.13) * 0.25 * (1 - pull) + ptr.x * 0.15 + Math.sin(upNow * 0.17) * 0.3 * fin, z * Math.sin(el) + shk.y + Math.cos(upNow * 0.13) * 0.14 * fin, z * Math.cos(el));
       camera.lookAt(0, 0, 0);
-      var off = eio(seg(t, 10.0, 12.6));
+      var off = eio(seg(t, BANG + 0.55, BANG + 3.15));
       var ox = mix(L.ix, L.fx, off), oy = mix(L.iy, L.fy, off);
       // the projection only changes while the view offset slides, or when the layout changed: otherwise it is left alone
       if (L.dirtyProj || Math.abs(ox - camOx) > 0.01 || Math.abs(oy - camOy) > 0.01) {
@@ -937,10 +941,10 @@
 
     /* ── frame update: everything is a function of t ── */
     var flowAcc = 0;
-    var st = { flash: 0, lift: 0, bg: 0.1, cx: 0, cy: 0, vis: true };
+    var st = { rot: 0, flash: 0, lift: 0, bg: 0.1, cx: 0, cy: 0, vis: true };
     function update(t, uptime, dt, ptr, scroll) {
       var a = t - BANG;
-      var light = sm(seg(t, 0.7, 2.0)), awake = sm(seg(t, 1.5, 3.0)), instab = sm(seg(t, 7.2, BANG)), comp = a > 0 ? 0 : sm(seg(t, 9.0, BANG));
+      var light = sm(seg(t, 0.7, 2.0)), awake = sm(seg(t, 1.5, 3.0)), instab = sm(seg(t, INS0, BANG)), comp = a > 0 ? 0 : sm(seg(t, COMP0, BANG));
       // organic pulse: three incommensurate waves whose rate climbs with the instability
       var ph = 2.0 * t + 4.5 * instab * t;
       var pulse = 0.5 + 0.28 * Math.sin(ph) + 0.14 * Math.sin(ph * 1.73 + 1.1) + 0.08 * Math.sin(ph * 2.9 + 2.3);
@@ -954,7 +958,7 @@
       if (a > 0) core.scale.setScalar(radius * (1 + 0.3 * sm(seg(a, 0, 0.22))));   // pressure release: the body swells as it burns away
       // multi-axis rotation: three independent rates that quicken with the energy, never a single spin
       var cw = warp(t);
-      var cwc = cw + 1.5 * Math.pow(seg(t, 5.5, BANG), 2);   // extra spin-up through the energy build
+      var cwc = cw + 1.5 * Math.pow(seg(t, BANG - 4.0, BANG), 2);   // extra spin-up through the energy build
       core.rotation.set(0.62 * cwc + 0.32 * Math.sin(0.8 * t), 0.98 * cwc + 0.25 * Math.sin(0.55 * t + 1.2), 0.37 * cwc + 0.28 * Math.sin(0.43 * t + 2.4));
       // burst envelope: snaps on at impact, expands with the shockwave and is gone within ~0.7s
       var cageA = a > 0 ? smWin2(a) * Math.exp(-a * 5.5) * (1 - sm(seg(a, 0.4, 0.75))) : 0;
@@ -968,7 +972,7 @@
       // The currents run on their own accumulated clock, so they speed up with the build and the instability without any jump in phase.
       flowAcc += dt * (0.8 + 1.1 * Math.min(energy, 1.4) * awake + 2.0 * instab);   // dt is real elapsed time (bounded by the scheduler), so the flow keeps its pace through a dropped frame
       coreU.uFlow.value = flowAcc;
-      coreU.uDef.value = sm(seg(t, 2.4, 6.5));                       // the body's deformation starts almost imperceptibly and deepens with the build
+      coreU.uDef.value = sm(seg(t, 2.4, 8.0));                       // the body's deformation starts almost imperceptibly and deepens with the build
       coreU.uRel.value = a > 0 ? sm(clamp(a / 0.22, 0, 1)) : 0;      // at the bang the plasma burns away from the cool regions first, so the energy leaves from within
       innerU.uI.value = (light * 0.5 + awake * (0.4 + 1.0 * Math.min(energy, 1.6)) + comp * 0.9 + instab * 0.35 + (a > 0 ? 3.4 * (1 - sm(clamp(a / 0.2, 0, 1))) : 0)) * (1 + (0.12 * instab + 0.08) * (pulse - 0.5));
       coreU.uNuc.value = clamp(innerU.uI.value / 2.2, 0, 1.5);   // the surface reads the nucleus' output, so heat and colour stay one system
@@ -988,11 +992,12 @@
       hazeU.uI.value = (0.1 * awake + 0.22 * energy) * (1 + (a > 0 ? calm * 1.2 : 0));
       // rings, filaments, particles
       var tR = t;
-      if (t >= END - 0.001) { if (upEnd < 0) upEnd = uptime; tR = END + (uptime - upEnd) * WARP_END_RATE; } else upEnd = -1;   // continues at the exact rate the cinematic finished with: no speed-up at the hand-over
+      if (t >= END - 0.001) { if (upEnd < 0) upEnd = uptime; tR = END + (uptime - upEnd); } else upEnd = -1;   // the profile continues past END, so the hand-over to the idle rotation has no jump
       updateRings(t, a > 0 ? 0 : instab, energy, tR);
       updateArcs(t, a > 0 ? 0 : clamp((instab - 0.25) * 1.6, 0, 1) * (1 - comp * 0.5));
-      var bgSpin = extra(Math.min(t, END), 6, 4); dustU.uSpin.value = bgSpin; haze.rotation.z = bgSpin * 0.12; halo.rotation.z = -bgSpin * 0.08;   // the starfield and the haze turn with the build-up and into the burst
-      dustU.uAttract.value = a > 0 ? 0 : sm(seg(t, 2.4, 9.2)); dustU.uVis.value = 0.12 + 0.88 * sm(seg(t, 0.2, 2.5)); dustU.uAge.value = a;
+      var bgSpin = 0.12 * prof(tR, M_BG) + 0.6 * out3(seg(tR - BANG, 0, 0.6)); dustU.uSpin.value = bgSpin; st.rot = bgSpin * 28.6;   // the same profile as the rings, plus a short rotational impulse at the release; st.rot (deg) turns the CSS glow layers
+       haze.rotation.z = bgSpin * 0.12; halo.rotation.z = -bgSpin * 0.08;   // the starfield and the haze turn with the build-up and into the burst
+      dustU.uAttract.value = a > 0 ? 0 : sm(seg(t, 2.4, BANG - 0.25)); dustU.uVis.value = 0.12 + 0.88 * sm(seg(t, 0.2, 2.5)); dustU.uAge.value = a;
       // explosion
       var bv = a > 0 && a < 9;
       if (burst.visible !== bv) burst.visible = streaks.visible = bv;
@@ -1008,14 +1013,14 @@
       updateFrags(a);
       // the S: outlined in light after the core has burst, then built solid along the outline, then alive
       if (sMesh) {
-        var d = seg(t, 10.1, 12.0), build = seg(t, 11.0, 13.2), fin2 = sm(seg(t, 13.2, 15.4));
+        var d = seg(t, 10.1 + D, 12.0 + D), build = seg(t, 11.0 + D, 13.2 + D), fin2 = sm(seg(t, 13.2 + D, 15.4 + D));
         traceU.uDraw.value = out3(d) * 1.02;
-        traceU.uOp.value = (t < 10.1 ? 0 : (t < 12.6 ? sm(seg(t, 10.1, 10.7)) : mix(1, 0.0, sm(seg(t, 12.6, 14.2)))));
+        traceU.uOp.value = (t < 10.1 + D ? 0 : (t < 12.6 + D ? sm(seg(t, 10.1 + D, 10.7 + D)) : mix(1, 0.0, sm(seg(t, 12.6 + D, 14.2 + D)))));
         trace.visible = traceU.uOp.value > 0.005;
         sU.uClip.value = mix(sYmin - 0.1, sYmax + 0.2, eio(build));
-        sU.uEnergy.value = mix(1.1, 0.5, sm(seg(t, 11.4, 14.2))) * (1 + 0.16 * Math.sin(uptime * 1.4) * fin2) + 0.12 * (a > 0 ? Math.exp(-a * 0.5) : 0);
-        sLogo.visible = t > 10.5;
-        var settle = 1 - sm(seg(t, 11.0, 13.6));
+        sU.uEnergy.value = mix(1.1, 0.5, sm(seg(t, 11.4 + D, 14.2 + D))) * (1 + 0.16 * Math.sin(uptime * 1.4) * fin2) + 0.12 * (a > 0 ? Math.exp(-a * 0.5) : 0);
+        sLogo.visible = t > 10.5 + D;
+        var settle = 1 - sm(seg(t, 11.0 + D, 13.6 + D));
         sLogo.scale.setScalar(mix(1, 0.86, settle));
         sLogo.rotation.set(0.12 * Math.sin(uptime * 0.21 + 1) * fin2, -1.7 * settle + 0.34 * Math.sin(uptime * 0.31) * fin2, 0.05 * Math.sin(uptime * 0.17) * fin2);
         sLogo.position.set(0, 0.06 * Math.sin(uptime * 0.6) * fin2, 0);
@@ -1023,17 +1028,17 @@
       // streams
       var any = false;
       for (var i = 0; i < 6; i++) {
-        var s0 = 10.2 + 0.4 * i, h = out3(seg(t, s0, s0 + 2.0)), se = seg(t, s0 + 1.8, s0 + 3.3);
+        var s0 = 10.2 + D + 0.4 * i, h = out3(seg(t, s0, s0 + 2.0)), se = seg(t, s0 + 1.8, s0 + 3.3);
         streamU.uProg.value[i] = h; streamU.uSettle.value[i] = se; if (h > 0 && se < 1) any = true;
       }
       streams.visible = any;
-      filU.uOp.value = sm(seg(t, 10.2, 10.9)); fil.visible = t > 10.2;
+      filU.uOp.value = sm(seg(t, 10.2 + D, 10.9 + D)); fil.visible = t > 10.2 + D;
       // screen-space light: flash, bg lift
       st.flash = a > 0 ? Math.min(1, Math.exp(-Math.max(a - 0.05, 0) * 4.8) * smWin2(a)) * 0.92 : comp * comp * 0.2;
       st.lift = a > 0 ? Math.exp(-a * 0.55) * 0.55 + 0.45 : 0.35 * awake + 0.45 * instab * pulse * 0.4;
-      st.bg = t >= 12.6 ? 1 : clamp(0.1 + 0.35 * awake + 0.2 * instab + (a > 0 ? 0.55 * Math.exp(-a * 0.6) + 0.55 * seg(t, 10.5, 12.6) : 0), 0, 1);
+      st.bg = t >= 12.6 + D ? 1 : clamp(0.1 + 0.35 * awake + 0.2 * instab + (a > 0 ? 0.55 * Math.exp(-a * 0.6) + 0.55 * seg(t, 10.5 + D, 12.6 + D) : 0), 0, 1);
       // pointer and scroll settle the finished composition
-      var fin = sm(seg(t, 13.5, 16));
+      var fin = sm(seg(t, 13.5 + D, END));
       var kRig = 1 - Math.exp(-3.75 * dt);   // = 0.06 per frame at 60 Hz, now independent of the refresh rate
       rig.rotation.y += ((ptr.x * 0.16 * fin) - rig.rotation.y) * kRig; rig.rotation.x += ((ptr.y * 0.1 * fin) - rig.rotation.x) * kRig;
       var cam = placeCamera(t, ptr);
@@ -1208,7 +1213,7 @@
      and ASLEEP (offscreen, hidden tab, or a still frame already drawn: no callback is registered at all). */
   var gen = null, tl = null, playing = false, seen = true, ptr = { x: 0, y: 0 }, ptrT = { x: 0, y: 0 }, scrollP = 0, uptime = 0, lastNow = 0;
   var qt = null, liveLoop = true, lastPlaceKey = '';
-  var bgEl = $('.sv-bg', hero);
+  var bgEl = $('.sv-bg', hero), bgGlow = $('.sv-bg-glow', hero), bgBounce = $('.sv-bg-bounce', hero);
   var DEBUG = /[?&]gdebug\b/.test(location.search);
   var IDLE_MS = 1000 / 30 - 4;
   var sched = { on: false, ticker: !!(window.gsap && gsap.ticker), raf: 0, lastTick: 0, lastRender: 0, dirty: false, layoutDirty: false, layoutAt: 0, boostUntil: 0, lastSP: 0, fullRate: true, refresh: 1000 / 60, iv: [], ivN: 0, settle: 0 };
@@ -1282,10 +1287,19 @@
       if (o !== fl.o) { fl.o = o; flash.style.opacity = o; }
       if (!(Math.abs(s.cx - fl.x) <= 0.5 && Math.abs(s.cy - fl.y) <= 0.5)) { fl.x = s.cx; fl.y = s.cy; flash.style.transform = 'translate3d(' + (s.cx - fl.R).toFixed(1) + 'px,' + (s.cy - fl.R).toFixed(1) + 'px,0) scale(' + fl.k.toFixed(4) + ')'; }
     }
+    paintRot(s.rot);
     var bg = Math.round(s.bg * 400) / 400;
     if (bg !== paint.bg && bgEl) { paint.bg = bg; bgEl.style.opacity = bg; }
   }
-  paint.bg = -1;
+  paint.bg = -1; paint.rot = 1e9;
+  /* the atmospheric glow layers turn with the rings (counter-rotating at a different rate); a compositor transform, written only when it moved by 0.1 degree */
+  function paintRot(deg) {
+    var r = Math.round(deg * 10) / 10;
+    if (r === paint.rot) return;
+    paint.rot = r;
+    if (bgGlow) bgGlow.style.transform = 'rotate(' + r + 'deg)';
+    if (bgBounce) bgBounce.style.transform = 'rotate(' + (-r * 1.3).toFixed(1) + 'deg)';
+  }
 
   /* diagnostics only (?gdebug): GPU time per frame from a timer query, where the browser exposes one */
   var gq = { ext: null, gl: null, open: null, pend: [] };
@@ -1379,15 +1393,15 @@
     t.to(clock, { t: END, duration: END, ease: 'none' }, 0);
     // connectors
     gsap.set(q('.sv-line, .sv-guide'), { strokeDasharray: 1, strokeDashoffset: 1 });
-    t.fromTo(q('.sv-guide'), { opacity: 0, strokeDashoffset: 1 }, { opacity: 1, strokeDashoffset: 0, duration: 2.2, ease: 'power2.inOut', immediateRender: false }, 13.0)
-     .fromTo(q('.sv-trail'), { opacity: 0 }, { opacity: 1, duration: 1.6, immediateRender: false }, 13.6)
-     .fromTo(q('.sv-line'), { opacity: 0, strokeDashoffset: 1 }, { opacity: 1, strokeDashoffset: 0, duration: 2.2, ease: 'power2.inOut', immediateRender: false }, 13.2)
-     .fromTo(nodes, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.9, stagger: 0.2, immediateRender: false }, 13.4)
-     .fromTo(spark, { opacity: 0 }, { opacity: 1, duration: 1, immediateRender: false }, 15);
+    t.fromTo(q('.sv-guide'), { opacity: 0, strokeDashoffset: 1 }, { opacity: 1, strokeDashoffset: 0, duration: 2.2, ease: 'power2.inOut', immediateRender: false }, 13.0 + D)
+     .fromTo(q('.sv-trail'), { opacity: 0 }, { opacity: 1, duration: 1.6, immediateRender: false }, 13.6 + D)
+     .fromTo(q('.sv-line'), { opacity: 0, strokeDashoffset: 1 }, { opacity: 1, strokeDashoffset: 0, duration: 2.2, ease: 'power2.inOut', immediateRender: false }, 13.2 + D)
+     .fromTo(nodes, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.9, stagger: 0.2, immediateRender: false }, 13.4 + D)
+     .fromTo(spark, { opacity: 0 }, { opacity: 1, duration: 1, immediateRender: false }, 15 + D);
     // artworks: each stream arrives with its own filament, then the service builds its own artwork
     var rin = [16, -12, 20, -18, 10, -14], zin = [-160, 120, -200, 90, 150, -120];
     arts.forEach(function (art, i) {
-      var kind = art.getAttribute('data-kind'), card = $('.sv-card', art), T = 10.2 + 0.4 * i + 1.55;
+      var kind = art.getAttribute('data-kind'), card = $('.sv-card', art), T = 10.2 + D + 0.4 * i + 1.55;
       var b = document.createElement('div'); b.className = 'sv-build sv-b--' + kind; b.setAttribute('aria-hidden', 'true');
       var im = $('img', art); if (im) b.style.setProperty('--img', 'url("' + new URL(im.getAttribute('src'), document.baseURI).href + '")');
       art.appendChild(b);
@@ -1398,9 +1412,9 @@
       t.fromTo($('figcaption', art), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', immediateRender: false }, T + 1.5);
     });
     // type
-    t.set(q('.sv-title'), { autoAlpha: 1 }, 14.5)
-     .fromTo(q('.sv-title .mask > span'), { autoAlpha: 0, yPercent: 108 }, { autoAlpha: 1, yPercent: 0, duration: 1.3, ease: 'expo.out', stagger: 0.14, immediateRender: false }, 14.55)
-     .fromTo(q('.sv-cta'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.0, immediateRender: false }, 15.2);
+    t.set(q('.sv-title'), { autoAlpha: 1 }, 14.5 + D)
+     .fromTo(q('.sv-title .mask > span'), { autoAlpha: 0, yPercent: 108 }, { autoAlpha: 1, yPercent: 0, duration: 1.3, ease: 'expo.out', stagger: 0.14, immediateRender: false }, 14.55 + D)
+     .fromTo(q('.sv-cta'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.0, immediateRender: false }, 15.2 + D);
     return t;
   }
 

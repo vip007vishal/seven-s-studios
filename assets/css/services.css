@@ -5,15 +5,20 @@
   position: relative; isolation: isolate; overflow: clip; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
   padding-top: calc(var(--nav-h) + 10px); padding-bottom: 22px; background-color: #03040E;
 }
-.sv-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: var(--bgA, 1); }
+.sv-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: var(--bgA, 1);
+  /* the static base: the vertical fall-off to black and the soft light along the foot of the hero (neither rotates) */
+  background: radial-gradient(ellipse 40% 14% at 50% 100%, rgba(169, 139, 239, 0.1), transparent 80%), linear-gradient(180deg, #0B0715 0%, #03040E 62%, #03040E 100%); }
 .sv-bg > i { position: absolute; inset: 0; }
+/* The two glow layers turn about the centre of the composition (transform only, driven by the master clock; the grain stays still).
+   Their off-centre lights live on oversized pseudo-elements (3x, gradients re-expressed for that size) so a rotating edge never shows. */
+.sv-bg-glow, .sv-bg-bounce { transform: rotate(var(--rot, 0deg)); transform-origin: 50% 50%; }
+.sv-gen .sv-bg-glow, .sv-gen .sv-bg-bounce { will-change: transform; }
 .sv-bg-glow {
-  background:
-    radial-gradient(ellipse 50% 56% at 50% 50%, rgba(37, 24, 50, 0.95), rgba(22, 14, 36, 0.5) 52%, transparent 78%),
-    radial-gradient(ellipse 70% 50% at 100% 100%, rgba(79, 25, 183, 0.2), transparent 70%),
-    linear-gradient(180deg, #0B0715 0%, #03040E 62%, #03040E 100%);
+  background: radial-gradient(ellipse 50% 56% at 50% 50%, rgba(37, 24, 50, 0.95), rgba(22, 14, 36, 0.5) 52%, transparent 78%);
 }
-.sv-bg-bounce { background: radial-gradient(ellipse 26% 34% at 50% 52%, rgba(109, 32, 245, 0.2), transparent 70%), radial-gradient(ellipse 40% 14% at 50% 100%, rgba(169, 139, 239, 0.1), transparent 80%); }
+.sv-bg-glow::before { content: ""; position: absolute; inset: -100%; background: radial-gradient(ellipse 23.3% 16.7% at 66.7% 66.7%, rgba(79, 25, 183, 0.2), transparent 70%); }
+.sv-bg-bounce { background: radial-gradient(ellipse 26% 34% at 50% 52%, rgba(109, 32, 245, 0.2), transparent 70%); }
+.sv-bg-bounce::before { content: ""; position: absolute; inset: -100%; background: radial-gradient(ellipse 7.4% 3% at 61% 50%, rgba(109, 32, 245, 0.16), transparent 70%), radial-gradient(ellipse 7.4% 3% at 39% 50%, rgba(79, 25, 183, 0.14), transparent 70%); }
 .sv-bg-grain { opacity: 0.55; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E"); }
 
 /* the stage: the title above, the constellation filling the middle, one quiet call to action below */
