@@ -38,7 +38,13 @@
   var BANG = 9.45;                                 // the instant the core releases
 
   function webgl() {
-    try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
+    try {
+      var c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'), gpu = '';
+      if (!g) return { ok: false, gpu: '' };
+      var x = g.getExtension('WEBGL_debug_renderer_info'); if (x) gpu = String(g.getParameter(x.UNMASKED_RENDERER_WEBGL) || '');
+      var lose = g.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();   // the probe must not hold one of the page's few contexts
+      return { ok: true, gpu: gpu };
+    } catch (e) { return { ok: false, gpu: '' }; }
   }
 
   /* ───────────────────────── shaders ───────────────────────── */
@@ -72,6 +78,8 @@
     ' float sw=fbm(q+vec3(0.,uFlow*.22,0.));',
     '#ifdef HQ',
     ' vec3 fl=vec3(fbm(q*.9+vec3(0.,uFlow*.12,3.)),fbm(q*.9+vec3(5.,uFlow*.1,0.)),fbm(q*.9+vec3(2.,7.,uFlow*.09))); vec3 q2=q+(fl-.5)*1.5;',
+    '#elif defined(MQ)',
+    ' vec3 fl=vec3(fbm(q*.9+vec3(0.,uFlow*.12,3.)),fbm3(q*.9+vec3(5.,uFlow*.1,0.)),fbm3(q*.9+vec3(2.,7.,uFlow*.09))); vec3 q2=q+(fl-.5)*1.5;',
     '#else',
     ' vec3 q2=q+(sw-.5)*1.5;',
     '#endif',
@@ -134,6 +142,8 @@
     ' float ws=1.+1.2*ins+.4*bld; vec3 q=d*1.35;',
     '#ifdef HQ',
     ' vec3 w1=vec3(fbm3(q+vec3(0.,T*.05,0.)),fbm3(q+vec3(5.2,1.3+T*.04,0.)),fbm3(q+vec3(2.7,0.,8.1-T*.05)))-.5;',
+    '#elif defined(MQ)',
+    ' vec3 w1=vec3(fbm3(q+vec3(0.,T*.05,0.)),fbm2(q+vec3(5.2,1.3+T*.04,0.)),fbm2(q+vec3(2.7,0.,8.1-T*.05)))-.5;',
     '#else',
     ' vec3 w1=vec3(fbm2(q+vec3(0.,T*.05,0.)),vn(q*1.6+vec3(5.2,T*.05,0.)),vn(q*1.3+vec3(2.7,0.,8.-T*.05)))-.5;',
     '#endif',
@@ -141,6 +151,8 @@
     ' vec3 qq=q1*2.4;',
     '#ifdef HQ',
     ' vec3 w2=vec3(fbm3(qq+vec3(-T*.16,T*.12,0.)),fbm3(qq+vec3(4.,T*.14,-T*.1)),fbm3(qq+vec3(1.,-T*.1,7.+T*.18)))-.5;',   // faster layer flowing against the large masses
+    '#elif defined(MQ)',
+    ' vec3 w2=vec3(fbm3(qq+vec3(-T*.16,T*.12,0.)),fbm2(qq+vec3(4.,T*.14,-T*.1)),fbm2(qq+vec3(1.,-T*.1,7.+T*.18)))-.5;',
     '#else',
     ' vec3 w2=vec3(fbm2(qq+vec3(-T*.16,T*.12,0.)),vn(qq*1.4+vec3(4.,T*.14,-T*.1)),vn(qq*1.2+vec3(1.,-T*.1,7.+T*.18)))-.5;',
     '#endif',
@@ -151,6 +163,8 @@
     ' float ch=pow(rd,9.)*env;',
     '#ifdef HQ',
     ' float deep=pow(fbm3((q2-Vo*.6)*1.7+vec3(0.,T*.2,11.)),1.7)*1.7;',
+    '#elif defined(MQ)',
+    ' float deep=pow(fbm2((q2-Vo*.6)*1.7+vec3(0.,T*.2,11.)),1.7)*1.7;',
     '#else',
     ' float deep=pow(vn((q2-Vo*.6)*2.1+vec3(0.,T*.2,11.)),1.7)*1.7;',
     '#endif',
@@ -173,6 +187,9 @@
     'varying vec3 vP, vVo; uniform float uI, uTime, uFlow;', NOISE, RAMP,
     '#ifdef HQ',
     '#define NS 5',
+    '#define FBM fbm3',
+    '#elif defined(MQ)',
+    '#define NS 4',
     '#define FBM fbm3',
     '#else',
     '#define NS 3',
@@ -206,9 +223,9 @@
   ].join('\n');
 
   var DUST_V = [
-    'attribute vec4 aSeed; uniform float uTime,uAttract,uInstab,uAge,uPR,uVis; varying float vA; varying vec3 vC;',
+    'attribute vec4 aSeed; uniform float uTime,uAttract,uInstab,uAge,uPR,uVis,uSpin; varying float vA; varying vec3 vC;',
     'void main(){ vec3 p=position; float L=length(p);',
-    ' float a=uTime*(.05+aSeed.x*.11)*(1.+2.4*uInstab)/(.6+L*.22); float c=cos(a), s=sin(a); p.xz=mat2(c,-s,s,c)*p.xz;',
+    ' float a=(uTime*(.05+aSeed.x*.11)*(1.+2.4*uInstab)+uSpin*(.5+aSeed.x*.7))/(.6+L*.22); float c=cos(a), s=sin(a); p.xz=mat2(c,-s,s,c)*p.xz;',
     ' float pull=uAttract*step(aSeed.w,.55); p*=mix(1.,.2+.4*aSeed.y,pull*(.55+.45*sin(uTime*.7+aSeed.z*6.)));',
     ' float k=uAge>0.?1.-exp(-uAge*1.3):0.; p+=normalize(position+vec3(1e-3))*k*(3.+aSeed.z*9.);',
     ' p.y+=sin(uTime*.3+aSeed.z*20.)*.12;',
@@ -291,8 +308,10 @@
 
   /* ───────────────────────── the scene ───────────────────────── */
   function createGenesis(THREE, host, opt) {
-    var Q = opt.quality, small = opt.small, PR = Math.min(window.devicePixelRatio || 1, small ? 1.2 : 1.6);
-    var renderer = new THREE.WebGLRenderer({ antialias: !small, alpha: true, powerPreference: 'high-performance' });
+    /* `small` now means "low-poly device" (a phone or a weak GPU), never merely a narrow window; `tier` picks the shader variant (2 rich, 1 balanced, 0 light). */
+    var Q = opt.quality, small = opt.small, tier = opt.tier, PR = opt.pr, prU = { value: PR };
+    var DEFS = tier >= 2 ? { HQ: 1 } : (tier === 1 ? { MQ: 1 } : {});
+    var renderer = new THREE.WebGLRenderer({ antialias: !small, alpha: true, powerPreference: 'high-performance', stencil: false });
     renderer.setPixelRatio(PR);
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -331,12 +350,12 @@
     var core = new THREE.Group(); rig.add(core);
     var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: 99 }, uFace: { value: 1 }, uRim: { value: 1 }, uDef: { value: 0 }, uFlow: { value: 0 }, uRel: { value: 0 }, uNuc: { value: 0 } };
     var coreMat = new THREE.ShaderMaterial({ uniforms: coreU, vertexShader: CORE_V, fragmentShader: CORE_F }); coreMat.transparent = true; coreMat.depthWrite = false;   // the nucleus behind is composited through the skin; rings still occlude both
-    if (!small) coreMat.defines = { HQ: 1 };   // desktop: three-axis current warp; phones use a single warp
+    coreMat.defines = DEFS;   // rich: three-axis current warp everywhere; balanced: one full axis plus two cheaper; light: a single warp
     var coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, small ? 6 : 12), coreMat);   // dense enough that the displaced silhouette is smooth, with analytic normals
     coreMesh.renderOrder = 2; core.add(coreMesh);
     // the deep inner source (additive), seen through the translucent skin
     var innerU = { uI: { value: 0 }, uTime: coreU.uTime, uFlow: coreU.uFlow };
-    var inner = new THREE.Mesh(new THREE.SphereGeometry(0.5, small ? 24 : 40, small ? 16 : 28), additive(new THREE.ShaderMaterial({ uniforms: innerU, vertexShader: INNER_V, fragmentShader: INNER_F, defines: small ? {} : { HQ: 1 } })));
+    var inner = new THREE.Mesh(new THREE.SphereGeometry(0.5, small ? 24 : 40, small ? 16 : 28), additive(new THREE.ShaderMaterial({ uniforms: innerU, vertexShader: INNER_V, fragmentShader: INNER_F, defines: DEFS })));
     inner.renderOrder = 1; inner.frustumCulled = false; core.add(inner);
     // a faint plasma shell hugging the surface (fresnel glow, no wireframe)
     var shellU = { uA: { value: 0 }, uPow: { value: 2.6 }, uTime: coreU.uTime, uBand: { value: 0.5 } };
@@ -400,7 +419,7 @@
     }
     var dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3)); dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dseed, 4));
-    var dustU = { uTime: coreU.uTime, uAttract: { value: 0 }, uInstab: coreU.uInstab, uAge: { value: -1 }, uPR: { value: PR }, uVis: { value: 0 } };
+    var dustU = { uSpin: { value: 0 }, uTime: coreU.uTime, uAttract: { value: 0 }, uInstab: coreU.uInstab, uAge: { value: -1 }, uPR: prU, uVis: { value: 0 } };
     var dust = new THREE.Points(dustGeo, additive(new THREE.ShaderMaterial({ uniforms: dustU, vertexShader: DUST_V, fragmentShader: DOT_F })));
     dust.frustumCulled = false; rig.add(dust);
 
@@ -436,10 +455,23 @@
         groove: [[0.1, 0.9, 0.03], [3.2, 1.2, 0.03]], strip: [[2.1, 1.1, 0.07]], face: [[0.2, 0.5, 1], [1.2, 0.3, 0], [2.3, 0.8, 2], [3.7, 0.4, 1], [4.6, 0.9, 2], [5.6, 0.3, 0]] }
     ];
     delete DET[0].plate; delete DET[1].plate; delete DET[1].long; delete DET[2].plate; delete DET[2].clamp;   // replaced by the new mechanical builds
+    /* Draw-call consolidation: every detail list is staged, and lists that share a parent group, a geometry and a material
+       (and whether they carry per-instance colour) are flushed as ONE InstancedMesh. Same pieces, same transforms, fewer draws. */
+    var staged = {};
+    function stageAdd(parent, geo, mat, mx, col) {
+      var key = parent.id + '|' + geo.id + '|' + mat.id + '|' + (col ? 1 : 0), g = staged[key] || (staged[key] = { parent: parent, geo: geo, mat: mat, m: [], c: [] });
+      g.m.push(mx.clone()); if (col) g.c.push(col);
+    }
+    function flushStaged() {
+      Object.keys(staged).forEach(function (k) {
+        var g = staged[k], m = new THREE.InstancedMesh(g.geo, g.mat, g.m.length);
+        for (var i = 0; i < g.m.length; i++) { m.setMatrixAt(i, g.m[i]); if (g.c.length) m.setColorAt(i, g.c[i]); }
+        g.parent.add(m);
+      });
+      staged = {};
+    }
     function inst(parent, geo, mat, list, f) {
-      var m = new THREE.InstancedMesh(geo, mat, list.length);
-      list.forEach(function (it, k) { f(dummy, it); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); });
-      parent.add(m); return m;
+      list.forEach(function (it) { f(dummy, it); dummy.updateMatrix(); stageAdd(parent, geo, mat, dummy.matrix, null); });
     }
     var box = new THREE.BoxGeometry(1, 1, 1);
     var rings = SPEC.map(function (sp, i) {
@@ -447,8 +479,9 @@
       var pivot = new THREE.Group(), roll = new THREE.Group(), spinG = new THREE.Group(); pivot.add(roll); roll.add(spinG); rig.add(pivot);
       spinG.add(new THREE.Mesh(lathe(sp.R, sp.w, sp.th, sp.bev), mat));
       var edgeMat = new THREE.MeshBasicMaterial({ color: 0xa98bef, transparent: true, toneMapped: false });
+      var edgeGeo = new THREE.TorusGeometry(sp.R + sp.th * 0.2, 0.006 + i * 0.002, 6, segs);   // one geometry for both illuminated edges
       [-1, 1].forEach(function (sd) { // thin illuminated violet edges
-        var tor = new THREE.Mesh(new THREE.TorusGeometry(sp.R + sp.th * 0.2, 0.006 + i * 0.002, 6, segs), edgeMat);
+        var tor = new THREE.Mesh(edgeGeo, edgeMat);
         tor.rotation.x = Math.PI / 2; tor.position.y = sd * (sp.w + 0.004); spinG.add(tor);
       });
       var detailMat = new THREE.MeshStandardMaterial({ color: sp.tint, metalness: 1, roughness: sp.rough + 0.12, envMapIntensity: 1.1, transparent: true });
@@ -491,12 +524,10 @@
       var cA = new THREE.Color(0xc4c6d3), cB = new THREE.Color(0x4a4b57), cC = new THREE.Color(0x2a2434), cD = new THREE.Color(0x8d8fa0);
       // batch(): [angle, radius, y, tangential, height, radial] boxes laid on the ring, one InstancedMesh, optional per-instance colour
       var batch = function (parent, geo, mat, list, colFn) {
-        var m = new THREE.InstancedMesh(geo, mat, list.length);
         list.forEach(function (b, k) {
           dummy.position.set(Math.cos(b[0]) * b[1], b[2], Math.sin(b[0]) * b[1]); dummy.rotation.set(0, -b[0] + Math.PI / 2, 0); dummy.scale.set(b[3], b[4], b[5]); dummy.updateMatrix();
-          m.setMatrixAt(k, dummy.matrix); if (colFn) m.setColorAt(k, colFn(k));
+          stageAdd(parent, geo, mat, dummy.matrix, colFn ? colFn(k) : null);
         });
-        parent.add(m); return m;
       };
       var ring3 = function (parent, mat, R0, hw, th0, bev0, y0) { var m = new THREE.Mesh(lathe(R0, hw, th0, bev0), mat); m.position.y = y0 || 0; parent.add(m); return m; };
       var groove = function (r0, y0) { var m = new THREE.Mesh(new THREE.TorusGeometry(r0, 0.007, 4, segs), an); m.rotation.x = Math.PI / 2; m.position.y = y0; spinG.add(m); };
@@ -539,16 +570,25 @@
         var g3 = sub(0.95, 0), g4 = sub(0.95, Math.PI);
         [g3, g4].forEach(function (g) { var arc = new THREE.Mesh(new THREE.TorusGeometry(sp.R - 0.32, 0.016, 6, 40, 1.0), ind); arc.rotation.x = Math.PI / 2; arc.position.y = 0.093; g.add(arc); });
       }
+      flushStaged();
       var base = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().fromArray(sp.n).normalize());
       pivot.quaternion.copy(base);
       return { sp: sp, base: base, pAxis: new THREE.Vector3().fromArray(sp.pAxis).normalize(), pivot: pivot, roll: roll, spinG: spinG, mats: [mat, detailMat, dark, bright, ti, gr, an, multi, tick], ind: ind, subs: subs, edge: edgeMat, marks: marks, rAxis: new THREE.Vector3().fromArray(sp.rAxis).normalize() };
     });
     var FINAL_RING = 0.85;
     /* the master angle: accelerates through the instability, a kick at the bang, then a calm independent turn */
-    function warp(t) {
-      if (t < BANG) return t + 1.7 * Math.pow(seg(t, 7.2, BANG), 2.5);
-      return BANG + 1.7 + (t - BANG) * 0.62 + 2.6 * out3(seg(t, BANG, BANG + 2.8));
+    var WARP_UP = 9.5;
+    /* extra angle for the rolls, the tilts and the backdrop: builds from t=4, keeps climbing into the bang, a final kick just after, then holds (angle and speed stay continuous) */
+    function extra(t, a1, a2) {
+      if (t < BANG) return a1 * Math.pow(seg(t, 4.0, BANG), 2.2);
+      return a1 + a2 * out3(seg(t, BANG, BANG + 2.8));
     }
+    function warp(t) {
+      // the spin builds gradually from t=4 and keeps climbing into the bang (extra angle WARP_UP, speed ~4.8x at the instant of release, matching the post-bang kick)
+      if (t < BANG) return t + WARP_UP * Math.pow(seg(t, 4.0, BANG), 2.2);
+      return BANG + WARP_UP + (t - BANG) * 0.62 + 3.9 * out3(seg(t, BANG, BANG + 2.8));
+    }
+    var WARP_END_RATE = 0.62;   // d(warp)/dt once the bang has settled
     function ringState(t, i) {
       var form = out3(seg(t, 3.0 + 0.45 * i, 4.5 + 0.45 * i)), sep = seg(t, BANG, BANG + 1.9), re = out3(seg(t, 12.9 + 0.3 * i, 14.5 + 0.3 * i));
       var s, o;
@@ -558,19 +598,18 @@
       return { s: s, o: o, form: form };
     }
     function updateRings(t, instab, energy, tR) {
-      var w = warp(tR === undefined ? t : tR);
+      var te = tR === undefined ? t : tR, w = warp(te), ex = extra(Math.min(te, END), 9, 5);
       for (var i = 0; i < 3; i++) {
         var R = rings[i], st = ringState(t, i), sp = R.sp;
         // two independent rotations, composed as quaternions: roll about an in-plane axis, spin about the ring's own normal
-        R.pivot.quaternion.setFromAxisAngle(R.pAxis, sp.pW * w).multiply(R.base);
-        R.roll.quaternion.setFromAxisAngle(R.rAxis, sp.rW * w + sp.rPh);
-        R.spinG.quaternion.setFromAxisAngle(Y_AXIS, sp.spin * w + i * 2.0);
+        R.pivot.quaternion.setFromAxisAngle(R.pAxis, sp.pW * (w + ex * 1.6)).multiply(R.base);   // tilt (precession) direction
+        R.roll.quaternion.setFromAxisAngle(R.rAxis, sp.rW * (w + ex) + sp.rPh);   // roll direction
+        R.spinG.quaternion.setFromAxisAngle(Y_AXIS, sp.spin * (w + ex * 0.5) + i * 2.0);   // spin about its own normal
         var vib = (0.006 + 0.03 * instab * instab) * (t < BANG ? 1 : 0);
         R.pivot.position.set(Math.sin(t * 31 + i) * vib, Math.cos(t * 27 + i * 2) * vib, 0);
         R.pivot.scale.setScalar(st.s * (1 + instab * 0.012 * Math.sin(t * 50 + i)));
         R.pivot.visible = st.o > 0.01;
-        R.mats.forEach(function (m) { m.opacity = st.o; });
-        R.edge.opacity = R.marks.opacity = R.ind.opacity = st.o;
+        if (R.lastO !== st.o) { for (var mi = 0; mi < R.mats.length; mi++) R.mats[mi].opacity = st.o; R.edge.opacity = R.marks.opacity = R.ind.opacity = st.o; R.lastO = st.o; }
         for (var q = 0; q < R.subs.length; q++) R.subs[q].g.rotation.y = R.subs[q].rate * w + R.subs[q].ph;   // sub-assemblies turn at their own rates
         var ip = 0.75 + 0.5 * Math.sin(w * 1.3 + i * 2.1); R.ind.color.setRGB(0.6 * ip, 0.42 * ip, 1.0 * ip);
         var glow = 0.28 + 1.0 * (1 - st.form) * st.form * 4 + 0.6 * instab + energy * 0.08;
@@ -595,7 +634,7 @@
     for (var bi = 0; bi < BN * 4; bi++) bseed[bi] = Math.random();
     var burstGeo = new THREE.BufferGeometry();
     burstGeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3)); burstGeo.setAttribute('aDir', new THREE.BufferAttribute(bdir, 3)); burstGeo.setAttribute('aSeed', new THREE.BufferAttribute(bseed, 4)); burstGeo.setAttribute('aReach', new THREE.BufferAttribute(breach, 1));
-    var burstU = { uAge: { value: -1 }, uPR: { value: PR } };
+    var burstU = { uAge: { value: -1 }, uPR: prU };
     var burst = new THREE.Points(burstGeo, additive(new THREE.ShaderMaterial({ uniforms: burstU, vertexShader: BURST_V, fragmentShader: DOT_F.replace('varying float vA; varying vec3 vC;', 'varying float vA; varying vec3 vC;') })));
     burst.frustumCulled = false; burst.visible = false; rig.add(burst);
 
@@ -667,7 +706,7 @@
     var qs = new THREE.Quaternion(), vs = new THREE.Vector3(), one = new THREE.Vector3();
     function updateShards(a) {
       var show = a > 0 && a < 7;
-      shardMeshes.forEach(function (m) { if (m.visible !== show) m.visible = show; });
+      for (var mi = 0; mi < shardMeshes.length; mi++) if (shardMeshes[mi].visible !== show) shardMeshes[mi].visible = show;
       if (!show) return;
       for (var i = 0; i < SH; i++) {
         var S = shard[i], k = (1 - Math.exp(-1.1 * a)) / 1.1;
@@ -677,7 +716,7 @@
         one.copy(S.asp).multiplyScalar(sc);
         dummy.position.copy(vs); dummy.quaternion.copy(qs); dummy.scale.copy(one); dummy.updateMatrix(); shardMeshes[S.cl].setMatrixAt(S.slot, dummy.matrix);
       }
-      shardMeshes.forEach(function (m) { m.instanceMatrix.needsUpdate = true; });
+      for (var mj = 0; mj < shardMeshes.length; mj++) shardMeshes[mj].instanceMatrix.needsUpdate = true;
     }
 
     /* core fragments: the plasma sphere genuinely breaks apart. Interiors are dark violet and amethyst, the surfaces lavender,
@@ -702,7 +741,7 @@
     fragMeshes.forEach(function (m, k) { m.count = Math.max(fcnt[k], 1); });
     function updateFrags(a) {
       var show = a > 0 && a < 7;
-      fragMeshes.forEach(function (m) { if (m.visible !== show) m.visible = show; });
+      for (var mi = 0; mi < fragMeshes.length; mi++) if (fragMeshes[mi].visible !== show) fragMeshes[mi].visible = show;
       if (!show) return;
       for (var i = 0; i < CN; i++) {
         var F = frag[i], aa = Math.max(a - F.lag, 0), k = (1 - Math.exp(-1.6 * aa)) / 1.6, M = fragMeshes[F.cl];
@@ -713,7 +752,7 @@
         dummy.position.copy(vs); dummy.quaternion.copy(qs); dummy.scale.copy(one); dummy.updateMatrix(); M.setMatrixAt(F.slot, dummy.matrix);
         fcol.copy(F.c0).lerp(F.c1, 1 - Math.exp(-aa * 1.5)).multiplyScalar(F.b * (0.3 + 0.7 * Math.exp(-aa * 0.7))); M.setColorAt(F.slot, fcol);
       }
-      fragMeshes.forEach(function (m) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+      for (var mj = 0; mj < fragMeshes.length; mj++) { fragMeshes[mj].instanceMatrix.needsUpdate = true; fragMeshes[mj].instanceColor.needsUpdate = true; }
     }
 
     /* the studio's S as real geometry: the emblem's own vector path, extruded and bevelled, wearing the core's plasma material.
@@ -759,7 +798,7 @@
       sGeo.computeBoundingBox(); sYmin = sGeo.boundingBox.min.y; sYmax = sGeo.boundingBox.max.y;
       // the same shader and the same uniforms as the core (own energy and clip), so the S is the core's material reborn
       sU = { uTime: coreU.uTime, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: -9 }, uFace: { value: 0.6 }, uRim: { value: 2.4 }, uFlow: coreU.uFlow, uDef: { value: 0 }, uRel: { value: 0 } };
-      sMesh = new THREE.Mesh(sGeo, new THREE.ShaderMaterial({ uniforms: sU, vertexShader: LOGO_V, fragmentShader: LOGO_F, defines: small ? {} : { HQ: 1 } }));
+      sMesh = new THREE.Mesh(sGeo, new THREE.ShaderMaterial({ uniforms: sU, vertexShader: LOGO_V, fragmentShader: LOGO_F, defines: DEFS }));
       sLogo.add(sMesh);
       pts.push(pts[0].slice());   // close the contour so the trace has no gap
       var tp = new Float32Array(pts.length * 3), tu = new Float32Array(pts.length);
@@ -781,7 +820,7 @@
     streamGeo.setAttribute('position', new THREE.BufferAttribute(ST, 3)); streamGeo.setAttribute('aSeed', new THREE.BufferAttribute(SS, 4)); streamGeo.setAttribute('aStream', new THREE.BufferAttribute(SI, 1));
     var ctrl = []; for (var ci = 0; ci < 24; ci++) ctrl.push(new THREE.Vector3());
     var cards = []; for (var cj = 0; cj < 6; cj++) cards.push(new THREE.Vector3(0.6, 0.4, 0.3));
-    var streamU = { uCtrl: { value: ctrl }, uProg: { value: [0, 0, 0, 0, 0, 0] }, uSettle: { value: [0, 0, 0, 0, 0, 0] }, uCard: { value: cards }, uPR: { value: PR } };
+    var streamU = { uCtrl: { value: ctrl }, uProg: { value: [0, 0, 0, 0, 0, 0] }, uSettle: { value: [0, 0, 0, 0, 0, 0] }, uCard: { value: cards }, uPR: prU };
     var streams = new THREE.Points(streamGeo, additive(new THREE.ShaderMaterial({ uniforms: streamU, vertexShader: STREAM_V, fragmentShader: STREAM_F })));
     streams.frustumCulled = false; streams.visible = false; rig.add(streams);
     var filU = { uCtrl: streamU.uCtrl, uProg: streamU.uProg, uSettle: streamU.uSettle, uTime: coreU.uTime, uOp: { value: 0 } };
@@ -844,7 +883,7 @@
     function layout(info) {
       L.W = info.W; L.H = info.H; L.f = info.f; L.ix = info.ix; L.iy = info.iy; L.fx = info.fx; L.fy = info.fy;
       var fov = 2 * Math.atan(L.H / (2 * L.f)) * 180 / Math.PI;
-      camera.fov = probe.fov = fov; camera.aspect = probe.aspect = L.W / L.H;
+      camera.fov = probe.fov = fov; camera.aspect = probe.aspect = L.W / L.H; L.dirtyProj = true;
       L.zF = (4.1 * FINAL_RING) * L.f / info.rpx;
       renderer.setSize(L.W, L.H, false);
       probe.position.set(0, L.zF * Math.sin(L.el), L.zF * Math.cos(L.el)); probe.lookAt(0, 0, 0);
@@ -865,20 +904,21 @@
     }
 
     /* ── the camera: a real dolly through the scene, never a scale ── */
-    var shk = new THREE.Vector3(), upNow = 0, upEnd = -1;
+    var shk = new THREE.Vector3(), upNow = 0, upEnd = -1, camOx = -1e9, camOy = -1e9, camRes = { ox: 0, oy: 0, z: 0 };
     function baseZ(t) {
-      if (t < 4.8) return 17 - 0.5 * seg(t, 1.5, 4.8);
+      if (t < 4.8) return 17 - 0.5 * sm(seg(t, 1.0, 4.8));   // eased, so the velocity is continuous into the next leg
       if (t < 7.5) return mix(16.5, 8.4, eio(seg(t, 4.8, 7.5)));
       if (t < 9.9) return mix(8.4, 6.7, sm(seg(t, 7.5, 9.9)));
       return Math.exp(mix(Math.log(6.7), Math.log(L.zF), eio(seg(t, 9.9, 12.6))));
     }
     function placeCamera(t, ptr) {
       var z = baseZ(t);
-      var a = t - BANG, impact = a > 0 ? Math.exp(-a * 4.2) : 0;
+      var a = t - BANG, impact = a > 0 ? (1 - Math.exp(-a * 40)) * Math.exp(-a * 3.8) : 0;   // a hard but not instantaneous kick, then a smooth recoil
       var instab = t < BANG ? sm(seg(t, 7.2, BANG)) : 0;
-      z += impact * 0.55 * (z / 6.7);
-      var amp = 0.006 * instab * instab + impact * 0.07;
-      shk.set(Math.sin(t * 61.3) * Math.sin(t * 17.1) * amp, Math.sin(t * 53.7 + 1.3) * Math.cos(t * 23.9) * amp, 0);
+      z += impact * 0.5 * (z / 6.7);
+      var amp = 0.006 * instab * instab;
+      shk.set(Math.sin(t * 47.0) * Math.sin(t * 13.1) * amp, Math.sin(t * 41.0 + 1.3) * Math.cos(t * 19.0) * amp, 0);
+      if (a > 0) { var ring = 0.05 * Math.exp(-a * 6.0) * (1 - Math.exp(-a * 60)); shk.x += Math.sin(a * 31 + 0.4) * ring; shk.y += Math.sin(a * 23 + 2.0) * ring * 0.8; }   // a short damped oscillation, not a rattle
       var pull = eio(seg(t, 9.9, 12.6));
       var el = mix(0.2, L.el, sm(seg(t, 4.8, 12)));
       var fin = sm(seg(t, 13.5, 16));
@@ -886,15 +926,19 @@
       camera.lookAt(0, 0, 0);
       var off = eio(seg(t, 10.0, 12.6));
       var ox = mix(L.ix, L.fx, off), oy = mix(L.iy, L.fy, off);
-      camera.setViewOffset(L.W, L.H, -(ox - L.W / 2), -(oy - L.H / 2), L.W, L.H);
-      camera.updateProjectionMatrix();
-      return { ox: ox, oy: oy, z: z };
+      // the projection only changes while the view offset slides, or when the layout changed: otherwise it is left alone
+      if (L.dirtyProj || Math.abs(ox - camOx) > 0.01 || Math.abs(oy - camOy) > 0.01) {
+        camera.setViewOffset(L.W, L.H, -(ox - L.W / 2), -(oy - L.H / 2), L.W, L.H);
+        camera.updateProjectionMatrix(); camOx = ox; camOy = oy; L.dirtyProj = false;
+      }
+      camRes.ox = ox; camRes.oy = oy; camRes.z = z;
+      return camRes;
     }
 
     /* ── frame update: everything is a function of t ── */
-    var flowAcc = 0, lastUp = 0;
+    var flowAcc = 0;
     var st = { flash: 0, lift: 0, bg: 0.1, cx: 0, cy: 0, vis: true };
-    function update(t, uptime, ptr, scroll) {
+    function update(t, uptime, dt, ptr, scroll) {
       var a = t - BANG;
       var light = sm(seg(t, 0.7, 2.0)), awake = sm(seg(t, 1.5, 3.0)), instab = sm(seg(t, 7.2, BANG)), comp = a > 0 ? 0 : sm(seg(t, 9.0, BANG));
       // organic pulse: three incommensurate waves whose rate climbs with the instability
@@ -922,7 +966,7 @@
       }
       // formation: the inner source glows first; buildup: skin, bands and membrane answer the energy; instability: everything brightens and tightens
       // The currents run on their own accumulated clock, so they speed up with the build and the instability without any jump in phase.
-      flowAcc += clamp(uptime - lastUp, 0, 0.1) * (0.8 + 1.1 * Math.min(energy, 1.4) * awake + 2.0 * instab); lastUp = uptime;
+      flowAcc += dt * (0.8 + 1.1 * Math.min(energy, 1.4) * awake + 2.0 * instab);   // dt is real elapsed time (bounded by the scheduler), so the flow keeps its pace through a dropped frame
       coreU.uFlow.value = flowAcc;
       coreU.uDef.value = sm(seg(t, 2.4, 6.5));                       // the body's deformation starts almost imperceptibly and deepens with the build
       coreU.uRel.value = a > 0 ? sm(clamp(a / 0.22, 0, 1)) : 0;      // at the bang the plasma burns away from the cool regions first, so the energy leaves from within
@@ -944,20 +988,22 @@
       hazeU.uI.value = (0.1 * awake + 0.22 * energy) * (1 + (a > 0 ? calm * 1.2 : 0));
       // rings, filaments, particles
       var tR = t;
-      if (t >= END - 0.001) { if (upEnd < 0) upEnd = uptime; tR = END + (uptime - upEnd); } else upEnd = -1;
+      if (t >= END - 0.001) { if (upEnd < 0) upEnd = uptime; tR = END + (uptime - upEnd) * WARP_END_RATE; } else upEnd = -1;   // continues at the exact rate the cinematic finished with: no speed-up at the hand-over
       updateRings(t, a > 0 ? 0 : instab, energy, tR);
       updateArcs(t, a > 0 ? 0 : clamp((instab - 0.25) * 1.6, 0, 1) * (1 - comp * 0.5));
+      var bgSpin = extra(Math.min(t, END), 6, 4); dustU.uSpin.value = bgSpin; haze.rotation.z = bgSpin * 0.12; halo.rotation.z = -bgSpin * 0.08;   // the starfield and the haze turn with the build-up and into the burst
       dustU.uAttract.value = a > 0 ? 0 : sm(seg(t, 2.4, 9.2)); dustU.uVis.value = 0.12 + 0.88 * sm(seg(t, 0.2, 2.5)); dustU.uAge.value = a;
       // explosion
       var bv = a > 0 && a < 9;
-      burst.visible = streaks.visible = bv;
+      if (burst.visible !== bv) burst.visible = streaks.visible = bv;
       burstU.uAge.value = streakU.uAge.value = a;
-      shocks.forEach(function (m, i) {
-        var age = a - i * 0.2, show = age > 0 && age < 6;
-        m.visible = show; if (!show) return;
-        m.scale.setScalar(1 + BX.shockR * (1 - Math.exp(-age * (i ? 0.95 : 1.5))));
-        shockU[i].uA.value = (i ? 0.7 : 1.3) * Math.exp(-age * (i ? 0.7 : 0.9)) * smWin(age);
-      });
+      for (var si2 = 0; si2 < 2; si2++) {
+        var age = a - si2 * 0.2, show = age > 0 && age < 6, m = shocks[si2];
+        if (m.visible !== show) m.visible = show;
+        if (!show) continue;
+        m.scale.setScalar(1 + BX.shockR * (1 - Math.exp(-age * (si2 ? 0.95 : 1.5))));
+        shockU[si2].uA.value = (si2 ? 0.7 : 1.3) * Math.exp(-age * (si2 ? 0.7 : 0.9)) * smWin(age);
+      }
       updateShards(a);
       updateFrags(a);
       // the S: outlined in light after the core has burst, then built solid along the outline, then alive
@@ -988,7 +1034,8 @@
       st.bg = t >= 12.6 ? 1 : clamp(0.1 + 0.35 * awake + 0.2 * instab + (a > 0 ? 0.55 * Math.exp(-a * 0.6) + 0.55 * seg(t, 10.5, 12.6) : 0), 0, 1);
       // pointer and scroll settle the finished composition
       var fin = sm(seg(t, 13.5, 16));
-      rig.rotation.y += ((ptr.x * 0.16 * fin) - rig.rotation.y) * 0.06; rig.rotation.x += ((ptr.y * 0.1 * fin) - rig.rotation.x) * 0.06;
+      var kRig = 1 - Math.exp(-3.75 * dt);   // = 0.06 per frame at 60 Hz, now independent of the refresh rate
+      rig.rotation.y += ((ptr.x * 0.16 * fin) - rig.rotation.y) * kRig; rig.rotation.x += ((ptr.y * 0.1 * fin) - rig.rotation.x) * kRig;
       var cam = placeCamera(t, ptr);
       st.cx = cam.ox; st.cy = cam.oy;
       return st;
@@ -996,8 +1043,29 @@
     function smWin(x) { return sm(clamp(x / 0.12, 0, 1)); }
     function smWin2(x) { return sm(clamp(x / 0.06, 0, 1)); }
 
+    /* resolution is the first thing the quality manager trades: everything that is sized in device pixels follows it */
+    function setPR(p) { PR = p; prU.value = p; renderer.setPixelRatio(p); renderer.setSize(L.W, L.H, false); }
+    /* the last resort once resolution has bottomed out: thin the point clouds (draw ranges only, no buffer or shader changes) */
+    function setDensity(k) { dustGeo.setDrawRange(0, Math.round(DN * k)); burstGeo.setDrawRange(0, Math.round(BN * k)); }
+    /* Precompile every program and upload every buffer before the first visible frame. Objects that start hidden (explosion, streams, the S, rings)
+       are made visible for the warm-up and drawn once into a 16px target, so nothing compiles or uploads while the cinematic plays. */
+    function warm() {
+      var hidden = [], t0 = performance.now();
+      rig.traverse(function (o) { if (!o.visible) { hidden.push(o); o.visible = true; } });
+      var go = renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
+      return go.catch(function () {}).then(function () {
+        try {
+          renderer.setPixelRatio(1); renderer.setSize(16, 16, false); renderer.render(scene, camera);
+          renderer.getContext().finish();
+        } catch (e) {}
+        for (var i = 0; i < hidden.length; i++) hidden[i].visible = false;
+        renderer.setPixelRatio(PR); renderer.setSize(L.W, L.H, false);
+        return performance.now() - t0;
+      });
+    }
+
     return {
-      renderer: renderer, layout: layout, update: update, st: st, L: L,
+      renderer: renderer, layout: layout, update: update, st: st, L: L, setPR: setPR, setDensity: setDensity, warm: warm, info: renderer.info,
       render: function () { renderer.render(scene, camera); },
       dispose: function () {
         scene.traverse(function (o) { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(function (m) { m.dispose(); }); });
@@ -1111,10 +1179,14 @@
     arts.forEach(function (a, k) { a.classList.toggle('is-lit', k === i); });
     contents.forEach(function (a, k) { a.classList.toggle('is-lit', k === i); });
   }
+  var sparkBox = { w: 0, h: 0 };
+  function refreshSpark() { var par = spark && spark.offsetParent; if (par) { sparkBox.w = par.clientWidth; sparkBox.h = par.clientHeight; } lastPlaceKey = ''; }
   function place(f) {
     if (!line || !len) return;
     var p = line.getPointAtLength((((f % 1) + 1) % 1) * len);
-    spark.style.left = p.x.toFixed(2) + '%'; spark.style.top = p.y.toFixed(2) + '%';
+    if (!sparkBox.w) refreshSpark();
+    var kx = (p.x * sparkBox.w / 100).toFixed(1), ky = (p.y * sparkBox.h / 100).toFixed(1);   // a compositor transform: moving the spark never triggers layout
+    if (kx + ky !== lastPlaceKey) { lastPlaceKey = kx + ky; spark.style.transform = 'translate3d(' + kx + 'px,' + ky + 'px,0)'; }
     var near = -1, bd = 0.045;
     at.forEach(function (a, i) { var d = Math.abs((((f - a + 1.5) % 1) + 1) % 1 - 0.5); if (d < bd) { bd = d; near = i; } });
     light(near);
@@ -1129,9 +1201,51 @@
     ['pointerleave', 'blur'].forEach(function (ev) { a.addEventListener(ev, function () { hovered = -1; }); });
   });
 
-  /* ───────────────────────── controller ───────────────────────── */
+  /* ───────────────────────── controller ─────────────────────────
+     ONE scheduler drives the WebGL scene. It rides GSAP's ticker (a single requestAnimationFrame for the whole page), which updates the master timeline
+     and Lenis first, so a frame always renders the time the DOM layers were just given: no second clock, no one-frame lag between canvas and HTML.
+     Three states: CINEMATIC (every frame, quality managed), IDLE (finished hero: ~30 fps, full rate while the pointer or scroll is active),
+     and ASLEEP (offscreen, hidden tab, or a still frame already drawn: no callback is registered at all). */
   var gen = null, tl = null, playing = false, seen = true, ptr = { x: 0, y: 0 }, ptrT = { x: 0, y: 0 }, scrollP = 0, uptime = 0, lastNow = 0;
-  var rafId = 0, qt = null;
+  var qt = null, liveLoop = true, lastPlaceKey = '';
+  var bgEl = $('.sv-bg', hero);
+  var DEBUG = /[?&]gdebug\b/.test(location.search);
+  var IDLE_MS = 1000 / 30 - 4;
+  var sched = { on: false, ticker: !!(window.gsap && gsap.ticker), raf: 0, lastTick: 0, lastRender: 0, dirty: false, layoutDirty: false, layoutAt: 0, boostUntil: 0, lastSP: 0, fullRate: true, refresh: 1000 / 60, iv: [], ivN: 0, settle: 0 };
+  var armed = false;   // nothing is scheduled until the warm-up has finished and the intro (or the finished state) has been set up
+  var qm = null;       // the quality manager: a ladder of pixel ratios with hysteresis
+  var perf = { on: DEBUG, dts: [], cpu: [], progs: [], gpu: [], renders: 0, ticks: 0, compileMs: 0, steps: [] };
+
+  function wake() {
+    if (!gen || !armed || sched.on || !seen || document.hidden) return;
+    sched.on = true; sched.lastTick = lastNow = performance.now(); sched.settle = 3;
+    if (sched.ticker) gsap.ticker.add(tick); else sched.raf = requestAnimationFrame(rafTick);
+  }
+  function sleep() {
+    if (!sched.on) return;
+    sched.on = false;
+    if (sched.ticker) gsap.ticker.remove(tick); else { cancelAnimationFrame(sched.raf); sched.raf = 0; }
+  }
+  function rafTick() { sched.raf = 0; if (!sched.on) return; tick(); if (sched.on) sched.raf = requestAnimationFrame(rafTick); }
+  function kick() { sched.dirty = true; wake(); }
+  function boost(ms) { sched.boostUntil = Math.max(sched.boostUntil, performance.now() + ms); }
+
+  function tick() {
+    if (!gen) { sleep(); return; }
+    var now = performance.now(), raw = now - sched.lastTick; sched.lastTick = now; perf.ticks++;
+    // the display's real refresh interval: the median of recent ticks, never allowed to rise (a slow frame is not a slow display)
+    sched.iv[sched.ivN++ % 30] = raw;
+    if (sched.ivN >= 30 && sched.ivN % 30 === 0) { var m = sched.iv.slice().sort(function (a, b) { return a - b; })[15]; sched.refresh = clamp(sched.ivN === 30 ? m : Math.min(sched.refresh, m), 6.5, 34); }
+    if (scrollP !== sched.lastSP) { sched.lastSP = scrollP; boost(500); }
+    var idle = !playing && liveLoop, pending = sched.dirty || sched.layoutDirty || (qm && qm.pending >= 0);
+    if (!playing && !liveLoop && !pending) { sleep(); return; }              // the still frame has been drawn
+    if (idle && !pending) {
+      var busy = now < sched.boostUntil || Math.abs(ptrT.x - ptr.x) > 0.002 || Math.abs(ptrT.y - ptr.y) > 0.002;
+      sched.fullRate = busy;
+      if (!busy && now - sched.lastRender < IDLE_MS) return;
+    } else sched.fullRate = true;
+    frame(now);
+  }
 
   function measure() {
     var h = hero.getBoundingClientRect(), s = spot.getBoundingClientRect();
@@ -1148,25 +1262,90 @@
     return info;
   }
 
-  function frame(now) {
-    var dt = Math.min((now - lastNow) / 1000 || 0, 0.05); lastNow = now;
-    if (!gen) return;
-    uptime += dt;
-    ptr.x += (ptrT.x - ptr.x) * 0.05; ptr.y += (ptrT.y - ptr.y) * 0.05;
-    var s = gen.update(clock.t, uptime, ptr, scrollP);
-    if (flash) {
-      hero.style.setProperty('--flash', s.flash.toFixed(3));
-      hero.style.setProperty('--lift', s.lift.toFixed(3));
-      hero.style.setProperty('--bgA', s.bg.toFixed(3));
-      hero.style.setProperty('--cx', s.cx.toFixed(0) + 'px'); hero.style.setProperty('--cy', s.cy.toFixed(0) + 'px');
-    }
-    // the connector light travels the orbit once the composition exists
-    if (clock.t > 14) { var k = (uptime * 0.04 + scrollP * 0.5); if (hovered >= 0) { /* rests on the hovered service */ place(at[hovered] || 0); } else place(k + (at[0] || 0)); }
-    gen.render();
+  /* layout is queued by the observers and applied here, inside the frame, never synchronously from a callback */
+  var fl = { on: false, o: -1, x: NaN, y: NaN, R: 0, k: 1 };
+  function flashGeom(info) {
+    var far = function (x, y) { return Math.hypot(Math.max(x, info.W - x), Math.max(y, info.H - y)); };
+    fl.R = 0.7 * Math.max(far(info.ix, info.iy), far(info.fx, info.fy)); fl.k = 2 * fl.R / 256; fl.x = NaN; fl.o = -1;
   }
-  function loop(now) { rafId = 0; if (!gen || !seen || document.hidden) return; frame(now); if (liveLoop) rafId = requestAnimationFrame(loop); }
-  var liveLoop = true;
-  function kick() { if (!rafId && gen && seen && !document.hidden) { lastNow = performance.now(); rafId = requestAnimationFrame(loop); } }
+  function relayout(now) {
+    var info = measure();
+    gen.layout(info);   // the orbit nodes live in viewBox units, so measureNodes() is size-independent and runs once
+    flashGeom(info);
+    sched.layoutDirty = false; sched.layoutAt = now; sched.settle = 4; refreshSpark();
+  }
+  /* screen-space light: only opacity and a translate change per frame, on a small pre-rasterised gradient that is scaled once per layout */
+  function paint(s) {
+    var o = Math.round(s.flash * 250) / 250, on = o > 0.004;
+    if (on !== fl.on) { fl.on = on; flash.classList.toggle('is-on', on); if (!on) { fl.o = -1; flash.style.opacity = 0; } }
+    if (on) {
+      if (o !== fl.o) { fl.o = o; flash.style.opacity = o; }
+      if (!(Math.abs(s.cx - fl.x) <= 0.5 && Math.abs(s.cy - fl.y) <= 0.5)) { fl.x = s.cx; fl.y = s.cy; flash.style.transform = 'translate3d(' + (s.cx - fl.R).toFixed(1) + 'px,' + (s.cy - fl.R).toFixed(1) + 'px,0) scale(' + fl.k.toFixed(4) + ')'; }
+    }
+    var bg = Math.round(s.bg * 400) / 400;
+    if (bg !== paint.bg && bgEl) { paint.bg = bg; bgEl.style.opacity = bg; }
+  }
+  paint.bg = -1;
+
+  /* diagnostics only (?gdebug): GPU time per frame from a timer query, where the browser exposes one */
+  var gq = { ext: null, gl: null, open: null, pend: [] };
+  function gpuBegin() {
+    if (gq.ext === null) { gq.gl = gen.renderer.getContext(); gq.ext = (gq.gl.getExtension && gq.gl.getExtension('EXT_disjoint_timer_query_webgl2')) || false; }
+    if (!gq.ext) return;
+    gq.open = gq.gl.createQuery(); gq.gl.beginQuery(gq.ext.TIME_ELAPSED_EXT, gq.open);
+  }
+  function gpuEnd() {
+    if (!gq.ext || !gq.open) return;
+    gq.gl.endQuery(gq.ext.TIME_ELAPSED_EXT); gq.pend.push([gq.open, clock.t]); gq.open = null;
+    while (gq.pend.length) {
+      var e = gq.pend[0];
+      if (!gq.gl.getQueryParameter(e[0], gq.gl.QUERY_RESULT_AVAILABLE)) break;
+      if (!gq.gl.getParameter(gq.ext.GPU_DISJOINT_EXT)) perf.gpu.push([+e[1].toFixed(2), +(gq.gl.getQueryParameter(e[0], gq.gl.QUERY_RESULT) / 1e6).toFixed(2)]);
+      gq.gl.deleteQuery(e[0]); gq.pend.shift();
+    }
+  }
+
+  function frame(now) {
+    var t0 = perf.on ? performance.now() : 0;
+    var dtR = clamp((now - lastNow) / 1000, 0, 0.25); lastNow = now; uptime += dtR;       // real elapsed time, bounded only against a resumed tab
+    sched.dirty = false;
+    if (qm && qm.pending >= 0) { qm.level = qm.pending; qm.pending = -1; gen.setPR(qm.ladder[qm.level]); gen.setDensity(qm.level >= qm.ladder.length - 1 && qm.ladder.length > 2 ? 0.7 : 1); sched.settle = 4; }
+    if (sched.layoutDirty && (now - sched.layoutAt > 100 || !sched.layoutAt)) relayout(now);
+    var kp = 1 - Math.exp(-3.1 * dtR);                                  // = 0.05 per frame at 60 Hz, now independent of the refresh rate
+    ptr.x += (ptrT.x - ptr.x) * kp; ptr.y += (ptrT.y - ptr.y) * kp;
+    var s = gen.update(clock.t, uptime, dtR, ptr, scrollP);
+    paint(s);
+    // the connector light travels the orbit once the composition exists
+    if (clock.t > 14) { var k = (uptime * 0.04 + scrollP * 0.5); if (hovered >= 0) { place(at[hovered] || 0); } else place(k + (at[0] || 0)); }
+    if (perf.on) gpuBegin(); gen.render(); if (perf.on) gpuEnd();
+    sched.lastRender = now; perf.renders++;
+    if (perf.on) { perf.dts.push(dtR * 1000); perf.cpu.push(performance.now() - t0); perf.progs.push(gen.info.programs.length); }
+    adapt(now, dtR);
+  }
+
+  /* ── adaptive resolution: sustained lateness steps down one rung, long smooth stretches (finished hero only) step back up, and a rung that
+        failed right after climbing is never tried again ── */
+  function makeQuality(top, start) {
+    var ladder = [];
+    [1, 0.8, 0.64, 0.5].forEach(function (f) { var v = Math.round(Math.max(0.6, top * f) * 20) / 20; if (ladder.indexOf(v) < 0) ladder.push(v); });
+    var lvl = 0; while (lvl < ladder.length - 1 && ladder[lvl] > start + 0.01) lvl++;
+    return { ladder: ladder, level: lvl, pending: -1, bad: 0, good: 0, changedAt: 0, upAt: -1e9, floorLvl: 0 };
+  }
+  function adapt(now, dtR) {
+    var q = qm; if (!q) return;
+    if (sched.settle > 0) { sched.settle--; return; }
+    var ms = dtR * 1000, tgt = sched.fullRate || playing ? sched.refresh : 1000 / 30, late = ms > tgt * 1.4 + 2;
+    if (late) { q.bad += 1; q.good = 0; } else { q.bad = Math.max(0, q.bad - 0.34); q.good += ms; }
+    if (q.bad >= 6 && now - q.changedAt > 1200) {
+      if (q.level < q.ladder.length - 1) {
+        if (now - q.upAt < 5000) q.floorLvl = q.level + 1;                     // it failed right after a climb: that rung is too heavy for this device
+        q.pending = q.level + 1; perf.steps.push(['down', q.ladder[q.pending], Math.round(now)]);
+      }
+      q.bad = 0; q.good = 0; q.changedAt = now;
+    } else if (!playing && q.level > q.floorLvl && q.good > 7000 && now - q.changedAt > 3000) {
+      q.pending = q.level - 1; q.upAt = now; q.changedAt = now; q.good = 0; perf.steps.push(['up', q.ladder[q.pending], Math.round(now)]);
+    }
+  }
 
   /* The services never depend on the animation having run: this writes the finished state straight into the DOM,
      so a skipped, interrupted, failed or throttled intro can never leave an artwork, node or caption hidden. */
@@ -1243,44 +1422,90 @@
     if (skipBtn) skipBtn.hidden = true;
   }
 
+  /* Device profile. Never the width of the window alone: input type, core count, memory, the GPU's own name, the pixel ratio and the data-saver flag.
+     ?gq=0|1|2 forces a shader tier (for testing); the default is chosen here. */
+  function profile(gpu) {
+    var ua = navigator.userAgent || '', dpr = window.devicePixelRatio || 1, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+    var coarse = window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var mobile = coarse || /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+    var phone = mobile && Math.min(screen.width, screen.height) <= 600;
+    var weak = /Mali-4|Mali-T[0-7]\d\d|Adreno \(TM\) [23]\d\d|PowerVR|SwiftShader|llvmpipe|Software|Basic Render|HD Graphics [2-5]\d{2,3}\b/i.test(gpu || '');
+    var tier = weak ? 0 : (mobile ? ((phone && (cores <= 6 || mem <= 3)) ? 0 : 1) : ((cores >= 6 || mem >= 8) ? 2 : 1));
+    var forced = (location.search.match(/[?&]gq=([012])/) || [])[1]; if (forced !== undefined) tier = +forced;
+    var top = tier >= 2 ? Math.min(dpr, 2) : (tier === 1 ? Math.min(dpr, 1.6) : Math.min(dpr, 1.25));
+    var start = tier >= 2 ? Math.min(dpr, 1.6) : (tier === 1 ? Math.min(dpr, 1.4) : Math.min(dpr, 1.1));
+    var Q = [0.6, 0.85, 1][tier] * (cores <= 4 ? 0.85 : 1);
+    if (lowData) { top = start = 1; Q *= 0.8; }
+    return { tier: tier, small: tier === 0 || phone, phone: phone, top: top, start: Math.min(start, top), Q: Q, gpu: gpu || '' };
+  }
+
+  /* The artworks are heavy to show for the first time (image decode and upload, layer creation, blur filters). Decode the images now and give the layers
+     a two-frame, 2%-opacity raster pass while the intro is still hidden, so the first reveal inside the cinematic costs nothing. Bounded by a timeout. */
+  function prewarmDom() {
+    var imgs = $$('.sv-arts img', hero), done = Promise.all(imgs.map(function (i) { return i.decode ? i.decode().catch(function () {}) : null; }));
+    return Promise.race([done, new Promise(function (r) { setTimeout(r, 1500); })]).then(function () {
+      return new Promise(function (res) {
+        hero.classList.add('sv-prewarm');
+        requestAnimationFrame(function () { requestAnimationFrame(function () { hero.classList.remove('sv-prewarm'); res(); }); });
+      });
+    });
+  }
+
   function start() {
-    if (!webgl()) { flatFallback(); return; }
-    var small = mql.narrow.matches, phone = mql.phone.matches;
-    var Q = phone ? 0.45 : (small ? 0.7 : 1);
-    if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) Q *= 0.8;
+    var env = webgl();
+    if (!env.ok) { flatFallback(); return; }
+    var prof = profile(env.gpu);
     import(THREE_URL).then(function (THREE) {
-      try { gen = createGenesis(THREE, glHost, { quality: Q, small: small }); }
+      try {
+        qm = makeQuality(prof.top, prof.start);
+        gen = createGenesis(THREE, glHost, { quality: prof.Q, small: prof.small, tier: prof.tier, pr: qm.ladder[qm.level] });
+      }
       catch (e) { console.warn('Genesis scene unavailable, showing the static hero.', e && e.message); flatFallback(); return; }
       measureNodes();
-      gen.layout(measure());
+      var info0 = measure(); gen.layout(info0); flashGeom(info0); refreshSpark();
+      sched.layoutAt = performance.now();
       hero.classList.add('is-gl');
       tl = buildTimeline();
       window.__svHero = true;
 
-      if (playIntro) {
-        playing = true;
-        if (phone) tl.timeScale(1.2);
-        tl.play(0);
-        setTimeout(function () { if (playing) skipNow(); }, (END + 25) * 1000);   // a stalled or throttled intro still lands on the finished hero
-      } else {
+      var lastW = hero.clientWidth, lastH = hero.clientHeight;
+      var ro = new ResizeObserver(function () {   // queued: the next scheduled frame lays out and draws. The observer's initial callback and same-size notifications do nothing.
+        if (!gen || (hero.clientWidth === lastW && hero.clientHeight === lastH)) return;
+        lastW = hero.clientWidth; lastH = hero.clientHeight; sched.layoutDirty = true; boost(400); wake();
+      });
+      ro.observe(hero);
+      new IntersectionObserver(function (en) {
+        seen = en[0].isIntersecting;
+        if (seen) wake(); else sleep();
+        // scrolled well past while it was still playing: stop wasting frames, land on the finished state
+        if (!seen && playing) skipNow();
+      }, { threshold: 0 }).observe(hero);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) sleep(); else wake(); });
+      window.addEventListener('pagehide', function (e) { if (e.persisted) return; sleep(); ro.disconnect(); if (gen) gen.dispose(); });
+      gen.renderer.domElement.addEventListener('webglcontextlost', function (e) { e.preventDefault(); sleep(); hero.classList.remove('is-gl'); hero.classList.add('is-flat'); if (playing) skipNow(); gen = null; });
+
+      // Repeat visit, reduced motion or data saving: the finished page is shown at once; only the canvas waits for the warm-up.
+      if (!playIntro) {
         showFinal();
         if (!S7.motion || lowData) skipBtn.hidden = true;   // no cinematic to replay for reduced motion / data saving
         liveLoop = S7.motion && !lowData;   // reduced motion / data saving: one still frame, no loop
       }
-      kick();
-      if (!liveLoop) { requestAnimationFrame(function () { frame(performance.now()); }); }
-
-      var ro = new ResizeObserver(function () { if (gen) { gen.layout(measure()); measureNodes(); if (!rafId) kick(); frame(performance.now()); } });
-      ro.observe(hero);
-      new IntersectionObserver(function (en) {
-        seen = en[0].isIntersecting;
-        if (seen) kick();
-        // scrolled well past while it was still playing: stop wasting frames, land on the finished state
-        if (!seen && playing) skipNow();
-      }, { threshold: 0 }).observe(hero);
-      document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
-      window.addEventListener('pagehide', function (e) { if (e.persisted) return; if (rafId) cancelAnimationFrame(rafId); ro.disconnect(); if (gen) gen.dispose(); });
-      gen.renderer.domElement.addEventListener('webglcontextlost', function (e) { e.preventDefault(); hero.classList.remove('is-gl'); hero.classList.add('is-flat'); if (playing) skipNow(); gen = null; });
+      // The intro begins only when every program is compiled and every buffer is on the GPU (bounded: a stalled compile never blocks the page).
+      glHost.style.visibility = 'hidden';
+      var guard = new Promise(function (res) { setTimeout(function () { res(-1); }, 5000); });
+      Promise.race([gen.warm(), guard]).catch(function () { return -1; }).then(function (ms) { perf.compileMs = ms; return prewarmDom(); }).catch(function () {}).then(function () {
+        if (DEBUG) console.info('[genesis] warm-up ' + Math.round(perf.compileMs) + ' ms, tier ' + prof.tier + ', gpu "' + prof.gpu + '", pr ' + qm.ladder[qm.level] + ', ladder ' + qm.ladder.join('/'));
+        glHost.style.visibility = '';
+        if (!gen) return;
+        if (playIntro) {
+          playing = true;
+          if (prof.phone) tl.timeScale(1.2);
+          tl.play(0);
+          setTimeout(function () { if (playing) skipNow(); }, (END + 25) * 1000);   // a stalled or throttled intro still lands on the finished hero
+          if (!seen) skipNow();   // scrolled away while the scene was warming up
+        }
+        armed = true; kick();
+      });
     }).catch(function (e) {
       console.warn('Three.js could not be loaded, showing the static hero.', e && e.message);
       flatFallback();
@@ -1355,7 +1580,7 @@
       else if (tl) { // replay
         root.classList.add('sv-gen'); hero.classList.remove('is-done'); skipBtn.textContent = 'Skip intro'; skipBtn.setAttribute('aria-label', 'Skip the opening animation');
         if (window.scrollY > 4) { if (S7.lenis) S7.lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0); }
-        playing = true; liveLoop = true; tl.restart(); kick();
+        playing = true; liveLoop = true; if (qm) { qm.bad = 0; qm.good = 0; } tl.restart(); kick();
       }
     });
   }
@@ -1365,7 +1590,7 @@
     hero.addEventListener('pointermove', function (e) {
       if (mql.narrow.matches) return;
       var r = hero.getBoundingClientRect(); ptrT.x = (e.clientX - r.left) / r.width - 0.5; ptrT.y = (e.clientY - r.top) / r.height - 0.5;
-      hero.style.setProperty('--mx', ((ptrT.x + 0.5) * 100).toFixed(0) + '%'); hero.style.setProperty('--my', ((ptrT.y + 0.5) * 100).toFixed(0) + '%');
+      boost(900);
       // the artworks float at their own depth
       if (!playing && window.gsap) {
         if (!qt) qt = arts.map(function (a, i) {
@@ -1386,6 +1611,6 @@
     ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: function (self) { if (pinTrig) return; scrollP = self.progress; glHost.style.opacity = (1 - self.progress * 0.75).toFixed(3); } });
   }
 
-  S7.genesis = { seek: function (t) { if (tl) { playing = false; tl.pause(); tl.time(t); clock.t = t; kick(); } }, skip: skipNow, get state() { return gen ? gen.st : null; } };
+  S7.genesis = { get t() { return clock.t; }, get perf() { return perf; }, get gen() { return gen; }, get quality() { return qm; }, get sched() { return sched; }, seek: function (t) { if (tl) { playing = false; tl.pause(); tl.time(t); clock.t = t; kick(); } }, skip: skipNow, get state() { return gen ? gen.st : null; } };
   start();
 })();

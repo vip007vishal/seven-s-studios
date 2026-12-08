@@ -40,7 +40,7 @@
 .sv-node b { position: absolute; left: 50%; top: -22px; translate: -50% 0; color: #9EA0AE; font: 500 11px/1 var(--f-mono); letter-spacing: 0.1em; text-shadow: 0 0 6px #03040E, 0 0 2px #03040E; transition: color 400ms; }
 .sv-node.is-lit { box-shadow: 0 0 0 1.5px #A98BEF, 0 0 0 11px rgba(109, 32, 245, 0.34), 0 0 22px 6px rgba(109, 32, 245, 0.4); }
 .sv-node.is-lit b { color: #A98BEF; }
-.sv-spark { position: absolute; z-index: 5; width: 7px; height: 7px; translate: -50% -50%; border-radius: 50%; background: #F4F4F6; box-shadow: 0 0 0 5px rgba(169, 139, 239, 0.28), 0 0 18px 4px rgba(169, 139, 239, 0.7); opacity: 0; pointer-events: none; }
+.sv-spark { position: absolute; left: 0; top: 0; z-index: 5; will-change: transform; width: 7px; height: 7px; translate: -50% -50%; border-radius: 50%; background: #F4F4F6; box-shadow: 0 0 0 5px rgba(169, 139, 239, 0.28), 0 0 18px 4px rgba(169, 139, 239, 0.7); opacity: 0; pointer-events: none; }
 
 /* the six artworks: placed by their centres, each at its own depth and tilt */
 @property --fy { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -92,6 +92,8 @@
 
 /* the calm final state: the artwork floats on its own slow rhythm */
 @keyframes sv-float { 0%, 100% { --fy: 0px; } 50% { --fy: -9px; } }
+/* the hidden pre-raster pass that runs while the intro is still waiting to begin (see prewarmDom) */
+.sv-prewarm .sv-art, .sv-prewarm .sv-card, .sv-prewarm .sv-build > *, .sv-prewarm .sv-build svg * { visibility: visible !important; opacity: 0.02 !important; }
 .sv-hero.is-done:not(.is-flat) .sv-art { animation: sv-float 7.5s ease-in-out infinite; }
 .sv-hero.is-done .sv-art--web { animation-duration: 8.6s; animation-delay: -2s; }
 .sv-hero.is-done .sv-art--app { animation-duration: 6.4s; animation-delay: -4s; }
@@ -135,9 +137,12 @@
 /* service index, docked to the foot of the hero */
 
 /* the cinematic layer: one canvas behind the type and the artwork, a screen-space flash for the release */
-.sv-gl { position: absolute; inset: 0; z-index: 0; pointer-events: none; transition: opacity 600ms; }
+.sv-gl { position: absolute; inset: 0; z-index: 0; pointer-events: none; transition: opacity 600ms; contain: layout paint; }
 .sv-gl canvas { display: block; width: 100% !important; height: 100% !important; }
-.sv-flash { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: var(--flash, 0); mix-blend-mode: screen; background: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), rgba(244, 244, 246, 0.96) 0, rgba(169, 139, 239, 0.72) 12%, rgba(109, 32, 245, 0.36) 36%, transparent 70%); }
+.sv-flash { position: absolute; left: 0; top: 0; width: 256px; height: 256px; z-index: 2; pointer-events: none; visibility: hidden; opacity: 0; transform-origin: 0 0; mix-blend-mode: screen;
+  /* a 256px gradient, rasterised once and scaled/translated on the compositor: the flash never repaints. Stops are the original 12% / 36% / 70% of the far-corner distance, re-expressed as a fraction of the 70% radius. */
+  background: radial-gradient(closest-side, rgba(244, 244, 246, 0.96) 0, rgba(169, 139, 239, 0.72) 17.14%, rgba(109, 32, 245, 0.36) 51.43%, transparent 100%); }
+.sv-flash.is-on { visibility: visible; will-change: transform, opacity; }
 .sv-flat-s { display: none; position: absolute; inset: 0; width: 60%; margin: auto; }
 .sv-hero.is-flat .sv-flat-s, html:not(.sv-js) .sv-flat-s { display: block; }
 .sv-hero.is-flat .sv-skip { display: none; }
@@ -158,6 +163,7 @@ html.sv-gen body.page-services .site-nav { opacity: 0; transform: translateY(-14
 .sv-gen .sv-copy > *, .sv-gen .sv-title .mask > span, .sv-gen .sv-art, .sv-gen .sv-node, .sv-gen .sv-spark { visibility: hidden; }
 .sv-gen .sv-line, .sv-gen .sv-guide, .sv-gen .sv-trail { opacity: 0; }
 .sv-gen .sv-gl { opacity: 1; }
+.sv-gen .sv-bg { will-change: opacity; }
 
 @media (max-width: 1100px) {
   .sv-title { font-size: clamp(2.4rem, 5.4vw, 5.6rem); }
