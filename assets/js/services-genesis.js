@@ -592,7 +592,7 @@
     }
     function warp(t) { return prof(t, 5); }   // the core's own tumble
     /* peak speed multipliers per rotation mode (relative to each ring's base rate and its own direction) */
-    var M_SPIN = 12, M_ROLL = 14.3, M_PIVOT = 14.8, M_SUB = 10, M_BG = 18;
+    var M_SPIN = 14.4, M_ROLL = 17.2, M_PIVOT = 17.8, M_SUB = 12, M_BG = 18;
     function ringState(t, i) {   // intact only up to the release: afterwards the rings exist only as debris (see updatePieces) and never re-form
       var form = out3(seg(t, 3.0 + 0.45 * i, 4.5 + 0.45 * i));
       return { s: 0.35 + 0.65 * form, o: t <= BANG ? form : 0, form: form };
@@ -1032,8 +1032,8 @@
       var instab = t < BANG ? sm(seg(t, INS0, BANG)) : 0;
       z += impact * 0.5 * (z / 6.7);
       var amp = 0.006 * instab * instab;
-      shk.set(Math.sin(t * 47.0) * Math.sin(t * 13.1) * amp, Math.sin(t * 41.0 + 1.3) * Math.cos(t * 19.0) * amp, 0);
-      if (a > 0) { var ring = 0.05 * Math.exp(-a * 6.0) * (1 - Math.exp(-a * 60)); shk.x += Math.sin(a * 31 + 0.4) * ring; shk.y += Math.sin(a * 23 + 2.0) * ring * 0.8; }   // a short damped oscillation, not a rattle
+      shk.set(Math.sin(t * 63.0) * Math.sin(t * 17.7) * amp, Math.sin(t * 55.0 + 1.3) * Math.cos(t * 25.5) * amp, 0);
+      if (a > 0) { var ring = 0.05 * Math.exp(-a * 6.0) * (1 - Math.exp(-a * 60)); shk.x += Math.sin(a * 42 + 0.4) * ring; shk.y += Math.sin(a * 31 + 2.0) * ring * 0.8; }   // a short damped oscillation, not a rattle
       var pull = eio(seg(t, BANG + 0.45, BANG + 3.15));
       var el = mix(0.2, L.el, sm(seg(t, CAM_A, BANG + 2.55)));
       var fin = sm(seg(t, 13.5 + D, END));
