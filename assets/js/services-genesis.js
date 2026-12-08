@@ -19,6 +19,7 @@
   /* Cinematic timing. BANG is the release; everything after it is the original choreography shifted by D, so the post-burst pacing is unchanged.
      The build-up has four phases: formation (to ~5.4), rotational acceleration (ACC0 -> PEAK), energy overload (INS0 -> BANG) and a held peak-speed crescendo (PEAK -> BANG). */
   var BANG = 12.35, D = BANG - 9.45, END = 16 + D;   // END ~ 18.9 s on desktop
+  var SHK_T = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0.08], [0, 0, 0, 0, 0.3]];   // the three shock fronts' start delays (SHK[n][4] inside the scene), for the sound
   var ACC0 = 4.6, PEAK = BANG - 1.0, INS0 = BANG - 4.0, COMP0 = BANG - 2.0, CAM_A = 5.2, CAM_B = 9.6;
   var clock = { t: 0 };
   var lowData = !!(navigator.connection && navigator.connection.saveData);
@@ -27,7 +28,7 @@
   var playIntro = S7.motion && !lowData && !seenBefore;
   var mql = { narrow: window.matchMedia('(max-width: 900px)'), phone: window.matchMedia('(max-width: 600px)') };
 
-  var skipBtn = $('.sv-skip', hero), flash = $('.sv-flash', hero);
+  var skipBtn = $('.sv-skip', hero), flash = $('.sv-flash', hero), soundBtn = $('.sv-sound', hero), AU = window.S7Audio && window.S7Audio.supported ? window.S7Audio : null;
   var arts = $$('.sv-art', hero), nodes = $$('.sv-node', hero), contents = [];   // the disciplines panel fills this once it is built
   var svg = $('.sv-orbit', hero), line = $('.sv-line', svg), spark = $('.sv-spark', hero);
 
@@ -1056,7 +1057,7 @@
 
     /* ── frame update: everything is a function of t ── */
     var flowAcc = 0;
-    var st = { rot: 0, flash: 0, lift: 0, bg: 0.1, cx: 0, cy: 0, vis: true };
+    var st = { spin: 1, rot: 0, flash: 0, lift: 0, bg: 0.1, cx: 0, cy: 0, vis: true };
     function update(t, uptime, dt, ptr, scroll) {
       var a = t - BANG;
       var light = sm(seg(t, 0.7, 2.0)), awake = sm(seg(t, 1.5, 3.0)), instab = sm(seg(t, INS0, BANG)), comp = a > 0 ? 0 : sm(seg(t, COMP0, BANG));
@@ -1110,7 +1111,7 @@
       if (t >= END - 0.001) { if (upEnd < 0) upEnd = uptime; tR = END + (uptime - upEnd); } else upEnd = -1;   // the profile continues past END, so the hand-over to the idle rotation has no jump
       updateRings(t, a > 0 ? 0 : instab, energy, tR);
       updateArcs(t, a > 0 ? 0 : clamp((instab - 0.25) * 1.6, 0, 1) * (1 - comp * 0.5));
-      var bgSpin = 0.12 * prof(tR, M_BG) + 0.6 * out3(seg(tR - BANG, 0, 0.6)); dustU.uSpin.value = bgSpin; st.rot = bgSpin * 28.6;   // the same profile as the rings, plus a short rotational impulse at the release; st.rot (deg) turns the CSS glow layers
+      var bgSpin = 0.12 * prof(tR, M_BG) + 0.6 * out3(seg(tR - BANG, 0, 0.6)); dustU.uSpin.value = bgSpin; st.spin = prof(tR, M_SPIN); st.rot = bgSpin * 28.6;   // the same profile as the rings, plus a short rotational impulse at the release; st.rot (deg) turns the CSS glow layers
        haze.rotation.z = bgSpin * 0.12; halo.rotation.z = -bgSpin * 0.08;   // the starfield and the haze turn with the build-up and into the burst
       dustU.uAttract.value = a > 0 ? 0 : sm(seg(t, 2.4, BANG - 0.25)); dustU.uVis.value = 0.12 + 0.88 * sm(seg(t, 0.2, 2.5)); dustU.uAge.value = a;
       // explosion
@@ -1444,6 +1445,7 @@
     ptr.x += (ptrT.x - ptr.x) * kp; ptr.y += (ptrT.y - ptr.y) * kp;
     var s = gen.update(clock.t, uptime, dtR, ptr, scrollP);
     paint(s);
+    if (AU) AU.sync(clock.t, playing, tl ? tl.timeScale() : 1, s.spin);   // sound follows the same master time
     // the connector light travels the orbit once the composition exists
     if (clock.t > 14) { var k = (uptime * 0.04 + scrollP * 0.5); if (hovered >= 0) { place(at[hovered] || 0); } else place(k + (at[0] || 0)); }
     if (perf.on) gpuBegin(); gen.render(); if (perf.on) gpuEnd();
@@ -1494,6 +1496,7 @@
   }
   function finish() {
     playing = false;
+    if (AU) AU.stop(2.4);   // the tail rings out; a skip has already cut it short
     settleDom();
     root.classList.remove('sv-gen');
     try { sessionStorage.setItem(STORE, '1'); } catch (e) {}
@@ -1539,7 +1542,7 @@
     clock.t = END;
     finish();
   }
-  function skipNow() { if (tl && playing) { tl.progress(1, true); clock.t = END; finish(); kick(); } }
+  function skipNow() { if (tl && playing) { if (AU) AU.stop(0.35); tl.progress(1, true); clock.t = END; finish(); kick(); } }
 
   function flatFallback() {
     if (tl) { tl.kill(); tl = null; }
@@ -1549,6 +1552,7 @@
     window.__svHero = true;
     if (S7.motion && line) { measureNodes(); place(at[0] || 0); spark.style.opacity = 1; }
     if (skipBtn) skipBtn.hidden = true;
+    if (soundBtn) soundBtn.hidden = true;
   }
 
   /* Device profile. Never the width of the window alone: input type, core count, memory, the GPU's own name, the pixel ratio and the data-saver flag.
@@ -1609,14 +1613,14 @@
         // scrolled well past while it was still playing: stop wasting frames, land on the finished state
         if (!seen && playing) skipNow();
       }, { threshold: 0 }).observe(hero);
-      document.addEventListener('visibilitychange', function () { if (document.hidden) sleep(); else wake(); });
+      document.addEventListener('visibilitychange', function () { if (AU) AU.hold(document.hidden); if (document.hidden) sleep(); else wake(); });
       window.addEventListener('pagehide', function (e) { if (e.persisted) return; sleep(); ro.disconnect(); if (gen) gen.dispose(); });
       gen.renderer.domElement.addEventListener('webglcontextlost', function (e) { e.preventDefault(); sleep(); hero.classList.remove('is-gl'); hero.classList.add('is-flat'); if (playing) skipNow(); gen = null; });
 
       // Repeat visit, reduced motion or data saving: the finished page is shown at once; only the canvas waits for the warm-up.
       if (!playIntro) {
         showFinal();
-        if (!S7.motion || lowData) skipBtn.hidden = true;   // no cinematic to replay for reduced motion / data saving
+        if (!S7.motion || lowData) skipBtn.hidden = true; if (soundBtn) soundBtn.hidden = true;   // no cinematic to replay for reduced motion / data saving
         liveLoop = S7.motion && !lowData;   // reduced motion / data saving: one still frame, no loop
       }
       // The intro begins only when every program is compiled and every buffer is on the GPU (bounded: a stalled compile never blocks the page).
@@ -1709,9 +1713,22 @@
       else if (tl) { // replay
         root.classList.add('sv-gen'); hero.classList.remove('is-done'); skipBtn.textContent = 'Skip intro'; skipBtn.setAttribute('aria-label', 'Skip the opening animation');
         if (window.scrollY > 4) { if (S7.lenis) S7.lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0); }
-        playing = true; liveLoop = true; if (qm) { qm.bad = 0; qm.good = 0; } tl.restart(); kick();
+        if (AU) AU.stop(0.2); playing = true; liveLoop = true; if (qm) { qm.bad = 0; qm.good = 0; } tl.restart(); kick();
       }
     });
+  }
+  if (soundBtn) {
+    if (!AU) soundBtn.hidden = true;
+    else {
+      AU.config({ BANG: BANG, D: D, END: END, ACC0: ACC0, PEAK: PEAK, INS0: INS0, COMP0: COMP0, SHK: SHK_T, small: mql.narrow.matches });
+      var paintSound = function (on) { soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); soundBtn.setAttribute('aria-label', on ? 'Sound on, turn sound off' : 'Sound off, turn sound on'); soundBtn.classList.toggle('is-on', on); };
+      paintSound(false);
+      soundBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (AU.enabled) { AU.disable(); paintSound(false); } else if (AU.enable()) { paintSound(true); kick(); } else soundBtn.hidden = true;
+      });
+      soundBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    }
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') skipNow(); });
   hero.addEventListener('pointerdown', function (e) { if (playing && !e.target.closest('a, button')) skipNow(); });

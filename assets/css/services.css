@@ -150,11 +150,19 @@
 .sv-flash.is-on { visibility: visible; will-change: transform, opacity; }
 .sv-flat-s { display: none; position: absolute; inset: 0; width: 60%; margin: auto; }
 .sv-hero.is-flat .sv-flat-s, html:not(.sv-js) .sv-flat-s { display: block; }
-.sv-hero.is-flat .sv-skip { display: none; }
+.sv-hero.is-flat .sv-skip, .sv-hero.is-flat .sv-sound { display: none; }
 .sv-hero::after { content: ""; position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(109, 32, 245, 0.7), transparent); pointer-events: none; }
 
 .sv-skip { position: absolute; z-index: 130; right: var(--gutter); top: calc(var(--nav-h) + 8px); padding: 8px 14px; border: 1px solid var(--line); border-radius: 99px; background: rgba(3, 4, 14, 0.5); color: var(--muted); cursor: pointer; transition: color var(--d-micro), border-color var(--d-micro), opacity var(--d-ui); }
 .sv-skip:hover, .sv-skip:focus-visible { color: var(--soft-white); border-color: var(--violet); }
+.sv-sound { position: absolute; z-index: 130; right: var(--gutter); top: calc(var(--nav-h) + 52px); width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: rgba(3, 4, 14, 0.5); color: var(--muted); cursor: pointer; transition: color var(--d-micro), border-color var(--d-micro), opacity var(--d-ui); }
+.sv-sound[hidden] { display: none; }
+.sv-sound:hover, .sv-sound:focus-visible, .sv-sound.is-on { color: var(--soft-white); border-color: var(--violet); }
+.sv-sound .sv-snd-w { display: none; }
+.sv-sound.is-on .sv-snd-w { display: inline; }
+.sv-sound.is-on .sv-snd-x { display: none; }
+.sv-hero.is-done .sv-sound { opacity: 0.55; }
+.sv-hero.is-done .sv-sound:hover, .sv-hero.is-done .sv-sound:focus-visible, .sv-hero.is-done .sv-sound.is-on { opacity: 1; }
 .sv-hero.is-done .sv-skip { opacity: 0.55; }
 .sv-hero.is-done .sv-skip:hover, .sv-hero.is-done .sv-skip:focus-visible { opacity: 1; }
 .arrow--down { transition: transform var(--d-ui) var(--ease-out); }
@@ -178,11 +186,13 @@ html.sv-gen body.page-services .site-nav { opacity: 0; transform: translateY(-14
 /* tablet and phone: type first, then the core with its ring of nodes, then the six artworks as an ordered, connected sequence */
 @media (max-width: 900px) {
   .sv-hero.is-done .sv-skip { top: auto; right: auto; left: var(--gutter); bottom: 12px; }
+  .sv-hero.is-done .sv-sound { top: auto; right: auto; left: calc(var(--gutter) + 138px); bottom: 12px; }
   .sv-hero { min-height: 0; padding-bottom: 28px; }
   .sv-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 0; padding-top: 14px; }
   .sv-copy { display: block; position: relative; z-index: 3; max-width: 760px; }
   .sv-title, .sv-cta { grid-area: auto; justify-self: auto; align-self: auto; }
   .sv-hero .sv-skip { top: 14px; }
+  .sv-hero .sv-sound { top: 52px; }
   .sv-title { display: block; text-align: left; margin: 0 0 clamp(18px, 3vh, 30px); font-size: clamp(2.9rem, 10.4vw, 6.4rem); line-height: 0.94; }
   .sv-line2 { padding-left: 0.5em; }
   .sv-const { grid-area: auto; min-height: 0; margin: 0; }
