@@ -47,11 +47,13 @@
     'float vn(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);',
     ' return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x), mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),',
     '            mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x), mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }',
-    'float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s; }'
+    'float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s; }',
+    'float fbm3(vec3 p){ float a=.5,s=0.; for(int i=0;i<3;i++){ s+=a*vn(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s*1.143; }',
+    'float fbm2(vec3 p){ return (.5*vn(p)+.25*vn(p*2.03+vec3(1.7,9.2,3.1)))*1.333; }'
   ].join('\n');
 
   var FLOWFN = 'float coreFlow(vec3 d){ return fbm(d*2.1+vec3(uFlow*.17,uFlow*.1,-uFlow*.13)); }';   // one current field, shared by the surface and the inner source
-  var CORE_V = [
+  var LOGO_V = [
     'uniform float uTime, uInstab, uEnergy, uDef, uSee, uFlow; varying vec3 vN, vP, vV;', NOISE,
     // broad, smooth "pressure" displacement: two low-frequency layers plus a slow breath. Normals are rebuilt from the displaced surface.
     'vec3 dsp(vec3 p){ float a1=.07+.15*uInstab+.04*uEnergy, a2=.025+.07*uInstab;',
@@ -63,7 +65,7 @@
     ' else { float d=fbm(p*1.6+uTime*.3); p*=1.0+(d-.5)*(.05+.2*uInstab); }',
     ' vec4 mv=modelViewMatrix*vec4(p,1.); vN=normalize(normalMatrix*nrm); vP=position; vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }'
   ].join('\n');
-  var CORE_F = [
+  var LOGO_F = [
     'uniform float uTime, uEnergy, uInstab, uCompress, uClip, uFace, uRim, uSee, uFlow, uRel; varying vec3 vN, vP, vV;', NOISE, FLOWFN,
     'void main(){ if(vP.y>uClip) discard; vec3 N=normalize(vN), V=normalize(vV); float f=max(dot(N,V),0.);',
     ' vec3 q=vP*1.7; float gi=coreFlow(normalize(vP));',
@@ -97,15 +99,95 @@
     ' float al=mix(.64,1.,pow(1.-f,.75)); al=clamp(al+.2*chan+.2*uInstab+.1*uCompress,0.,1.); al*=1.-.5*uRel; gl_FragColor=vec4(c,mix(1.,al,uSee)); }'
   ].join('\n');
 
-  /* the inner source: a bright, swirling light that shows through the plasma skin */
+  /* ── primordial core ──
+     Heat ramp shared by the surface and the nucleus so the transition from white-hot centre to deep indigo is one continuous scale. */
+  var RAMP = [
+    'vec3 ramp(float h){ vec3 c=mix(vec3(.025,.008,.1),vec3(.15,.035,.4),smoothstep(0.,.22,h));',
+    ' c=mix(c,vec3(.34,.08,.8),smoothstep(.16,.52,h)); c=mix(c,vec3(.56,.26,.95),smoothstep(.45,.9,h));',
+    ' c=mix(c,vec3(.84,.74,1.),smoothstep(.85,1.3,h)); return mix(c,vec3(1.,.975,1.),smoothstep(1.25,1.8,h)); }'
+  ].join('\n');
+
+  /* core-specific vertex shader: broad pressure bulges, slow travelling waves and local disturbances, all smooth, with normals rebuilt analytically from the displaced surface */
+  var CORE_V = [
+    'uniform float uTime, uInstab, uEnergy, uDef, uFlow, uCompress; varying vec3 vN, vP, vV, vVo; varying float vD;', NOISE,
+    'vec3 dsp(vec3 p){ float T=uFlow; vec3 n=normalize(p);',
+    ' float a1=.08+.1*uInstab+.03*uEnergy, a2=.03+.045*uInstab;',
+    ' float d1=vn(p*.9+vec3(T*.11,0.,T*.07)), d2=vn(p*1.7-vec3(0.,T*.16,T*.1));',
+    ' float w1=sin(dot(n,vec3(.62,.55,.56))*3.3-T*.7)*(.016+.032*uInstab);',
+    ' float w2=sin(dot(n,vec3(-.5,.3,.81))*4.1+T*.55+1.7)*(.01+.024*uInstab);',
+    ' float d3=(vn(p*3.2+vec3(T*.21,T*.13,-T*.18))-.5)*(.016+.055*uInstab*uInstab+.02*uCompress);',
+    ' float k=(d1-.5)*a1*2.+(d2-.5)*a2*2.+w1+w2+d3+.018*sin(uTime*1.3);',
+    ' return p*(1.+uDef*k); }',
+    'void main(){ vec3 n0=normalize(position); vec3 up=abs(n0.y)<.99?vec3(0.,1.,0.):vec3(1.,0.,0.); vec3 t1=normalize(cross(up,n0)), t2=cross(n0,t1); float r=length(position), e=.03;',
+    ' vec3 P0=dsp(position), P1=dsp(normalize(n0+t1*e)*r), P2=dsp(normalize(n0+t2*e)*r); vec3 nrm=normalize(cross(P1-P0,P2-P0));',
+    ' vD=length(P0)/r-1.; vec4 mv=modelViewMatrix*vec4(P0,1.); vN=normalize(normalMatrix*nrm); vP=position; vV=normalize(-mv.xyz); vVo=vV*mat3(modelViewMatrix); gl_Position=projectionMatrix*mv; }'
+  ].join('\n');
+
+  /* core surface: layered, counter-flowing domain-warped plasma. Large slow masses are twisted and sheared by a faster convective layer; a dark crust lets
+     heat through where it thins, a deeper layer shifts with the view for parallax depth, and the nucleus behind lifts the colour of the plasma in front of it. */
+  var CORE_F = [
+    'uniform float uTime, uEnergy, uInstab, uCompress, uDef, uFlow, uRel, uNuc; varying vec3 vN, vP, vV, vVo; varying float vD;', NOISE, RAMP,
+    'mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }',
+    'void main(){ vec3 N=normalize(vN), V=normalize(vV), Vo=normalize(vVo); float f=max(dot(N,V),0.);',
+    ' float T=uFlow, bld=uDef, ins=uInstab; vec3 d=normalize(vP);',
+    ' vec3 S=vP*2.; float sb=dot(S,Vo); float win=1.-smoothstep(.15,1.15,sqrt(max(dot(S,S)-sb*sb,0.)));',   // how directly the nucleus lies behind this fragment
+    ' float ws=1.+1.2*ins+.4*bld; vec3 q=d*1.35;',
+    '#ifdef HQ',
+    ' vec3 w1=vec3(fbm3(q+vec3(0.,T*.05,0.)),fbm3(q+vec3(5.2,1.3+T*.04,0.)),fbm3(q+vec3(2.7,0.,8.1-T*.05)))-.5;',
+    '#else',
+    ' vec3 w1=vec3(fbm2(q+vec3(0.,T*.05,0.)),vn(q*1.6+vec3(5.2,T*.05,0.)),vn(q*1.3+vec3(2.7,0.,8.-T*.05)))-.5;',
+    '#endif',
+    ' vec3 q1=q; q1.xz=rot(w1.y*3.2*ws)*q1.xz; q1.yz=rot(w1.x*2.6*ws)*q1.yz; q1+=w1*1.5*ws;',    // spatially varying twist: currents swirl, split and merge
+    ' vec3 qq=q1*2.4;',
+    '#ifdef HQ',
+    ' vec3 w2=vec3(fbm3(qq+vec3(-T*.16,T*.12,0.)),fbm3(qq+vec3(4.,T*.14,-T*.1)),fbm3(qq+vec3(1.,-T*.1,7.+T*.18)))-.5;',   // faster layer flowing against the large masses
+    '#else',
+    ' vec3 w2=vec3(fbm2(qq+vec3(-T*.16,T*.12,0.)),vn(qq*1.4+vec3(4.,T*.14,-T*.1)),vn(qq*1.2+vec3(1.,-T*.1,7.+T*.18)))-.5;',
+    '#endif',
+    ' vec3 q2=q1+w2*(.5+.45*bld+.55*ins);',
+    ' float mass=fbm3(q2*1.1+vec3(0.,0.,T*.03)); float conv=fbm3(q2*3.1+vec3(0.,-T*.28,T*.2));',
+    ' float crust=smoothstep(.36,.6,mass+(conv-.5)*.3), hot=1.-crust;',
+    ' float rd=1.-abs(2.*fbm3(q2*2.2+vec3(-T*.1,T*.22,3.))-1.); float env=.5+.5*sin(T*.5+vn(q1*.9+4.)*6.2832); env*=env;',   // channels that ignite, travel and fade out
+    ' float ch=pow(rd,9.)*env;',
+    '#ifdef HQ',
+    ' float deep=pow(fbm3((q2-Vo*.6)*1.7+vec3(0.,T*.2,11.)),1.7)*1.7;',
+    '#else',
+    ' float deep=pow(vn((q2-Vo*.6)*2.1+vec3(0.,T*.2,11.)),1.7)*1.7;',
+    '#endif',
+    ' float hs=.1+.5*hot*(.45+.8*conv)+ch*(.55+1.4*ins+.5*bld);',
+    ' hs=mix(hs,max(hs,deep*.8),crust*.6);',                                      // deeper heat shows through the thin crust
+    ' hs+=win*win*uNuc*(.6*hot+.15)*(.6+.5*conv);',                                   // the nucleus lights the plasma in front of it, strongest through thin crust
+    ' float h=hs*(.45+.65*uNuc)*(.72+.28*f)+uCompress*.15+max(vD,0.)*1.1*(.3+ins)+uRel*1.5+uEnergy*.05;',   // stretched (bulging) skin runs hotter
+    ' vec3 c=ramp(h); float fine=vn(q2*7.+vec3(T*.12,0.,0.)); c*=.88+.24*fine; c=c/(1.+max(c.r,max(c.g,c.b))*.08);',
+    ' float al=mix(.74,.97,crust)*(.4+.6*bld); al=mix(al,1.,pow(1.-f,2.5)*.55);',
+    ' al*=1.-.78*win*clamp(uNuc,0.,1.)*(.55+.45*hot); al*=1.-.5*uRel;',
+    // at release the cooler plasma is consumed first and the hottest regions burn out white
+    ' float dis=mass*.7+hot*.25+(conv-.5)*.2; float thr=uRel*1.25-.15; if(dis<thr) discard;',
+    ' c+=vec3(1.,.95,1.)*(1.-smoothstep(0.,.09,dis-thr))*uRel*1.5;',
+    ' gl_FragColor=vec4(c,al); }'
+  ].join('\n');
+
+  /* the nucleus: an analytically integrated compact white-hot source plus a short turbulent march through the surrounding plasma body */
+  var INNER_V = 'varying vec3 vP, vVo; void main(){ vP=normal; vec4 mv=modelViewMatrix*vec4(position,1.); vVo=normalize(-mv.xyz)*mat3(modelViewMatrix); gl_Position=projectionMatrix*mv; }';
   var INNER_F = [
-    'varying vec3 vN, vV, vP; uniform float uI, uTime, uFlow;', NOISE, FLOWFN,
-    // a soft nucleus, not a dot: a wide Gaussian body, two parallax-offset turbulence lookups for depth inside the light, and the same current field the surface reads
-    'void main(){ vec3 N=normalize(vN), V=normalize(vV); float f=max(dot(N,V),0.); float r=sqrt(max(1.-f*f,0.)); float g=coreFlow(normalize(vP));',
-    ' float sw=fbm(vP*2.4+V*.6+vec3(uFlow*.3,0.,uFlow*.17)); float sw2=fbm(vP*4.6-V*1.1+vec3(0.,uFlow*.24,0.));',
-    ' float body=exp(-r*r*2.6); float k=body*(.55+.7*sw+.3*sw2)*(.55+.9*g);',
-    ' vec3 c=mix(vec3(.16,.05,.5),vec3(.5,.24,.95),smoothstep(0.,.6,k)); c=mix(c,vec3(.8,.7,1.),smoothstep(.45,1.1,k)); c=mix(c,vec3(.98,.96,1.),smoothstep(1.,1.8,k)*.5);',
-    ' c*=uI*(.35+.9*k); c=c/(1.+max(c.r,max(c.g,c.b))*.6); gl_FragColor=vec4(c,1.); }'
+    'varying vec3 vP, vVo; uniform float uI, uTime, uFlow;', NOISE, RAMP,
+    '#ifdef HQ',
+    '#define NS 5',
+    '#define FBM fbm3',
+    '#else',
+    '#define NS 3',
+    '#define FBM fbm2',
+    '#endif',
+    'void main(){ vec3 e=normalize(vP), d=-normalize(vVo); float T=uFlow; float t0=max(-dot(e,d),0.); float b2=max(1.-t0*t0,0.);',
+    ' float s=sqrt(1.+150.*b2); float nuc=2.*atan(12.25*t0/s)/(12.25*s)/.2415;',               // exact line integral of a compact 1/(1+K r^2) source: smooth at every view angle
+    ' float L=2.*t0, acc=0., ns=0.;',
+    ' for(int i=0;i<NS;i++){ vec3 p=e+d*((float(i)+.5)/float(NS)*L); float r2=dot(p,p); vec3 pp=p*2.3;',
+    '  vec3 w=vec3(vn(pp*.8+vec3(T*.12,0.,0.)),vn(pp*.8+vec3(7.,T*.1,0.)),vn(pp*.8+vec3(0.,3.,T*.14)))-.5;',
+    '  float n=FBM(pp+w*1.7+vec3(0.,-T*.2,T*.1)); n=n*n*3.; ns+=n;',
+    '  acc+=exp(-r2*2.4)*(1.-r2*r2*r2)*n; }',
+    ' acc*=L/float(NS); float nm=ns/float(NS);',
+    ' float x=(2.3*nuc*(.7+.55*nm)+1.05*acc)*uI*.62;',
+    ' vec3 c=ramp(x)*smoothstep(0.,.12,x)+vec3(.9,.82,1.)*clamp(x-1.4,0.,2.)*.5; gl_FragColor=vec4(c,1.); }'
   ].join('\n');
   /* a smooth glass shell with thin concentric bands that catch light at the limb (no geometry on it, so the silhouette stays clean) */
   var SHELL_F = [
@@ -247,15 +329,14 @@
 
     /* ── the energy core ── */
     var core = new THREE.Group(); rig.add(core);
-    var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: 99 }, uFace: { value: 1 }, uRim: { value: 1 }, uDef: { value: 0 }, uFlow: { value: 0 }, uRel: { value: 0 } };
-    coreU.uSee = { value: 1 };
-    var coreMat = new THREE.ShaderMaterial({ uniforms: coreU, vertexShader: CORE_V, fragmentShader: CORE_F }); coreMat.transparent = true;
+    var coreU = { uTime: { value: 0 }, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: 99 }, uFace: { value: 1 }, uRim: { value: 1 }, uDef: { value: 0 }, uFlow: { value: 0 }, uRel: { value: 0 }, uNuc: { value: 0 } };
+    var coreMat = new THREE.ShaderMaterial({ uniforms: coreU, vertexShader: CORE_V, fragmentShader: CORE_F }); coreMat.transparent = true; coreMat.depthWrite = false;   // the nucleus behind is composited through the skin; rings still occlude both
     if (!small) coreMat.defines = { HQ: 1 };   // desktop: three-axis current warp; phones use a single warp
     var coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, small ? 6 : 12), coreMat);   // dense enough that the displaced silhouette is smooth, with analytic normals
     coreMesh.renderOrder = 2; core.add(coreMesh);
     // the deep inner source (additive), seen through the translucent skin
     var innerU = { uI: { value: 0 }, uTime: coreU.uTime, uFlow: coreU.uFlow };
-    var inner = new THREE.Mesh(new THREE.SphereGeometry(0.5, small ? 24 : 40, small ? 16 : 28), additive(new THREE.ShaderMaterial({ uniforms: innerU, vertexShader: SHOCK_V, fragmentShader: INNER_F })));
+    var inner = new THREE.Mesh(new THREE.SphereGeometry(0.5, small ? 24 : 40, small ? 16 : 28), additive(new THREE.ShaderMaterial({ uniforms: innerU, vertexShader: INNER_V, fragmentShader: INNER_F, defines: small ? {} : { HQ: 1 } })));
     inner.renderOrder = 1; inner.frustumCulled = false; core.add(inner);
     // a faint plasma shell hugging the surface (fresnel glow, no wireframe)
     var shellU = { uA: { value: 0 }, uPow: { value: 2.6 }, uTime: coreU.uTime, uBand: { value: 0.5 } };
@@ -678,7 +759,7 @@
       sGeo.computeBoundingBox(); sYmin = sGeo.boundingBox.min.y; sYmax = sGeo.boundingBox.max.y;
       // the same shader and the same uniforms as the core (own energy and clip), so the S is the core's material reborn
       sU = { uTime: coreU.uTime, uEnergy: { value: 0 }, uInstab: { value: 0 }, uCompress: { value: 0 }, uClip: { value: -9 }, uFace: { value: 0.6 }, uRim: { value: 2.4 }, uFlow: coreU.uFlow, uDef: { value: 0 }, uRel: { value: 0 } };
-      sMesh = new THREE.Mesh(sGeo, new THREE.ShaderMaterial({ uniforms: sU, vertexShader: CORE_V, fragmentShader: CORE_F, defines: small ? {} : { HQ: 1 } }));
+      sMesh = new THREE.Mesh(sGeo, new THREE.ShaderMaterial({ uniforms: sU, vertexShader: LOGO_V, fragmentShader: LOGO_F, defines: small ? {} : { HQ: 1 } }));
       sLogo.add(sMesh);
       pts.push(pts[0].slice());   // close the contour so the trace has no gap
       var tp = new Float32Array(pts.length * 3), tu = new Float32Array(pts.length);
@@ -825,8 +906,8 @@
       var vibe = (0.004 + 0.045 * instab * instab) * (t < BANG ? 1 : 0);
       core.position.set(Math.sin(t * 43) * vibe, Math.cos(t * 37) * vibe, Math.sin(t * 29) * vibe * 0.5);
       core.scale.setScalar(Math.max(radius, 0.0001)); upNow = uptime;
-      core.visible = awake > 0.01 && t < BANG + 0.12;
-      if (a > 0) core.scale.setScalar(Math.max(radius * (1 - sm(seg(a, 0, 0.12))), 0.0001));
+      core.visible = awake > 0.01 && t < BANG + 0.24;
+      if (a > 0) core.scale.setScalar(radius * (1 + 0.3 * sm(seg(a, 0, 0.22))));   // pressure release: the body swells as it burns away
       // multi-axis rotation: three independent rates that quicken with the energy, never a single spin
       var cw = warp(t);
       var cwc = cw + 1.5 * Math.pow(seg(t, 5.5, BANG), 2);   // extra spin-up through the energy build
@@ -844,8 +925,10 @@
       flowAcc += clamp(uptime - lastUp, 0, 0.1) * (0.8 + 1.1 * Math.min(energy, 1.4) * awake + 2.0 * instab); lastUp = uptime;
       coreU.uFlow.value = flowAcc;
       coreU.uDef.value = sm(seg(t, 2.4, 6.5));                       // the body's deformation starts almost imperceptibly and deepens with the build
-      coreU.uRel.value = a > 0 ? sm(clamp(a / 0.12, 0, 1)) : 0;      // at the bang the skin thins so the energy leaves from within
-      innerU.uI.value = (light * 0.5 + awake * (0.4 + 1.0 * Math.min(energy, 1.6)) + comp * 0.9 + instab * 0.35 + (a > 0 ? 2.2 * (1 - sm(clamp(a / 0.12, 0, 1))) : 0)) * (1 + (0.12 * instab + 0.08) * (pulse - 0.5));
+      coreU.uRel.value = a > 0 ? sm(clamp(a / 0.22, 0, 1)) : 0;      // at the bang the plasma burns away from the cool regions first, so the energy leaves from within
+      innerU.uI.value = (light * 0.5 + awake * (0.4 + 1.0 * Math.min(energy, 1.6)) + comp * 0.9 + instab * 0.35 + (a > 0 ? 3.4 * (1 - sm(clamp(a / 0.2, 0, 1))) : 0)) * (1 + (0.12 * instab + 0.08) * (pulse - 0.5));
+      coreU.uNuc.value = clamp(innerU.uI.value / 2.2, 0, 1.5);   // the surface reads the nucleus' output, so heat and colour stay one system
+      var rel = a > 0 ? sm(clamp(a / 0.2, 0, 1)) : 0; inner.scale.setScalar(1 + 0.9 * rel);   // the interior light erupts outward to the surface
       // the decorative layers stay quiet: the body is the subject
       shellU.uA.value = (0.1 + 0.15 * Math.min(energy, 1.5) + 0.1 * instab) * awake * (1 - comp * 0.3);
       shellU.uBand.value = 0.25 + 0.35 * Math.min(energy, 1.2) + 0.25 * instab;
@@ -856,7 +939,7 @@
       coreU.uTime.value = uptime; coreU.uEnergy.value = energy; coreU.uInstab.value = a > 0 ? instab * calm : instab; coreU.uCompress.value = comp;
       coreLight.intensity = (energy * 8.5 + light * 0.4) * (t < 3 ? awake : 1);
       // halo
-      haloU.uI.value = (light * 0.35 + awake * (0.5 + 0.8 * energy) + (a > 0 ? calm * 0.8 : 0)) * (1 + 0.15 * (pulse - 0.5));
+      haloU.uI.value = (light * 0.35 + awake * (0.5 + 0.8 * energy) + (a > 0 ? calm * 0.8 : 0)) * (1 + 0.15 * (pulse - 0.5)) * (a > 0 ? 1 : 0.55);   // quieter before the bang so the body, not a halo, leads
       halo.scale.setScalar(1.2 + 3.4 * awake + 1.4 * Math.min(energy, 1.4));
       hazeU.uI.value = (0.1 * awake + 0.22 * energy) * (1 + (a > 0 ? calm * 1.2 : 0));
       // rings, filaments, particles
