@@ -105,6 +105,8 @@ body[data-nav="light"] .site-nav:not(.is-open) .nav-cta:hover { color: var(--sof
 .btn:active { scale: 0.97; }
 .btn[disabled], .btn.is-loading { pointer-events: none; opacity: 0.65; }
 .btn--line { background: transparent; color: var(--fg, var(--soft-white)); border-color: var(--line); }
+/* the second of the two actions: same weight as the first, tinted rather than filled */
+.btn--line.btn--assess { background: rgba(109, 32, 245, 0.16); border-color: var(--violet); }
 .btn .arrow { display: inline-block; transition: transform var(--d-ui) var(--ease-out); }
 .btn:hover .arrow { transform: translateX(5px); }
 

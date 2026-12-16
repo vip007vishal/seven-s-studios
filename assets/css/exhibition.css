@@ -57,7 +57,7 @@
 .wx-browser .wx-screen { position: relative; aspect-ratio: 1440 / 1000; overflow: hidden; }
 .wx-browser .wx-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; clip-path: inset(0 0 0 100%); transition: clip-path 800ms var(--ease-io), opacity 0s 800ms; }
 .wx-browser .wx-screen img.is-on { opacity: 1; clip-path: inset(0); z-index: 1; transition: clip-path 800ms var(--ease-io); }
-.wx-phone { position: absolute; right: -1.5%; bottom: 20px; width: 17%; max-width: 250px; padding: 6px; border-radius: clamp(14px, 2.4vw, 34px); background: #101119; border: 1px solid rgba(213, 215, 223, 0.28); box-shadow: 0 40px 60px -24px #000; z-index: 3; }
+.wx-phone { position: absolute; right: -3%; bottom: 0; width: 14.5%; max-width: 220px; padding: 6px; border-radius: clamp(14px, 2.4vw, 34px); background: #101119; border: 1px solid rgba(213, 215, 223, 0.28); box-shadow: 0 40px 60px -24px #000; z-index: 3; }
 .wx-phone .wx-screen { border-radius: clamp(9px, 1.9vw, 28px); overflow: hidden; }
 .wx-phone img { width: 100%; height: auto; }
 .wx-views { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 18px; padding-right: 20%; }
@@ -93,6 +93,11 @@ html:not(.wx-js) .wx-views { display: none; }
   .wx--offset .wx-desc { font-size: var(--t-body); }
 }
 
+/* without JavaScript the sheet opens in place, so its column takes a full row of its own */
+@media (min-width: 900px) {
+  html:not(.wx-js) .wx-project:has(.wx-more[open]) .wx-info { grid-column: 1 / -1; grid-row: 3; text-align: left; }
+}
+
 /* each project keeps something of its own character */
 .wx--morrow .wx-name, .wx--curalor .wx-name { font-family: var(--f-serif); font-weight: 400; letter-spacing: -0.02em; }
 .wx--curalor .wx-name { text-transform: uppercase; letter-spacing: 0.08em; font-size: clamp(2.6rem, 7vw, 8rem); }
@@ -109,10 +114,10 @@ html:not(.wx-js) .wx-views { display: none; }
 .wx-sheet { padding-top: 32px; }
 .wx-sheet .xl { margin: 10px 0 34px; }
 .wx-sheet h4 { color: var(--muted); margin-bottom: 12px; }
-.wx-sheet-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 32px; border-top: 1px solid var(--line); padding-top: 24px; }
+.wx-sheet-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 32px; border-top: 1px solid var(--line); padding-top: 24px; }
 .wx-sheet-cols p + p { margin-top: 12px; }
 .wx-feats li { padding: 9px 0; border-bottom: 1px solid var(--line); }
-.wx-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 20px !important; }
+.wx-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .wx-sheet-desk { display: grid; gap: 34px; margin-top: 48px; }
 .wx-sheet img { width: 100%; height: auto; border: 1px solid var(--line); }
 .wx-sheet figcaption { margin-top: 10px; color: var(--muted); }
@@ -122,6 +127,7 @@ html:not(.wx-js) .wx-views { display: none; }
 .wx-dialog { width: min(1180px, 94vw); max-width: none; max-height: 92vh; max-height: 92dvh; margin: auto; padding: 0 clamp(18px, 4vw, 56px) 56px; border: 1px solid var(--line); overflow-y: auto; overscroll-behavior: contain; color: var(--fg); }
 .wx-dialog::backdrop { background: rgba(3, 4, 14, 0.86); }
 .wx-dialog[open] { animation: wx-open 600ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .wx-dialog[open], .wx-browser .wx-screen img { animation: none; transition: none; } }
 @keyframes wx-open { from { clip-path: inset(12% 6% 12% 6%); opacity: 0; translate: 0 24px; } to { clip-path: inset(0); } }
 .wx-close { position: sticky; top: 14px; z-index: 5; display: block; margin-left: auto; margin-top: 14px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 99px; background: var(--black); }
 .wx-close:hover { background: var(--violet); border-color: var(--violet); }
@@ -144,7 +150,7 @@ html:not(.wx-js) .wx-views { display: none; }
   .wx--wide .wx-num { justify-content: flex-start; }
   .wx--wide .wx-tag { margin-inline: 0; }
   .wx--wide .wx-tech { margin-top: 22px; }
-  .wx-phone { position: relative; right: auto; bottom: auto; width: 46%; max-width: 220px; margin: -12% 0 0 auto; }
+  .wx-phone { position: relative; right: auto; bottom: auto; width: 40%; max-width: 200px; margin: -7% 0 0 auto; }
   .wx-views { padding-right: 0; gap: 0 18px; }
   .wx-actions .btn { width: 100%; }
   .wx-more { width: 100%; }
@@ -153,8 +159,8 @@ html:not(.wx-js) .wx-views { display: none; }
 
 /* the statement sits on one line on wide screens, so the exhibition is in the first view */
 @media (min-width: 900px) {
-  .wx-hero h1 { font-size: clamp(4rem, min(8.7vw, 17vh), 11rem); white-space: nowrap; line-height: 1.02; }
+  .wx-hero h1 { font-size: clamp(4rem, min(7.8vw, 13vh), 10rem); white-space: nowrap; line-height: 1.02; }
   .wx-hero h1 > .mask { display: inline-block; vertical-align: bottom; }
-  .wx-wall { margin-top: clamp(24px, 2.6vw, 44px); }
+  .wx-wall { margin-top: clamp(22px, 2.2vw, 36px); height: clamp(440px, calc(100svh - 390px), 700px); }
   .wx--split.wx--pixtruct .wx-name { font-size: clamp(2.4rem, 4.3vw, 5.4rem); }
 }

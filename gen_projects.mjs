@@ -49,11 +49,14 @@ function chapter(p, n) {
                         <p class="meta accent">${esc(p.category)} &middot; ${esc(p.status)}</p>
                         <h3 class="xl">${esc(p.name)}</h3>
                         <div class="wx-sheet-cols">
-                            <div><h4 class="meta">The idea</h4><p>${esc(p.concept)}</p><p class="muted">${esc(p.description)}</p></div>
-                            <div><h4 class="meta">Implemented</h4><ul class="wx-feats">${list(p.features)}</ul></div>
-                            <div><h4 class="meta">Built with</h4><p>${esc(p.tech.join(', '))}</p>
-                                <p class="wx-links">${live(p, 'text-link u-link')}${p.repo ? `<a class="text-link u-link" href="${p.repo}" target="_blank" rel="noopener">Source on GitHub <span aria-hidden="true">&nearr;</span></a>` : ''}</p></div>
+                            <div><h4 class="meta">Overview</h4><p>${esc(p.description)}</p></div>
+                            <div><h4 class="meta">Creative direction</h4><p>${esc(p.concept)}</p></div>
+                            <div><h4 class="meta">Designed and developed</h4><ul class="wx-feats">${list(p.built)}</ul></div>
+                            <div><h4 class="meta">Implemented features</h4><ul class="wx-feats">${list(p.features)}</ul></div>
+                            <div><h4 class="meta">Technologies</h4><p>${esc(p.tech.join(', '))}</p></div>
+                            <div><h4 class="meta">Limitations</h4><p>${esc(p.limits)}</p></div>
                         </div>
+                        <p class="wx-links">${live(p, 'btn')}${p.repo ? `<a class="btn btn--line" href="${p.repo}" target="_blank" rel="noopener">Source on GitHub <span class="arrow" aria-hidden="true">&nearr;</span></a>` : ''}</p>
                         <div class="wx-sheet-desk">${p.shots.map((s, i) => `<figure>${shot(p, i, '(min-width: 900px) 80vw, 94vw')}<figcaption class="meta">Desktop &middot; ${esc(s)}</figcaption></figure>`).join('')}</div>
                         ${p.mobile.length ? `<div class="wx-sheet-mob">${p.mobile.map((_, i) => `<figure>${phone(p, i)}<figcaption class="meta">Phone &middot; view ${i + 1}</figcaption></figure>`).join('')}</div>` : ''}
                     </div>
@@ -64,6 +67,8 @@ function chapter(p, n) {
 }
 
 /* the opening composition: the first project of each listed id, placed in depth by CSS */
+const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const count = WORDS[projects.length] || String(projects.length);
 const WALL = ['autosphere', 'morrow', 'construct', 'chicken-dinner', 'curalor'];
 function wall() {
   return WALL.map((id, k) => {
@@ -75,11 +80,11 @@ function wall() {
 
 const exhibition = `
     <section class="wx-hero env-obsidian wrap" id="websites" aria-labelledby="wx-title">
-        <div class="meta wx-kicker"><span>The Digital Experience Archive</span><span class="muted">${projects.length} working websites</span></div>
+        <div class="meta wx-kicker"><span>The Digital Experience Archive</span><span class="muted">${count} digital experiences. One independent studio.</span></div>
         <h1 id="wx-title"><span class="mask"><span>Websites,</span></span> <span class="mask"><span><em>engineered.</em></span></span></h1>
         <div class="wx-intro">
-            <p class="lede">Real interfaces, captured from live deployments. Each one was designed and built by the founder, and you can open every one of them.</p>
-            <p class="meta muted">Self-initiated and concept work is labelled as such.</p>
+            <p class="lede">Independent website builds, self-initiated concepts, interactive experiments and work still in development. Each was designed and developed by the founder, and each can be opened live.</p>
+            <p class="meta muted">Every project carries its status.</p>
         </div>
         <div class="wx-wall">
             ${wall()}
@@ -93,7 +98,8 @@ ${projects.map(chapter).join('\n')}
     <dialog class="wx-dialog env-obsidian" aria-label="Project details" data-lenis-prevent><button type="button" class="meta wx-close">Close <span aria-hidden="true">&times;</span></button><div class="wx-dialog-body"></div></dialog>
 `;
 
-const HOME = ['autosphere', 'morrow', 'chicken-dinner'];
+// range, not data order: working 3D application, one-page story, multi-page site, custom renderer
+const HOME = ['autosphere', 'morrow', 'curalor', 'pixtruct'];
 const teaser = `
     <section class="web env-obsidian section wrap" id="websites" data-seam aria-labelledby="web-title">
         <div class="section-head meta"><span>Web design &amp; development</span><span class="muted">The primary craft</span></div>
@@ -105,15 +111,15 @@ const teaser = `
 ${HOME.map((id) => {
   const p = projects.find((x) => x.id === id);
   return `            <li class="web-item"><a href="portfolio.html#${p.id}" data-cursor="View">
-                <span class="web-shot">${shot(p, 0, '(min-width: 900px) 66vw, 94vw')}</span>
+                <span class="web-shot">${shot(p, 0, '(min-width: 900px) 66vw, 94vw')}<img class="web-alt" src="${DIR}${p.id}/desktop-2-720.webp" srcset="${DIR}${p.id}/desktop-2-720.webp 720w, ${DIR}${p.id}/desktop-2-1440.webp 1440w" sizes="(min-width: 900px) 66vw, 94vw" width="1440" height="1000" alt="" loading="lazy" decoding="async"></span>
                 <span class="web-phone">${phone(p, 0)}</span>
-                <span class="web-cap"><b class="m">${esc(p.name)}</b><span class="meta muted">${esc(p.category)}</span></span>
+                <span class="web-cap"><b class="m">${esc(p.name)}</b><span class="meta muted">${esc(p.category)}</span><span class="meta web-status" style="--tone:${p.tone}">${esc(p.status)}</span></span>
             </a></li>`;
 }).join('\n')}
         </ul>
         <div class="web-actions">
-            <a class="btn" href="portfolio.html#websites" data-magnetic>All ${projects.length} websites <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            <a class="btn btn--line" href="index.html?enquiry=assessment#enquiry" data-assess data-magnetic>Get a Free Initial Website Assessment</a>
+            <a class="btn" href="portfolio.html#websites" data-magnetic>Explore all ${projects.length} projects <span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <a class="btn btn--line btn--assess" href="index.html?enquiry=assessment#enquiry" data-assess data-magnetic>Get a Free Initial Website Assessment</a>
         </div>
     </section>
 `;

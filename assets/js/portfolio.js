@@ -347,7 +347,7 @@
     tabs.textContent = '';
     var sites = $$('.wx-project').length;
     if (sites) {
-      var web = el('a', 'pf-web', 'Websites');
+      var web = el('a', 'pf-web', 'Web projects');
       web.href = '#websites';
       web.appendChild(el('sup', '', String(sites)));
       tabs.appendChild(web);
