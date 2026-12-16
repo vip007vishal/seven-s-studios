@@ -284,6 +284,16 @@
     });
   }
 
+  /* ───── websites: each capture opens like a window, the phone follows ───── */
+  function websites() {
+    $$('.web-item').forEach(function (li) {
+      var at = { trigger: li, start: 'top 84%', once: true };
+      gsap.fromTo($('.web-shot', li), { clipPath: 'inset(14% 10% 14% 10%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'expo.out', clearProps: 'clipPath', scrollTrigger: at });
+      gsap.fromTo($('.web-phone', li), { yPercent: 18 }, { yPercent: -6, ease: 'none', scrollTrigger: { trigger: li, start: 'top bottom', end: 'bottom top', scrub: true } });
+      S7.drift($('.web-shot', li), $('.web-shot img', li), 8);
+    });
+  }
+
   /* ───── services index ───── */
   function services() {
     var items = $$('.svc'), shots = $$('.svc-shot'), current = 0;
@@ -445,41 +455,65 @@
     var form = $('#enquiry-form');
     if (!form) return;
     var status = $('.form-status', form), button = $('button[type="submit"]', form);
-    var fields = { name: form.elements['name'], phone: form.elements.phone, reason: form.elements.reason, message: form.elements.message };
+    var f = form.elements;
+    var fields = { name: f['name'], email: f.email, phone: f.phone, reason: f.reason, budget: f.budget, deadline: f.deadline, flexible: f.flexible, site: f.site, message: f.message };
+    var ASSESS = 'Free initial website assessment';
+    var messageLabel = $('#f-message-label');
     function say(text, error) {
       status.textContent = text;
       status.classList.toggle('is-error', !!error);
       if (S7.motion) gsap.fromTo(status, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out', overwrite: true });
     }
+    function mode() {
+      var assess = fields.reason.value === ASSESS;
+      messageLabel.textContent = assess ? 'What would you like improved? *' : 'Project description *';
+      $('#f-site').previousElementSibling.textContent = assess ? 'Your current website *' : 'Current website, if you have one';
+    }
+    function assess() { fields.reason.value = ASSESS; mode(); }
+    var today = new Date();
+    fields.deadline.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    fields.reason.addEventListener('change', mode);
+    fields.flexible.addEventListener('change', function () {
+      fields.deadline.disabled = fields.flexible.checked;
+      if (fields.flexible.checked) { fields.deadline.value = ''; fields.deadline.removeAttribute('aria-invalid'); }
+    });
+    $$('[data-assess]').forEach(function (a) { a.addEventListener('click', assess); });
+    if (/[?&]enquiry=assessment/.test(location.search)) assess();
     form.addEventListener('input', function (e) { e.target.removeAttribute('aria-invalid'); });
+    function reject(list, text) {
+      list.forEach(function (n) { n.setAttribute('aria-invalid', 'true'); });
+      list[0].focus();
+      say(text, true);
+    }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var name = fields.name.value.trim(), reason = fields.reason.value;
-      var phone = fields.phone.value.replace(/[\s\-().]/g, '');
-      var bad = [!name && fields.name, !phone && fields.phone, !reason && fields.reason].filter(Boolean);
-      if (bad.length) {
-        bad.forEach(function (f) { f.setAttribute('aria-invalid', 'true'); });
-        bad[0].focus();
-        say('Please fill in your name, number and what you need.', true);
-        return;
-      }
-      if (!/^\+?\d{8,15}$/.test(phone)) {
-        fields.phone.setAttribute('aria-invalid', 'true');
-        fields.phone.focus();
-        say('Please enter a phone number of 8 to 15 digits, for example +91 98765 43210.', true);
-        return;
-      }
-      var text = 'Hello, my name is ' + name + '.\nMobile number: ' + phone + '.\nI’m contacting you about: ' + reason + '.';
-      var message = fields.message.value.trim();
-      if (message) text += '\n\nAdditional details:\n' + message;
-      var url = 'https://wa.me/919344304597?text=' + encodeURIComponent(text);
+      var v = function (n) { return fields[n].value.trim(); };
+      var isAssess = v('reason') === ASSESS;
+      var bad = ['name', 'email', 'reason'].concat(isAssess ? ['site'] : [], ['message']).filter(function (n) { return !v(n); }).map(function (n) { return fields[n]; });
+      if (bad.length) return reject(bad, 'Please fill in the highlighted fields.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) return reject([fields.email], 'Please enter a valid email address.');
+      var phone = v('phone').replace(/[\s\-().]/g, '');
+      if (phone && phone !== '+91' && !/^\+?\d{8,15}$/.test(phone)) return reject([fields.phone], 'Please enter a phone number of 8 to 15 digits, for example +91 98765 43210, or leave it empty.');
+      var site = v('site');
+      if (site && !/^(https?:\/\/)?[^\s\/.]+(\.[^\s\/.]+)+(\/\S*)?$/i.test(site)) return reject([fields.site], 'Please enter a website address such as example.com.');
+      if (v('deadline') && v('deadline') < fields.deadline.min) return reject([fields.deadline], 'Please choose a date from today onwards.');
+
+      var lines = [isAssess ? 'Hello, I would like a free initial website assessment.' : 'Hello, I would like to discuss a project.', ''];
+      lines.push('Name: ' + v('name'), 'Email: ' + v('email'));
+      if (phone && phone !== '+91') lines.push('Mobile: ' + phone);
+      lines.push('Project type: ' + v('reason'));
+      lines.push('Approximate budget: ' + (v('budget') || 'Not stated'));
+      lines.push('Preferred deadline: ' + (fields.flexible.checked ? 'Flexible' : v('deadline') || 'Not stated'));
+      lines.push('Current website: ' + (site || 'None given'));
+      lines.push('', (isAssess ? 'What I would like improved:' : 'Project description:'), v('message'));
+      var url = 'https://wa.me/919344304597?text=' + encodeURIComponent(lines.join('\n'));
 
       button.classList.add('is-loading');
       setTimeout(function () { button.classList.remove('is-loading'); }, 1500);
       var win = window.open(url, '_blank'); // inside the click, so it is not treated as a popup
       if (win) {
         win.opener = null;
-        say('WhatsApp opened in a new tab. Press send there to reach us. ', false);
+        say('WhatsApp opened in a new tab. Press send there to deliver your enquiry. ', false);
       } else {
         say('Your browser blocked the new tab. ', true);
       }
@@ -498,6 +532,7 @@
     marquee();
     workCinema();   // pinned first, so later triggers account for its spacing
     heroScroll();
+    websites();
     S7.initScroll();
     story();
     ScrollTrigger.sort();

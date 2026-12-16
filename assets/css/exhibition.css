@@ -1,0 +1,160 @@
+/* The Digital Experience Archive (portfolio.html) */
+
+/* ───────── Opening ───────── */
+.wx-hero { padding-top: calc(var(--nav-h) + 20px); padding-bottom: clamp(48px, 6vw, 96px); overflow: clip; position: relative; isolation: isolate; }
+.wx-hero::before { content: ""; position: absolute; inset: auto 8% 0; height: 70%; z-index: -1; pointer-events: none; background: radial-gradient(50% 50% at 50% 55%, rgba(109, 32, 245, 0.3), transparent); }
+.wx-kicker { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.wx-hero h1 { font-size: clamp(3.4rem, min(12.4vw, 21vh), 14rem); line-height: 0.92; letter-spacing: -0.058em; margin: clamp(20px, 3.5vh, 44px) 0 clamp(16px, 2.5vh, 28px); font-weight: 600; }
+.wx-hero h1 em { font-size: 1.1em; color: var(--violet); padding-right: 0.08em; }
+.wx-intro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 40px; }
+.wx-intro .lede { max-width: 54ch; font-size: 1.02rem; }
+
+.wx-wall { --mx: 0; --my: 0; position: relative; margin-top: clamp(28px, 4vw, 56px); height: clamp(300px, 46vw, 760px); perspective: 1700px; transform-style: preserve-3d; }
+.wx-surface { position: absolute; display: block; width: 30%; background: var(--charcoal); border: 1px solid rgba(213, 215, 223, 0.18); box-shadow: 0 40px 70px -30px #000; translate: calc(var(--mx) * var(--d, 0) * 34px) calc(var(--my) * var(--d, 0) * 22px); }
+.wx-surface img { width: 100%; height: auto; aspect-ratio: 1440 / 1000; }
+.wx-surface > b { position: absolute; left: 0; bottom: 0; padding: 7px 12px; background: var(--black); color: var(--soft-white); transition: background-color var(--d-micro); }
+.wx-surface:hover, .wx-surface:focus-visible { z-index: 6 !important; border-color: var(--violet); }
+.wx-surface:hover > b, .wx-surface:focus-visible > b { background: var(--violet); }
+.wx-surface.s1 { --d: 1; left: 24%; top: 5%; width: 52%; z-index: 5; }
+.wx-surface.s2 { --d: 0.6; left: 2%; top: 0; z-index: 3; transform: rotateY(24deg); }
+.wx-surface.s3 { --d: 0.6; right: 2%; top: 0; z-index: 3; transform: rotateY(-24deg); }
+.wx-surface.s4 { --d: 0.3; left: 7%; bottom: 0; z-index: 4; transform: rotateY(18deg) translateZ(-60px); }
+.wx-surface.s5 { --d: 0.3; right: 7%; bottom: 0; z-index: 4; transform: rotateY(-18deg) translateZ(-60px); }
+
+.wx-bar { display: flex; align-items: center; gap: 6px; height: clamp(18px, 2.2vw, 34px); padding: 0 12px; background: #15161f; border-bottom: 1px solid var(--rule-dark); }
+.wx-bar i { width: 7px; height: 7px; border-radius: 50%; background: #3a3b47; flex: none; }
+.wx-bar span { margin-left: 10px; font: 400 clamp(0.5rem, 0.8vw, 0.68rem)/1 var(--f-mono); color: var(--neutral-grey); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ───────── Progress rail ───────── */
+.wx-rail { position: sticky; top: 60px; z-index: 40; background: rgba(3, 4, 14, 0.94); border-block: 1px solid var(--line); }
+.wx-rail ol { display: flex; gap: clamp(18px, 2.4vw, 36px); overflow-x: auto; scrollbar-width: none; padding-inline: var(--gutter); position: relative; }
+.wx-rail ol::-webkit-scrollbar { display: none; }
+.wx-rail a { display: flex; align-items: baseline; gap: 8px; padding: 14px 0; white-space: nowrap; font: 500 0.95rem var(--f-display); color: var(--muted); transition: color var(--d-micro); }
+.wx-rail a .meta { font-size: 0.58rem; }
+.wx-rail a:hover, .wx-rail a[aria-current] { color: var(--fg); }
+.wx-rail a[aria-current] .meta { color: var(--violet-soft); }
+.wx-rail > i { position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; background: var(--violet); transform: scaleX(0); transform-origin: left; }
+
+/* ───────── Chapters ───────── */
+.wx-project { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 28px clamp(16px, 2.4vw, 40px); align-items: start; padding: clamp(80px, 10vw, 170px) var(--gutter); scroll-margin-top: 104px; overflow: clip; isolation: isolate; }
+.wx-project + .wx-project { border-top: 1px solid var(--line); }
+.wx-project::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(60% 46% at var(--gx, 60%) 46%, color-mix(in srgb, var(--tone) 17%, transparent), transparent 72%); }
+.wx-head, .wx-stage, .wx-info { grid-column: 1 / -1; min-width: 0; }
+.wx-num { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--muted); }
+.wx-status { border-left: 2px solid var(--tone); padding-left: 10px; color: var(--fg); }
+.wx-name { font-size: clamp(3.2rem, 9.4vw, 10.5rem); line-height: 0.95; letter-spacing: -0.055em; margin-top: 14px; }
+.wx-tag { font-size: clamp(1.4rem, 2.6vw, 2.5rem); line-height: 1.2; margin-top: 10px; color: var(--muted); max-width: 30ch; }
+.wx-desc { font-size: var(--t-s); line-height: 1.55; max-width: 52ch; }
+.wx-tech { display: flex; flex-wrap: wrap; gap: 6px 0; margin-top: 22px; color: var(--muted); }
+.wx-tech li:not(:last-child)::after { content: "/"; margin: 0 12px; color: var(--violet); }
+.wx-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 30px; }
+.wx-more > summary { list-style: none; cursor: pointer; }
+.wx-more > summary::-webkit-details-marker { display: none; }
+.wx-more[open] { flex-basis: 100%; }
+
+.wx-stage { position: relative; }
+.wx-browser { background: var(--charcoal); border: 1px solid rgba(213, 215, 223, 0.18); box-shadow: 0 60px 90px -50px #000, 0 30px 80px -60px var(--tone); transform-origin: 50% 0; }
+.wx-browser .wx-screen { position: relative; aspect-ratio: 1440 / 1000; overflow: hidden; }
+.wx-browser .wx-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; clip-path: inset(0 0 0 100%); transition: clip-path 800ms var(--ease-io), opacity 0s 800ms; }
+.wx-browser .wx-screen img.is-on { opacity: 1; clip-path: inset(0); z-index: 1; transition: clip-path 800ms var(--ease-io); }
+.wx-phone { position: absolute; right: -1.5%; bottom: 20px; width: 17%; max-width: 250px; padding: 6px; border-radius: clamp(14px, 2.4vw, 34px); background: #101119; border: 1px solid rgba(213, 215, 223, 0.28); box-shadow: 0 40px 60px -24px #000; z-index: 3; }
+.wx-phone .wx-screen { border-radius: clamp(9px, 1.9vw, 28px); overflow: hidden; }
+.wx-phone img { width: 100%; height: auto; }
+.wx-views { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 18px; padding-right: 20%; }
+.wx-views button { padding: 12px 0; color: var(--muted); border-top: 2px solid var(--line); text-align: left; }
+.wx-views button[aria-pressed="true"] { color: var(--fg); border-top-color: var(--violet); }
+html:not(.wx-js) .wx-views { display: none; }
+
+/* composition A: monumental name, full-width surface, information in two columns below */
+.wx--wide .wx-head { text-align: center; }
+.wx--wide .wx-num { justify-content: center; }
+.wx--wide .wx-tag { margin-inline: auto; }
+.wx--wide .wx-stage { grid-column: 2 / 12; }
+.wx--wide .wx-info { grid-column: 2 / 12; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0 48px; align-content: start; }
+.wx--wide .wx-desc { grid-row: span 2; }
+.wx--wide .wx-tech { margin-top: 6px; }
+
+/* composition B: words held on the left while the surface fills the right */
+@media (min-width: 900px) {
+  .wx--split { --gx: 72%; grid-template-rows: auto 1fr; }
+  .wx--split .wx-head { grid-column: 1 / 5; grid-row: 1; }
+  .wx--split .wx-info { grid-column: 1 / 5; grid-row: 2; }
+  .wx--split .wx-stage { grid-column: 5 / -1; grid-row: 1 / span 2; align-self: center; }
+  .wx--split .wx-name { font-size: clamp(3rem, 6vw, 7rem); }
+  /* composition C: mirrored, phone leading, the name set across the top */
+  .wx--offset { --gx: 30%; }
+  .wx--offset .wx-head { grid-column: 4 / -1; text-align: right; }
+  .wx--offset .wx-num { justify-content: flex-end; }
+  .wx--offset .wx-tag { margin-left: auto; }
+  .wx--offset .wx-stage { grid-column: 1 / 10; grid-row: 2; }
+  .wx--offset .wx-info { grid-column: 10 / -1; grid-row: 2; align-self: end; }
+  .wx--offset .wx-phone { right: auto; left: -2%; }
+  .wx--offset .wx-views { padding: 0 0 0 20%; justify-content: flex-end; }
+  .wx--offset .wx-desc { font-size: var(--t-body); }
+}
+
+/* each project keeps something of its own character */
+.wx--morrow .wx-name, .wx--curalor .wx-name { font-family: var(--f-serif); font-weight: 400; letter-spacing: -0.02em; }
+.wx--curalor .wx-name { text-transform: uppercase; letter-spacing: 0.08em; font-size: clamp(2.6rem, 7vw, 8rem); }
+.wx--chicken-dinner .wx-name { color: var(--tone); text-transform: uppercase; font-weight: 700; }
+.wx--construct::after, .wx--pixtruct::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 120px 120px; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 60%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 60%, transparent); opacity: 0.55; }
+.wx--pixtruct::after { background-size: 40px 40px; opacity: 0.35; }
+.wx--pixtruct .wx-browser { box-shadow: 14px 14px 0 var(--tone); }
+.wx--pixtruct .wx-name { font-family: var(--f-mono); letter-spacing: -0.06em; font-size: clamp(2.8rem, 7vw, 8rem); }
+.wx--gargantua { background: #000; }
+.wx--gargantua .wx-name { text-transform: uppercase; letter-spacing: 0.22em; font-weight: 400; font-size: clamp(2rem, 7vw, 8rem); }
+.wx--gtr .wx-name { font-style: italic; }
+
+/* ───────── Project sheet ───────── */
+.wx-sheet { padding-top: 32px; }
+.wx-sheet .xl { margin: 10px 0 34px; }
+.wx-sheet h4 { color: var(--muted); margin-bottom: 12px; }
+.wx-sheet-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 32px; border-top: 1px solid var(--line); padding-top: 24px; }
+.wx-sheet-cols p + p { margin-top: 12px; }
+.wx-feats li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.wx-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 20px !important; }
+.wx-sheet-desk { display: grid; gap: 34px; margin-top: 48px; }
+.wx-sheet img { width: 100%; height: auto; border: 1px solid var(--line); }
+.wx-sheet figcaption { margin-top: 10px; color: var(--muted); }
+.wx-sheet-mob { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; margin-top: 48px; }
+.wx-sheet-mob figure { width: min(280px, 44%); }
+.wx-sheet-mob img { border-radius: 22px; }
+.wx-dialog { width: min(1180px, 94vw); max-width: none; max-height: 92vh; max-height: 92dvh; margin: auto; padding: 0 clamp(18px, 4vw, 56px) 56px; border: 1px solid var(--line); overflow-y: auto; overscroll-behavior: contain; color: var(--fg); }
+.wx-dialog::backdrop { background: rgba(3, 4, 14, 0.86); }
+.wx-dialog[open] { animation: wx-open 600ms var(--ease-out); }
+@keyframes wx-open { from { clip-path: inset(12% 6% 12% 6%); opacity: 0; translate: 0 24px; } to { clip-path: inset(0); } }
+.wx-close { position: sticky; top: 14px; z-index: 5; display: block; margin-left: auto; margin-top: 14px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 99px; background: var(--black); }
+.wx-close:hover { background: var(--violet); border-color: var(--violet); }
+
+/* ───────── The rest of the archive ───────── */
+.pf-hero.pf-hero--sub { min-height: 0; padding-top: clamp(96px, 12vw, 180px); }
+.pf-hero--sub .pf-kicker { margin-bottom: 0; }
+.pf-hero--sub h2 { font-size: clamp(3.4rem, 11vw, 12rem); line-height: 0.95; letter-spacing: -0.055em; margin: 40px 0 32px; }
+.pf-hero--sub h2 > .mask:first-child { font-weight: 400; }
+
+@media (max-width: 899px) {
+  .wx-wall { height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; perspective: none; }
+  .wx-surface, .wx-surface.s1, .wx-surface.s2, .wx-surface.s3, .wx-surface.s4, .wx-surface.s5 { position: relative; inset: auto; width: auto; transform: none; translate: none; }
+  .wx-surface.s1 { grid-column: 1 / -1; }
+  .wx-surface > b { font-size: 0.6rem; }
+  .wx-surface .wx-bar span { display: none; }
+  .wx--wide .wx-stage, .wx--wide .wx-info { grid-column: 1 / -1; }
+  .wx--wide .wx-info { display: block; }
+  .wx--wide .wx-head { text-align: left; }
+  .wx--wide .wx-num { justify-content: flex-start; }
+  .wx--wide .wx-tag { margin-inline: 0; }
+  .wx--wide .wx-tech { margin-top: 22px; }
+  .wx-phone { position: relative; right: auto; bottom: auto; width: 46%; max-width: 220px; margin: -12% 0 0 auto; }
+  .wx-views { padding-right: 0; gap: 0 18px; }
+  .wx-actions .btn { width: 100%; }
+  .wx-more { width: 100%; }
+  .wx-sheet-mob figure { width: min(240px, 46%); }
+}
+
+/* the statement sits on one line on wide screens, so the exhibition is in the first view */
+@media (min-width: 900px) {
+  .wx-hero h1 { font-size: clamp(4rem, min(8.7vw, 17vh), 11rem); white-space: nowrap; line-height: 1.02; }
+  .wx-hero h1 > .mask { display: inline-block; vertical-align: bottom; }
+  .wx-wall { margin-top: clamp(24px, 2.6vw, 44px); }
+  .wx--split.wx--pixtruct .wx-name { font-size: clamp(2.4rem, 4.3vw, 5.4rem); }
+}

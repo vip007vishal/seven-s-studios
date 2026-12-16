@@ -240,15 +240,33 @@
   var DOT_F = 'varying float vA; varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5); float a=smoothstep(.5,.0,r); a*=a; gl_FragColor=vec4(vC*a*vA,1.); }';
 
   var BURST_V = [
-    'attribute vec3 aDir; attribute vec4 aSeed; attribute float aReach; uniform float uAge,uPR; varying float vA; varying vec3 vC;',
-    'void main(){ float a=max(uAge,0.); float d=aReach*(1.-exp(-a*(1.6+aSeed.x*1.5)))+.9;',
+    'attribute vec3 aDir; attribute vec4 aSeed; attribute float aReach; uniform float uAge,uPR; varying float vA; varying vec3 vC;', NOISE,
+    // Two populations. The prompt ejecta take the full impulse at once and are then limited by drag (a hard start, a long coast). A second population is the plasma shell that
+    // ruptures a beat later and is thrown from the inside of the first, so the blast has depth and a continuing, dissipating expansion rather than one scaled sphere.
+    // Reach is modulated by a low-frequency lobe field: a real release is never a perfect sphere.
+    'void main(){ float h=fract(aSeed.x*7.31+aSeed.w*3.77); float lag=h>.62?.05+.22*fract(h*13.7):0.; float a0=max(uAge,0.); float a=max(a0-lag,0.);',
+    ' float lobe=.8+.42*vn(aDir*1.9+vec3(3.,1.,7.)); float R=aReach*lobe; float k1=3.2+aSeed.x*2.6+(lag>0.?-.9:0.);',
+    ' float d=R*(.7*(1.-exp(-a*k1))+.3*(1.-exp(-a*.55)))+.9+R*.05*a;',
     ' vec3 p=aDir*d; float w=a*(aSeed.w-.5)*.9*(1.-exp(-a)); float c=cos(w), s=sin(w); p.xz=mat2(c,-s,s,c)*p.xz;',
+    ' float tb=(1.-exp(-a*1.6))*d*.07; p+=(vec3(vn(aDir*3.1+vec3(a*.5,0.,2.)),vn(aDir*3.1+vec3(5.,a*.45,1.)),vn(aDir*3.1+vec3(9.,3.,a*.4)))-.5)*tb*2.;',
     ' vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;',
-    ' float life=smoothstep(0.,.05,a)*exp(-a*(.2+aSeed.z*.45));',
+    ' float life=smoothstep(0.,.05,a)*exp(-a0*(.2+aSeed.z*.45));',
     ' gl_PointSize=min((.8+aSeed.y*3.1)*uPR*(26./-mv.z)*(1.+exp(-a*3.)*1.6),58.);',
     ' vA=life*smoothstep(.4,2.,-mv.z);',
     ' vC=aSeed.w>.86?vec3(1.,.97,1.):(aSeed.w>.5?vec3(.66,.5,1.):(aSeed.w>.18?vec3(.42,.18,.95):vec3(.82,.83,.9)));',
     ' vC=mix(vec3(1.,.96,1.),vC,smoothstep(0.,.55,a)); }'
+  ].join('\n');
+
+  /* S assembly particles: an accelerating inward spiral from the debris cloud onto the logo's surface; the impact flares and is absorbed */
+  var ASM_V = [
+    'attribute vec3 aStart; attribute vec3 aInfo; uniform float uT,uPR; varying float vA; varying vec3 vC;',
+    'void main(){ float p=clamp((uT-(aInfo.x-aInfo.y))/aInfo.y,0.,1.); float e=p*p*(3.-2.*p); e=mix(e,p*p*p,.55);',
+    ' vec3 q=mix(aStart,position,e); float ang=(1.-e)*(1.-e)*(2.4+aInfo.z*2.2)*(aInfo.z>.5?1.:-1.); float c=cos(ang), s=sin(ang); q.xy=mat2(c,-s,s,c)*q.xy;',
+    ' float ta=max(uT-aInfo.x,0.); float flare=exp(-ta*9.)*step(.999,p);',
+    ' vec4 mv=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv;',
+    ' gl_PointSize=min((1.3+aInfo.z*2.2)*uPR*(30./-mv.z)*(1.+flare*2.6),46.);',
+    ' vA=smoothstep(0.,.08,p)*(1.-smoothstep(.12,.75,ta))*(.55+.9*flare)*(1.-.35*(1.-e));',
+    ' vC=mix(mix(vec3(.45,.2,.97),vec3(.7,.58,1.),aInfo.z),vec3(1.,.96,1.),clamp(flare*1.3+e*e*.35,0.,1.)); }'
   ].join('\n');
 
   var STREAK_V = [
@@ -274,7 +292,11 @@
     'vec3 bez(vec3 a,vec3 b,vec3 c,vec3 d,float t){ float u=1.-t; return u*u*u*a+3.*u*u*t*b+3.*u*t*t*c+t*t*t*d; }',
     'void main(){ int s=int(aStream+.5); float h=uProg[s]; float se=uSettle[s];',
     ' float t=clamp(h-aSeed.x*.34,0.,1.); vec3 p=bez(uCtrl[s*4],uCtrl[s*4+1],uCtrl[s*4+2],uCtrl[s*4+3],t);',
-    ' float body=sin(3.14159*t); p+=vec3(aSeed.y-.5,aSeed.z-.5,(aSeed.w-.5)*.6)*(.12+.85*body)*(1.-se*.4);',
+    // each stream is a braid: three strands wound around the path, a single coherent flow with its own twist, wide in the middle and drawn tight at both ends
+    ' float body=sin(3.14159*t); vec3 pa=bez(uCtrl[s*4],uCtrl[s*4+1],uCtrl[s*4+2],uCtrl[s*4+3],clamp(t-.02,0.,1.)), pb=bez(uCtrl[s*4],uCtrl[s*4+1],uCtrl[s*4+2],uCtrl[s*4+3],clamp(t+.02,0.,1.));',
+    ' vec3 Tn=normalize(pb-pa+vec3(1e-4)); vec3 Nn=normalize(cross(Tn,vec3(0.,1.,.3))); vec3 Bn=cross(Tn,Nn);',
+    ' float sd=floor(aSeed.y*3.), jt=fract(aSeed.y*3.); float ang=sd*2.094+t*(6.+1.5*float(s))*(mod(float(s),2.)<.5?1.:-1.)+h*1.5;',
+    ' float rr=(.14+.12*jt)*(.18+.82*body)*(1.-se*.4); p+=(Nn*cos(ang)+Bn*sin(ang))*rr+(Nn*(aSeed.z-.5)+Bn*(aSeed.w-.5))*.07*body;',
     ' vec3 cd=uCard[s]; p=mix(p,uCtrl[s*4+3]+vec3((aSeed.y-.5)*2.*cd.x,(aSeed.z-.5)*2.*cd.y,(aSeed.w-.5)*cd.z),se*se*(3.-2.*se)*.85);',
     ' vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;',
     ' float head=step(aSeed.x,.02);',
@@ -600,18 +622,36 @@
       var form = out3(seg(t, 3.0 + 0.45 * i, 4.5 + 0.45 * i));
       return { s: 0.35 + 0.65 * form, o: t <= BANG ? form : 0, form: form };
     }
+    /* Each ring has its own mass. The outer rings are heavier: they spool up later (RING_LAG), top out slower (RING_MK) and are squeezed harder by the
+       compression (RING_PULL). As the build tips into instability, torque ripple makes the speed of each ring surge and sag, and the ring planes nutate
+       as if the bearings were binding. Everything is a pure function of the master time, and the break-up reads the very same state (ringParts), so there is no seam at the release. */
+    var RING_LAG = [0, 0.45, 0.95], RING_MK = [1.08, 1.0, 0.86], RING_PULL = [0.03, 0.045, 0.062];
+    var RA = { S: 0, R: 0, P: 0, U: 0, rip: 0, nut: 0, pull: 0 }, qRP = new THREE.Quaternion(), qRR = new THREE.Quaternion(), qRS = new THREE.Quaternion(), qNu = new THREE.Quaternion();
+    var NUT_AX = [new THREE.Vector3(1, 0, 0.2).normalize(), new THREE.Vector3(0.3, 0, 1).normalize(), new THREE.Vector3(1, 0, -0.6).normalize()];
+    function ringAng(i, te) {
+      var tl = te - RING_LAG[i], k = RING_MK[i], ins = sm(seg(te, INS0, BANG));
+      RA.S = prof(tl, M_SPIN * k); RA.R = prof(tl, M_ROLL * k); RA.P = prof(tl, M_PIVOT * k); RA.U = prof(tl, M_SUB * k);
+      RA.rip = 0.22 * ins * ins; RA.nut = ins * ins; RA.pull = RING_PULL[i] * Math.pow(sm(seg(te, COMP0, BANG)), 1.5);
+      return RA;
+    }
+    /* the three rotations of ring i at master time te: precession+nutation (pivot), roll, spin */
+    function ringParts(i, te) {
+      var R = rings[i], sp = R.sp, A = ringAng(i, te);
+      qRP.setFromAxisAngle(R.pAxis, sp.pW * A.P).multiply(R.base);
+      qNu.setFromAxisAngle(NUT_AX[i], 0.04 * A.nut * Math.sin(5.1 * te + i * 2.3)); qRP.premultiply(qNu);
+      qRR.setFromAxisAngle(R.rAxis, sp.rW * A.R + sp.rPh + 0.8 * A.rip * Math.sin(1.7 * te + i * 2.6));
+      qRS.setFromAxisAngle(Y_AXIS, sp.spin * A.S + i * 2.0 + A.rip * Math.sin(2.4 * te * (1 + 0.27 * i) + i * 1.9));
+      return A;
+    }
     function updateRings(t, instab, energy, tR) {
       if (t > BANG) { for (var h = 0; h < 3; h++) rings[h].pivot.visible = false; return; }   // post-release: the debris owns the rings' pieces
-      var te = tR === undefined ? t : tR, wS = prof(te, M_SPIN), wR = prof(te, M_ROLL), wP = prof(te, M_PIVOT), wU = prof(te, M_SUB), w = wU;
+      var te = tR === undefined ? t : tR;
       for (var i = 0; i < 3; i++) {
-        var R = rings[i], st = ringState(t, i), sp = R.sp;
-        // two independent rotations, composed as quaternions: roll about an in-plane axis, spin about the ring's own normal
-        R.pivot.quaternion.setFromAxisAngle(R.pAxis, sp.pW * wP).multiply(R.base);   // tilt (precession) direction
-        R.roll.quaternion.setFromAxisAngle(R.rAxis, sp.rW * wR + sp.rPh);   // roll direction
-        R.spinG.quaternion.setFromAxisAngle(Y_AXIS, sp.spin * wS + i * 2.0);   // spin about its own normal
+        var R = rings[i], st = ringState(t, i), sp = R.sp, A = ringParts(i, te), wU = A.U;
+        R.pivot.quaternion.copy(qRP); R.roll.quaternion.copy(qRR); R.spinG.quaternion.copy(qRS);
         var vib = (0.006 + 0.03 * instab * instab) * (t < BANG ? 1 : 0);
         R.pivot.position.set(Math.sin(t * 31 + i) * vib, Math.cos(t * 27 + i * 2) * vib, 0);
-        R.pivot.scale.setScalar(st.s * (1 + instab * 0.012 * Math.sin(t * 50 + i)));
+        R.pivot.scale.setScalar(st.s * (1 - A.pull) * (1 + instab * 0.012 * Math.sin(t * 50 + i)));
         R.pivot.visible = st.o > 0.01;
         if (R.lastO !== st.o) { for (var mi = 0; mi < R.mats.length; mi++) R.mats[mi].opacity = st.o; R.edge.opacity = R.marks.opacity = R.ind.opacity = st.o; R.lastO = st.o; }
         for (var q = 0; q < R.subs.length; q++) R.subs[q].g.rotation.y = R.subs[q].rate * wU + R.subs[q].ph;   // sub-assemblies turn at their own rates
@@ -729,11 +769,8 @@
     var RQ = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()], qT = new THREE.Quaternion(), qS = new THREE.Quaternion(), axT = new THREE.Vector3();
     /* the ring's orientation at any master time: the same three rotations updateRings composes (pivot, roll, spin) */
     function ringQuat(i, te, out) {
-      var R = rings[i], sp = R.sp;
-      out.setFromAxisAngle(R.pAxis, sp.pW * prof(te, M_PIVOT)).multiply(R.base);
-      qT.setFromAxisAngle(R.rAxis, sp.rW * prof(te, M_ROLL) + sp.rPh); out.multiply(qT);
-      qT.setFromAxisAngle(Y_AXIS, sp.spin * prof(te, M_SPIN) + i * 2.0); out.multiply(qT);
-      return out;
+      ringParts(i, te);
+      return out.copy(qRP).multiply(qRR).multiply(qRS);
     }
     var SH = Math.round(190 * Q);
     var shardGeos = [jitterGeo(new THREE.BoxGeometry(1, 0.35, 0.5), 0.2, 11), jitterGeo(new THREE.TetrahedronGeometry(0.7), 0.14, 23),
@@ -789,6 +826,7 @@
       }
       debrisMeshes.forEach(function (m) { if (m.instanceColor) m.instanceColor.needsUpdate = true; });
       for (i = 0; i < 3; i++) ringQuat(i, BANG, RQ[i]);
+      debris.forEach(function (P) { var pk = 1 - ringAng(P.ri, BANG).pull; P.pl.multiplyScalar(pk); P.sc.multiplyScalar(pk); });   // the pieces inherit the squeezed ring
       debris.forEach(function (P) { P.p0.copy(P.pl).applyQuaternion(RQ[P.ri]); P.nw = new THREE.Vector3(0, 1, 0).applyQuaternion(RQ[P.ri]); });
     }
     seedPieces();
@@ -823,7 +861,10 @@
       for (mi = 0; mi < 3; mi++) ringQuat(mi, te, RQ[mi]);
       var kimp = 1 - Math.exp(-a * 10);
       for (n = 0; n < debris.length; n++) {
-        var P = debris[n], aa = Math.max(a - P.lag, 0), u = aa / P.T, f = u < 1 ? Math.pow(u, 1.8) : 1 + 1.8 * (u - 1);   // accelerates, then carries its momentum on out of frame
+        var P = debris[n], aa = Math.max(a - P.lag, 0), u = aa / P.T, f;
+        // heavy arcs and plates are shoved and gather speed slowly (inertia); light chips and sparks take the blast's impulse at once and then coast on drag-limited momentum
+        if (P.kind === 'arc' || P.kind === 'plate') f = u < 1 ? Math.pow(u, 1.8) : 1 + 1.8 * (u - 1);
+        else f = u < 1 ? 0.45 * u + 0.55 * (1 - (1 - u) * (1 - u)) : 1 + 0.45 * (u - 1);
         vs.copy(P.pl).applyQuaternion(RQ[P.ri]);
         vs.x += (P.tgt.x - vs.x) * f + P.imp.x * kimp; vs.y += (P.tgt.y - vs.y) * f + P.imp.y * kimp; vs.z += (P.tgt.z - vs.z) * f + P.imp.z * kimp;
         vs.addScaledVector(P.side, Math.sin(a * 1.6 + P.ph) * Math.min(f, 1) * 0.3);
@@ -874,7 +915,7 @@
 
     /* the studio's S as real geometry: the emblem's own vector path, extruded and bevelled, wearing the core's plasma material.
        A light trace draws its outline first, then the solid is revealed along it. */
-    var sLogo = new THREE.Group(), sU = null, sMesh = null, trace = null, traceU = { uDraw: { value: 0 }, uOp: { value: 0 } };
+    var sLogo = new THREE.Group(), sU = null, sMesh = null, asm = null, asmU = null, trace = null, traceU = { uDraw: { value: 0 }, uOp: { value: 0 } };
     var S_DEPTH = 0.3, S_BEVEL = 0.035, S_SCALE = 2.5 / 1000, sYmin = -1.3, sYmax = 1.3;
     function smoothCrease(g, cosT) {
       var p = g.attributes.position, n = new Float32Array(p.count * 3), fn = [], map = {}, i, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -924,7 +965,39 @@
       var tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); tg.setAttribute('aU', new THREE.BufferAttribute(tu, 1));
       trace = new THREE.Line(tg, additive(new THREE.ShaderMaterial({ uniforms: traceU, vertexShader: TRACE_V, fragmentShader: TRACE_F })));
       trace.scale.setScalar(S_SCALE * 230); trace.position.z = S_DEPTH / 2 + S_BEVEL + 0.004; trace.frustumCulled = false;
-      sLogo.add(trace); sLogo.visible = false; rig.add(sLogo);
+      sLogo.add(trace);
+      /* assembly: the S is built by what the blast left behind. Particles are sampled over the real surface of the extruded S; each one falls in from the debris cloud on an
+         accelerating spiral and lands exactly when the solid's reveal front reaches its height, so the matter arrives where and when the form is being made. It flashes on impact
+         and is absorbed. Pure function of the master time (uT), like everything else. */
+      var AN = Math.round(1700 * Q), apos = new Float32Array(AN * 3), astart = new Float32Array(AN * 3), ainfo = new Float32Array(AN * 3);
+      (function () {
+        var gp = sGeo.attributes.position, tc = (gp.count / 3) | 0, cum = new Float32Array(tc), tot = 0, i, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+        for (i = 0; i < tc; i++) {
+          a.fromBufferAttribute(gp, i * 3); b.fromBufferAttribute(gp, i * 3 + 1); c.fromBufferAttribute(gp, i * 3 + 2);
+          e1.subVectors(b, a); e2.subVectors(c, a); var cr = e1.cross(e2), ar = cr.length() * 0.5;
+          tot += ar * (cr.z / (cr.length() || 1) > 0.9 ? 1 : 0.45); cum[i] = tot;   // the face the camera sees gets most of the matter
+        }
+        var y0 = sYmin - 0.1, y1 = sYmax + 0.2, inv = function (u) { var lo = 0, hi = 1; for (var k = 0; k < 24; k++) { var m = (lo + hi) / 2; if (eio(m) < u) lo = m; else hi = m; } return (lo + hi) / 2; };
+        for (i = 0; i < AN; i++) {
+          var r = Math.random() * tot, lo2 = 0, hi2 = tc - 1;
+          while (lo2 < hi2) { var md = (lo2 + hi2) >> 1; if (cum[md] < r) lo2 = md + 1; else hi2 = md; }
+          a.fromBufferAttribute(gp, lo2 * 3); b.fromBufferAttribute(gp, lo2 * 3 + 1); c.fromBufferAttribute(gp, lo2 * 3 + 2);
+          var u1 = Math.random(), u2 = Math.random(); if (u1 + u2 > 1) { u1 = 1 - u1; u2 = 1 - u2; }
+          var px = a.x + (b.x - a.x) * u1 + (c.x - a.x) * u2, py = a.y + (b.y - a.y) * u1 + (c.y - a.y) * u2, pz = a.z + (b.z - a.z) * u1 + (c.z - a.z) * u2;
+          apos[i * 3] = px; apos[i * 3 + 1] = py; apos[i * 3 + 2] = pz;
+          var zz = Math.random() * 2 - 1, an = Math.random() * 6.2832, rs = Math.sqrt(1 - zz * zz), rad = 2.2 + Math.pow(Math.random(), 0.8) * 6.5;
+          astart[i * 3] = rs * Math.cos(an) * rad; astart[i * 3 + 1] = zz * rad * 0.8; astart[i * 3 + 2] = rs * Math.sin(an) * rad * 0.7 + 0.5;
+          var yn = clamp((py - y0) / (y1 - y0), 0, 1), dur = 1.0 + Math.random() * 0.9;
+          ainfo[i * 3] = 11.0 + D + inv(yn) * 2.2 - 0.04;   // the moment the reveal front crosses this particle's height
+          ainfo[i * 3 + 1] = dur; ainfo[i * 3 + 2] = Math.random();
+        }
+      })();
+      var asmGeo = new THREE.BufferGeometry();
+      asmGeo.setAttribute('position', new THREE.BufferAttribute(apos, 3)); asmGeo.setAttribute('aStart', new THREE.BufferAttribute(astart, 3)); asmGeo.setAttribute('aInfo', new THREE.BufferAttribute(ainfo, 3));
+      asmU = { uT: { value: 0 }, uPR: prU };
+      asm = new THREE.Points(asmGeo, additive(new THREE.ShaderMaterial({ uniforms: asmU, vertexShader: ASM_V, fragmentShader: DOT_F })));
+      asm.frustumCulled = false; sLogo.add(asm);
+      sLogo.visible = false; rig.add(sLogo);
     }
 
     /* ── six streams ── */
@@ -1036,6 +1109,8 @@
       var a = t - BANG, impact = a > 0 ? (1 - Math.exp(-a * 40)) * Math.exp(-a * 3.8) : 0;   // a hard but not instantaneous kick, then a smooth recoil
       var instab = t < BANG ? sm(seg(t, INS0, BANG)) : 0;
       z += impact * 0.5 * (z / 6.7);
+      var antC = a > 0 ? 0 : sm(seg(t, BANG - 0.65, BANG - 0.04));
+      z -= 0.2 * antC * antC;                                   // anticipation: the camera leans in as the core draws itself together
       var amp = 0.006 * instab * instab;
       shk.set(Math.sin(t * 63.0) * Math.sin(t * 17.7) * amp, Math.sin(t * 55.0 + 1.3) * Math.cos(t * 25.5) * amp, 0);
       if (a > 0) { var ring = 0.05 * Math.exp(-a * 6.0) * (1 - Math.exp(-a * 60)); shk.x += Math.sin(a * 42 + 0.4) * ring; shk.y += Math.sin(a * 31 + 2.0) * ring * 0.8; }   // a short damped oscillation, not a rattle
@@ -1044,6 +1119,9 @@
       var fin = sm(seg(t, 13.5 + D, END));
       camera.position.set(shk.x + Math.sin(t * 0.13) * 0.25 * (1 - pull) + ptr.x * 0.15 + Math.sin(upNow * 0.17) * 0.3 * fin, z * Math.sin(el) + shk.y + Math.cos(upNow * 0.13) * 0.14 * fin, z * Math.cos(el));
       camera.lookAt(0, 0, 0);
+      // a slow roll that tightens with the instability, and one damped roll as the blast hits (the camera is a physical body being shoved)
+      var roll = 0.011 * instab * Math.sin(t * 0.9 + 0.7) + (a > 0 ? 0.034 * Math.exp(-a * 2.1) * Math.sin(a * 4.6 + 0.5) * (1 - Math.exp(-a * 30)) : 0);
+      if (roll) camera.rotateZ(roll);
       var off = eio(seg(t, BANG + 0.55, BANG + 3.15));
       var ox = mix(L.ix, L.fx, off), oy = mix(L.iy, L.fy, off);
       // the projection only changes while the view offset slides, or when the layout changed: otherwise it is left alone
@@ -1065,8 +1143,11 @@
       var ph = 2.0 * t + 4.5 * instab * t;
       var pulse = 0.5 + 0.28 * Math.sin(ph) + 0.14 * Math.sin(ph * 1.73 + 1.1) + 0.08 * Math.sin(ph * 2.9 + 2.3);
       var calm = a > 0 ? Math.exp(-a * 0.9) : 0;
-      var energy = (awake * (0.5 + 0.5 * pulse) * (0.55 + 0.6 * instab) + comp * 0.9) * (a > 0 ? 0 : 1) + (a > 0 ? 0.5 + 0.2 * pulse + calm * 1.0 : 0);
-      var radius = (0.04 + 0.96 * awake) * (1 + 0.05 * (pulse - 0.5)) * (1 - 0.3 * comp) * (a > 0 ? 1 + 0.06 * calm : 1);
+      // pressure surges: irregular, ever stronger spasms (never a steady beat) as the core fights its own containment, then a last held breath before the release
+      var surge = a > 0 ? 0 : Math.pow(Math.max(0, Math.sin(5.1 * t + 2.0 * Math.sin(1.3 * t))), 4) * instab * instab;
+      var ant = a > 0 ? 0 : sm(seg(t, BANG - 0.65, BANG - 0.04));
+      var energy = (awake * (0.5 + 0.5 * pulse) * (0.55 + 0.6 * instab) + comp * 0.9 + 0.4 * surge + 0.45 * ant) * (a > 0 ? 0 : 1) + (a > 0 ? 0.5 + 0.2 * pulse + calm * 1.0 : 0);
+      var radius = (0.04 + 0.96 * awake) * (1 + 0.05 * (pulse - 0.5) + 0.045 * surge) * (1 - 0.3 * comp - 0.09 * ant) * (a > 0 ? 1 + 0.06 * calm : 1);   // anticipation: the core draws in on itself an instant before it lets go
       var vibe = (0.004 + 0.045 * instab * instab) * (t < BANG ? 1 : 0);
       core.position.set(Math.sin(t * 43) * vibe, Math.cos(t * 37) * vibe, Math.sin(t * 29) * vibe * 0.5);
       core.scale.setScalar(Math.max(radius, 0.0001)); upNow = uptime;
@@ -1135,7 +1216,8 @@
         trace.visible = traceU.uOp.value > 0.005;
         sU.uClip.value = mix(sYmin - 0.1, sYmax + 0.2, eio(build));
         sU.uEnergy.value = mix(1.1, 0.5, sm(seg(t, 11.4 + D, 14.2 + D))) * (1 + 0.16 * Math.sin(uptime * 1.4) * fin2) + 0.12 * (a > 0 ? Math.exp(-a * 0.5) : 0);
-        sLogo.visible = t > 10.5 + D;
+        sLogo.visible = t > 9.8 + D;
+        asmU.uT.value = t; asm.visible = t < 13.9 + D;
         var settle = 1 - sm(seg(t, 11.0 + D, 13.6 + D));
         sLogo.scale.setScalar(mix(1, 0.86, settle));
         sLogo.rotation.set(0.12 * Math.sin(uptime * 0.21 + 1) * fin2, -1.7 * settle + 0.34 * Math.sin(uptime * 0.31) * fin2, 0.05 * Math.sin(uptime * 0.17) * fin2);
@@ -1660,7 +1742,8 @@
       $('.nm > span', l).textContent = a.textContent.slice(num ? num.textContent.length : 0).trim();
       li.appendChild(l); disc.appendChild(li);
     });
-    contents = $$('a', disc);
+    var byHref = $$('a', disc);
+    contents = arts.map(function (art) { return byHref.filter(function (a) { return a.getAttribute('href') === '#' + art.getAttribute('data-to'); })[0]; }).filter(Boolean);
     contents.forEach(function (a, i) {
       ['pointerenter', 'focus'].forEach(function (ev) { a.addEventListener(ev, function () { hovered = i; light(i); }); });
       ['pointerleave', 'blur'].forEach(function (ev) { a.addEventListener(ev, function () { hovered = -1; }); });

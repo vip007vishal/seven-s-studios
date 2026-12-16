@@ -79,6 +79,13 @@
     window.matchMedia('(min-width: 901px)').addEventListener('change', function (m) { if (m.matches) set(false); });
   }
 
+  /* The contact address. Change it here (and in the HTML fallbacks) once a business domain exists. */
+  var EMAIL = 'vishal15v2006@gmail.com';
+  $$('a[href^="mailto:"]').forEach(function (a) {
+    a.href = 'mailto:' + EMAIL;
+    if (a.textContent.indexOf('@') > -1) a.textContent = EMAIL;
+  });
+
   var clock = $('[data-clock]');
   if (clock && window.Intl) {
     var fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });

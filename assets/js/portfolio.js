@@ -15,7 +15,7 @@
       { id: 'posters', name: 'Posters', dir: 'portfolio/graphic-design/posters/' }
     ] },
     { id: '3d-animation', name: '3D Animation', service: '3d-animation', dir: 'portfolio/3d-animation/' },
-    { id: 'web-development', name: 'Web Development', service: 'web-development', dir: 'portfolio/web-development/' },
+    /* websites are not image pieces: they are the case studies above the gallery (projects.json) */
     { id: 'app-development', name: 'App Development', service: 'app-development', dir: 'portfolio/app-development/' },
     { id: 'video-editing', name: 'Video Editing', service: 'video-production', dir: 'portfolio/video-editing/' },
     { id: 'vfx-graphics', name: 'VFX & Graphics', service: 'vfx-cgi', dir: 'portfolio/vfx-graphics/' }
@@ -345,7 +345,14 @@
 
   function buildFilters() {
     tabs.textContent = '';
-    tabs.appendChild(button('All work', items.length, true, function () { choose('all', 'all', true); }));
+    var sites = $$('.wx-project').length;
+    if (sites) {
+      var web = el('a', 'pf-web', 'Websites');
+      web.href = '#websites';
+      web.appendChild(el('sup', '', String(sites)));
+      tabs.appendChild(web);
+    }
+    tabs.appendChild(button('All artwork', items.length, true, function () { choose('all', 'all', true); }));
     present().forEach(function (d) {
       var n = items.filter(function (i) { return i.cat === d.id; }).length;
       tabs.appendChild(button(d.name, n, false, function () { choose(d.id, 'all', true); }));
@@ -550,8 +557,8 @@
     gsap.fromTo('.feature-view img', { yPercent: -5, scale: 1.14 }, { yPercent: 5, scale: 1.06, ease: 'none', scrollTrigger: { trigger: '.feature-frame', start: 'top bottom', end: 'bottom top', scrub: true } });
     gsap.from('.pf-window', { width: 0, duration: 1.4, delay: 0.55, ease: 'expo.out', clearProps: 'width' });
     gsap.from('.pf-hero-foot > *', { opacity: 0, y: 26, duration: 1, delay: 0.7, stagger: 0.12, clearProps: 'all' });
-    gsap.to('.pf-hero h1', { yPercent: -10, ease: 'none', scrollTrigger: { trigger: '.pf-hero', start: 'top top', end: 'bottom top', scrub: true } });
-    gsap.to('.pf-line2 em', { x: 70, ease: 'none', scrollTrigger: { trigger: '.pf-hero', start: 'top top', end: 'bottom top', scrub: true } });
+    gsap.to('.pf-hero h2', { yPercent: -10, ease: 'none', scrollTrigger: { trigger: '.pf-hero', start: 'top top', end: 'bottom top', scrub: true } });
+    gsap.to('.pf-line2 em', { x: 40, ease: 'none', scrollTrigger: { trigger: '.pf-hero', start: 'top top', end: 'bottom top', scrub: true } });
     gsap.fromTo('.pf-hero-foot', { '--rule': 0 }, { '--rule': 1, duration: 1.4, delay: 0.55, ease: 'power2.inOut' });
 
     /* the artwork first, then light across it, then the words, and the link last */
@@ -590,6 +597,8 @@
     stats();
     upcoming();
     var cat = params.get('cat'), sub = params.get('sub') || 'all';
+    if (cat === 'web-development') setTimeout(function () { S7.scrollTo('websites', {}); }, 400);
+    else if (cat && !location.hash) setTimeout(function () { S7.scrollTo('artwork', { offset: 0, immediate: true }); }, 400);
     var d = present().filter(function (x) { return x.id === cat; })[0];
     if (!d || !(d.subs || []).some(function (s) { return s.id === sub; })) sub = 'all';
     choose(d ? cat : 'all', sub, false);

@@ -34,6 +34,8 @@
 .pf-subtabs button[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: var(--soft-white); }
 .pf-ink { position: absolute; left: 0; bottom: 0; height: 3px; width: 100px; background: var(--violet); transform-origin: left; transition: transform 500ms var(--ease-out); }
 .pf-tabs button { position: relative; }
+.pf-tabs .pf-web { flex: none; padding: 17px 0; font: 600 clamp(1rem, 1.6vw, 1.35rem)/1 var(--f-display); color: var(--violet-soft); }
+.pf-tabs .pf-web sup { font: 400 0.62rem var(--f-mono); margin-left: 6px; }
 
 /* ───────── Featured ───────── */
 .pf-feature { padding-top: clamp(64px, 8vw, 120px); }
