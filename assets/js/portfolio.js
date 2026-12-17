@@ -249,7 +249,7 @@
       if (mine === token && sentinel.getBoundingClientRect().top < window.innerHeight + 700) { nearEnd = true; fill(); }
     }, 250);
   }
-  new IntersectionObserver(function (en) { nearEnd = en[0].isIntersecting; fill(); }, { rootMargin: '700px 0px' }).observe(sentinel);
+  new IntersectionObserver(function (en) { nearEnd = en[en.length - 1].isIntersecting; fill(); }, { rootMargin: '700px 0px' }).observe(sentinel);
 
   function paint() {
     if (S7.motion) {

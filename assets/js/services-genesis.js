@@ -1690,7 +1690,7 @@
       });
       ro.observe(hero);
       new IntersectionObserver(function (en) {
-        seen = en[0].isIntersecting;
+        seen = en[en.length - 1].isIntersecting;
         if (seen) wake(); else sleep();
         // scrolled well past while it was still playing: stop wasting frames, land on the finished state
         if (!seen && playing) skipNow();

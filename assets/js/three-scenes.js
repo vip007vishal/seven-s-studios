@@ -46,6 +46,34 @@
     geometry.setAttribute('normal', new THREE.BufferAttribute(out, 3));
   }
 
+  /* The S is built once and shared by every emblem on the page: smoothing its normals takes about half a
+     second, which froze the scroll when the closing frame built a second copy of it. */
+  var glyphs = {};
+  function glyphGeometry(THREE, small) {
+    if (glyphs[small]) return glyphs[small];
+    /* the outline is the studio's own Illustrator artwork, kept as exact quadratic / cubic segments (see gen_emblem.mjs) */
+    var shape = new THREE.Shape();
+    var vx = function (x) { return (x - 500) / 230; }, vy = function (y) { return (500 - y) / 230; };
+    window.SEVEN_EMBLEM.segments.forEach(function (s) {
+      if (s[0] === 'M') shape.moveTo(vx(s[1]), vy(s[2]));
+      else if (s[0] === 'L') shape.lineTo(vx(s[1]), vy(s[2]));
+      else if (s[0] === 'Q') shape.quadraticCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]));
+      else if (s[0] === 'C') shape.bezierCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]), vx(s[5]), vy(s[6]));
+    });
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.55, curveSegments: small ? 12 : 24, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.04, bevelOffset: -0.04, bevelSegments: small ? 6 : 10
+    });
+    geo.center();
+    creaseNormals(THREE, geo, 48);
+    var pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
+    var left = new THREE.Color(0xe4e5ec), right = new THREE.Color(0x8e90a2), mix = new THREE.Color();
+    for (var i = 0; i < pos.count; i++) {
+      mix.copy(left).lerp(right, THREE.MathUtils.clamp((pos.getX(i) + 2.2) / 4.4, 0, 1)).toArray(colors, i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return (glyphs[small] = geo);
+  }
+
   function environment(THREE, renderer) {
     var env = new THREE.Scene();
     env.background = new THREE.Color(0x03040E);
@@ -117,26 +145,7 @@
       scene.environment = envTarget.texture;
 
       /* the S */
-      /* the outline is the studio's own Illustrator artwork, kept as exact quadratic / cubic segments (see gen_emblem.mjs) */
-      var shape = new THREE.Shape();
-      var vx = function (x) { return (x - 500) / 230; }, vy = function (y) { return (500 - y) / 230; };
-      window.SEVEN_EMBLEM.segments.forEach(function (s) {
-        if (s[0] === 'M') shape.moveTo(vx(s[1]), vy(s[2]));
-        else if (s[0] === 'L') shape.lineTo(vx(s[1]), vy(s[2]));
-        else if (s[0] === 'Q') shape.quadraticCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]));
-        else if (s[0] === 'C') shape.bezierCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]), vx(s[5]), vy(s[6]));
-      });
-      var geo = new THREE.ExtrudeGeometry(shape, {
-        depth: 0.55, curveSegments: small ? 12 : 24, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.04, bevelOffset: -0.04, bevelSegments: small ? 6 : 10
-      });
-      geo.center();
-      creaseNormals(THREE, geo, 48);
-      var pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
-      var left = new THREE.Color(0xe4e5ec), right = new THREE.Color(0x8e90a2), mix = new THREE.Color();
-      for (var i = 0; i < pos.count; i++) {
-        mix.copy(left).lerp(right, THREE.MathUtils.clamp((pos.getX(i) + 2.2) / 4.4, 0, 1)).toArray(colors, i * 3);
-      }
-      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      var geo = glyphGeometry(THREE, small);
       var face = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 1, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.32 });
       var edge = new THREE.MeshPhysicalMaterial({ color: 0xdcdde4, metalness: 1, roughness: 0.22, clearcoat: 0.2 });
       var glyph = new THREE.Mesh(geo, [face, edge]);
@@ -345,7 +354,7 @@
         renderer.setAnimationLoop(should ? step : null);
       }
 
-      var io = new IntersectionObserver(function (en) { visible = en[0].isIntersecting; sync(); });
+      var io = new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; sync(); });
       io.observe(host);
       var ro = new ResizeObserver(resize);
       ro.observe(host);

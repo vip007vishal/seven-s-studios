@@ -57,7 +57,7 @@
 
   var started = false;
   var near = new IntersectionObserver(function (en) {
-    if (!en[0].isIntersecting || started) return;
+    if (!en[en.length - 1].isIntersecting || started) return;
     started = true;
     near.disconnect();
     import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js').then(build).catch(function (e) {
@@ -445,7 +445,7 @@
     function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 
     var io = new IntersectionObserver(function (en) {
-      visible = en[0].isIntersecting;
+      visible = en[en.length - 1].isIntersecting;
       if (visible) { dirty = true; wake(); }
       else rooms.forEach(function (s) { if (s && s.video) s.video.pause(); });
     });

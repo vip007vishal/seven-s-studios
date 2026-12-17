@@ -78,7 +78,7 @@
       if (video.paused) { userPaused = false; start(); } else { userPaused = true; video.pause(); }
     });
     new IntersectionObserver(function (en) {
-      if (!en[0].isIntersecting) video.pause();
+      if (!en[en.length - 1].isIntersecting) video.pause();
       else if (auto && !userPaused) start();
     }, { threshold: 0.3 }).observe(video);
   });
@@ -155,7 +155,7 @@
       last = 0;
       if (visible && !document.hidden) { size(); frame = requestAnimationFrame(draw); }
     }
-    new IntersectionObserver(function (en) { visible = en[0].isIntersecting; sync(); }).observe(canvas);
+    new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; sync(); }).observe(canvas);
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('resize', size);
   }

@@ -20,7 +20,7 @@
 
   var started = false;
   var near = new IntersectionObserver(function (en) {
-    if (!en[0].isIntersecting || started) return;
+    if (!en[en.length - 1].isIntersecting || started) return;
     started = true;
     near.disconnect();
     import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js').then(build).catch(function (e) {
@@ -251,7 +251,7 @@
     new MutationObserver(read).observe($('.svc-list', section), { subtree: true, attributes: true, attributeFilter: ['class'] });
     new ResizeObserver(size).observe(view);
     new IntersectionObserver(function (en) {
-      visible = en[0].isIntersecting;
+      visible = en[en.length - 1].isIntersecting;
       footage(visible && current === 0);
       if (visible) { if (!began) began = performance.now(); wake(); }
     }, { threshold: 0.05 }).observe(view);

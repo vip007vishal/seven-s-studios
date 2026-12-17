@@ -159,13 +159,17 @@
       return { el: track, dir: i % 2 ? 1 : -1, speed: i % 2 ? 22 : 44, x: 0 };
     });
     var boost = 0, wanted = 0, visible = false;
+    /* each row's loop length is measured when it changes, not on every frame between two writes */
+    var measure = function () { rows.forEach(function (r) { r.half = r.el.firstElementChild.offsetWidth; }); };
+    if (window.ResizeObserver) { var sizes = new ResizeObserver(measure); rows.forEach(function (r) { sizes.observe(r.el.firstElementChild); }); }
+    measure();
     if (S7.lenis) S7.lenis.on('scroll', function (l) { wanted = Math.min(Math.abs(l.velocity) * 3.2, 120); });
     function tick(time, delta) {
       var dt = Math.min(delta, 60) / 1000;
       boost += (wanted - boost) * 0.07;   // eases up and down, never jumps
       wanted *= 0.94;
       rows.forEach(function (r, i) {
-        var half = r.el.firstElementChild.offsetWidth;
+        var half = r.half;
         if (!half) return;
         r.x += r.dir * (r.speed + boost * (i ? 0.55 : 1)) * dt;
         r.x = ((r.x % half) - half) % half; // always in (-half, 0], so the loop has no seam
@@ -182,8 +186,8 @@
     });
     gsap.fromTo(section, { '--lead': 0 }, { '--lead': 1, ease: 'none', scrollTrigger: { trigger: section, start: 'top 55%', end: 'bottom 60%', scrub: true } });
     new IntersectionObserver(function (en) {
-      if (en[0].isIntersecting === visible) return;
-      visible = en[0].isIntersecting;
+      if (en[en.length - 1].isIntersecting === visible) return;
+      visible = en[en.length - 1].isIntersecting;
       if (visible) gsap.ticker.add(tick); else gsap.ticker.remove(tick);
     }).observe(section);
   }
@@ -403,7 +407,7 @@
       if (!video.muted && video.paused) { userPaused = false; start(); }
     });
     new IntersectionObserver(function (en) {
-      if (!en[0].isIntersecting) video.pause();
+      if (!en[en.length - 1].isIntersecting) video.pause();
       else if (auto && !userPaused) start();
     }, { threshold: 0.25 }).observe(video);
   }

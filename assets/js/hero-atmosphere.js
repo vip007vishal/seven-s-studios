@@ -71,7 +71,7 @@
     }
     var running = false;
     new IntersectionObserver(function (en) {
-      var should = en[0].isIntersecting;
+      var should = en[en.length - 1].isIntersecting;
       if (should === running) return;
       running = should;
       if (should) gsap.ticker.add(tick); else gsap.ticker.remove(tick);

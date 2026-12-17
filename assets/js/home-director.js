@@ -49,18 +49,21 @@
       });
       if (shown) raf = requestAnimationFrame(follow);
     }
-    var last = null;
-    function follow() { // the walk is eased by the scroll tween, so follow the track until it rests
+    var last = null, still = 0;
+    function follow() { // the walk is eased by the scroll tween, so follow the track until it has rested
+      raf = 0;
       var x = track.getBoundingClientRect().left;
-      if (x !== last) { last = x; light(); } else raf = shown ? requestAnimationFrame(follow) : 0;
+      if (x !== last) { last = x; still = 0; light(); }
+      else if (shown && ++still < 30) raf = requestAnimationFrame(follow);
     }
+    window.addEventListener('scroll', function () { still = 0; if (shown && !raf) raf = requestAnimationFrame(follow); }, { passive: true });
     function set() {
       work.classList.toggle('is-hall', wide.matches && work.classList.contains('is-horizontal'));
     }
     set();
     wide.addEventListener('change', function () { setTimeout(set, 60); });
     new IntersectionObserver(function (en) {
-      shown = en[0].isIntersecting && work.classList.contains('is-hall');
+      shown = en[en.length - 1].isIntersecting && work.classList.contains('is-hall');
       if (shown && !raf) light();
       if (!shown && raf) { cancelAnimationFrame(raf); raf = 0; }
     }).observe(pin);
@@ -187,7 +190,7 @@
     };
     /* a second emblem renderer, created only on arrival; the hero's is asleep by then */
     var near = new IntersectionObserver(function (en) {
-      if (!en[0].isIntersecting || emblem || link.saveData) return;
+      if (!en[en.length - 1].isIntersecting || emblem || link.saveData) return;
       near.disconnect();
       emblem = S7.emblemScene($('.finale-emblem', frame));
       apply(at);

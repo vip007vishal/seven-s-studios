@@ -231,12 +231,12 @@
       video.addEventListener('playing', function () { film.classList.add('is-rolling'); });
       video.addEventListener('error', function () { film.classList.remove('is-rolling'); });
       new IntersectionObserver(function (seen) {
-        r.near = seen[0].isIntersecting;
+        r.near = seen[seen.length - 1].isIntersecting;
         if (r.near && !video.getAttribute('src')) video.src = 'assets/media/work/' + id + (small.matches ? '-sm' : '') + '.mp4';
         else if (!r.near && video.getAttribute('src')) { video.pause(); video.removeAttribute('src'); video.load(); film.classList.remove('is-rolling'); }
         roll(r);
       }, { rootMargin: '60% 0px' }).observe(film);
-      new IntersectionObserver(function (seen) { r.on = seen[0].intersectionRatio >= 0.3; roll(r); }, { threshold: [0, 0.3] }).observe(film);
+      new IntersectionObserver(function (seen) { r.on = seen[seen.length - 1].intersectionRatio >= 0.3; roll(r); }, { threshold: [0, 0.3] }).observe(film);
     };
     document.addEventListener('visibilitychange', function () { rolls.forEach(roll); });
 

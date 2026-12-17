@@ -54,7 +54,7 @@
 
   var started = false;
   var near = new IntersectionObserver(function (en) {
-    if (started || !en[0].isIntersecting) return;
+    if (started || !en[en.length - 1].isIntersecting) return;
     started = true; near.disconnect();
     import(THREE_URL).then(build).catch(function (e) { console.warn('The journey is unavailable.', e.message); drop(); });
   }, { rootMargin: '1200px 0px' });
@@ -495,7 +495,7 @@
         if (built[current] && built[current].scene.userData.rest) built[current].scene.userData.rest();
       }
     }
-    var io = new IntersectionObserver(function (en) { visible = en[0].isIntersecting; sync(); });
+    var io = new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; sync(); });
     io.observe(section);
     var ro = new ResizeObserver(size);
     ro.observe(view);
