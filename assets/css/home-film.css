@@ -45,15 +45,17 @@
 .work.is-hall h2, .work.is-hall h3 { color: var(--soft-white); }
 .work.is-hall h2 em, .work.is-hall h3 em { color: var(--violet-soft); }
 .work.is-hall .hall { display: block; position: absolute; inset: 0; pointer-events: none; overflow: hidden; perspective: 700px; }
-.hall i { position: absolute; left: -50%; width: 200%; height: 46%; background-image: repeating-linear-gradient(90deg, rgba(169, 139, 239, 0.2) 0 1px, transparent 1px 240px), repeating-linear-gradient(0deg, rgba(213, 215, 223, 0.09) 0 1px, transparent 1px 90px); background-position: var(--walk, 0) 0; }
+/* the grid walks by being moved, not repainted: the compositor slides a layer that was drawn once */
+.hall i { position: absolute; left: -50%; width: 200%; height: 46%; overflow: hidden; }
+.hall i::before { content: ""; position: absolute; inset: 0 -240px; will-change: transform; transform: translateX(var(--walk, 0px)); background-image: repeating-linear-gradient(90deg, rgba(169, 139, 239, 0.2) 0 1px, transparent 1px 240px), repeating-linear-gradient(0deg, rgba(213, 215, 223, 0.09) 0 1px, transparent 1px 90px); }
 .hall-floor { bottom: 0; transform-origin: 50% 100%; transform: rotateX(64deg); -webkit-mask-image: linear-gradient(transparent, #000 75%); mask-image: linear-gradient(transparent, #000 75%); }
 .hall-ceil { top: 0; transform-origin: 50% 0; transform: rotateX(-64deg); -webkit-mask-image: linear-gradient(#000 25%, transparent); mask-image: linear-gradient(#000 25%, transparent); }
 /* each piece stands under its own lamp, which comes up as you reach it */
-.work.is-hall .spot { display: block; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: radial-gradient(58% 70% at 50% 4%, transparent 40%, rgba(5, 5, 15, 0.82)); opacity: calc(1 - var(--on, 1) * 0.75); }
-.work.is-hall .spot::after { content: ""; position: absolute; top: 0; left: calc(var(--off, 0.5) * 60% + 10%); width: 24%; height: 100%; background: linear-gradient(rgba(244, 244, 246, 0.13), transparent 70%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); opacity: var(--on, 0); }
+.work.is-hall .spot { display: block; position: absolute; z-index: 1; inset: 0; pointer-events: none; will-change: opacity; background: radial-gradient(58% 70% at 50% 4%, transparent 40%, rgba(5, 5, 15, 0.82)); opacity: calc(1 - var(--on, 1) * 0.75); }
+.work.is-hall .spot::after { content: ""; position: absolute; top: 0; left: 10%; translate: calc(var(--off, 0.5) * 250%) 0; width: 24%; height: 100%; background: linear-gradient(rgba(244, 244, 246, 0.13), transparent 70%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); opacity: var(--on, 0); }
 .work.is-hall .panel .p-copy { z-index: 4; text-shadow: 0 2px 18px rgba(3, 4, 14, 0.9); }
 .work.is-hall .panel .frame { box-shadow: 0 34px 70px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(213, 215, 223, 0.12); }
-.work.is-hall .column { display: block; position: absolute; z-index: 3; top: -2%; bottom: -2%; left: -4vw; width: 2.6vw; pointer-events: none; background: linear-gradient(90deg, #020208, #12121f 46%, rgba(169, 139, 239, 0.35) 49%, #05050f 52%, #020208); }
+.work.is-hall .column { will-change: transform; display: block; position: absolute; z-index: 3; top: -2%; bottom: -2%; left: -4vw; width: 2.6vw; pointer-events: none; background: linear-gradient(90deg, #020208, #12121f 46%, rgba(169, 139, 239, 0.35) 49%, #05050f 52%, #020208); }
 .work.is-hall .panel--void::after { z-index: 1; }
 
 /* ───── Act 04: the creative machine ───── */

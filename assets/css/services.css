@@ -48,11 +48,10 @@
 .sv-spark { position: absolute; left: 0; top: 0; z-index: 5; will-change: transform; width: 7px; height: 7px; translate: -50% -50%; border-radius: 50%; background: #F4F4F6; box-shadow: 0 0 0 5px rgba(169, 139, 239, 0.28), 0 0 18px 4px rgba(169, 139, 239, 0.7); opacity: 0; pointer-events: none; }
 
 /* the six artworks: placed by their centres, each at its own depth and tilt */
-@property --fy { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .sv-arts { position: absolute; inset: 0; pointer-events: none; perspective: 1500px; perspective-origin: 50% 50%; }
 .sv-art {
   position: absolute; margin: 0; pointer-events: auto; cursor: pointer;
-  translate: -50% calc(-50% + var(--dy, 0%) + var(--fy, 0px)) calc(var(--z, 0px) + var(--zin, 0px));
+  translate: -50% calc(-50% + var(--dy, 0%)) calc(var(--z, 0px) + var(--zin, 0px));
   rotate: var(--ax, 0 1 0) calc(var(--ang, 0deg) + var(--rin, 0deg));
   scale: var(--sin, 1);
 }
@@ -96,7 +95,8 @@
 .sv-app-action { display: block; width: 68%; height: 10px; margin-top: auto; border: 1px solid rgba(213, 215, 223, 0.52); border-radius: 99px; }
 
 /* the calm final state: the artwork floats on its own slow rhythm */
-@keyframes sv-float { 0%, 100% { --fy: 0px; } 50% { --fy: -9px; } }
+/* transform, not a custom property: the compositor runs it, so it costs no style recalculation per frame */
+@keyframes sv-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 /* the hidden pre-raster pass that runs while the intro is still waiting to begin (see prewarmDom) */
 .sv-prewarm .sv-art, .sv-prewarm .sv-card, .sv-prewarm .sv-build > *, .sv-prewarm .sv-build svg * { visibility: visible !important; opacity: 0.02 !important; }
 .sv-hero.is-done:not(.is-flat) .sv-art { animation: sv-float 7.5s ease-in-out infinite; }

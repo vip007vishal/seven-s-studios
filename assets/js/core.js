@@ -29,6 +29,17 @@
     gsap.ticker.lagSmoothing(0);
   }
 
+  /* calls back once for every new picture a video presents, so a scene showing footage is redrawn at the
+     footage's rate rather than the display's. False where the browser cannot say. */
+  S7.videoFrames = function (video, cb) {
+    if (!video.requestVideoFrameCallback) return false;
+    (function next() { video.requestVideoFrameCallback(function () { next(); cb(); }); })();
+    return true;
+  };
+
+  /* modest hardware: keep every scene, drop the decorative blur */
+  if ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) document.documentElement.classList.add('is-lite');
+
   S7.lockScroll = function () {
     if (++locks > 1) return;
     document.documentElement.classList.add('is-locked');

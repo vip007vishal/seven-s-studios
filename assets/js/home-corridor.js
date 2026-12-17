@@ -116,7 +116,7 @@
     /* textures are used as they are, so a screen on the wall matches the portal it came from */
     var loader = new THREE.TextureLoader();
     function still(url) {
-      return loader.load(url, function () { wake(); });
+      return loader.load(url, function () { dirty = true; wake(); });
     }
     var BASIC_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
     function picture(tex, gain) {
@@ -343,9 +343,11 @@
       v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
       v.src = 'assets/media/work/' + IDS[i] + (small ? '-sm' : '') + '.mp4';
       s.video = v;
+      s.paced = S7.videoFrames(v, function () { if (s.video === v) { dirty = true; wake(); } });
       v.addEventListener('playing', function () {
         if (s.video !== v || s.live) return;
         s.live = new THREE.VideoTexture(v);
+        s.live.needsUpdate = true; // upload the current frame now, or the screen is black until the next one
         s.tex = s.live;
         s.screen.material.uniforms.map.value = s.tex;
         s.mirror.material.uniforms.map.value = s.tex;
@@ -382,17 +384,19 @@
       return Math.min(SH / (2 * t), SW / (2 * t * camera.aspect));
     }
 
-    var at = -1, raf = 0, visible = true, lost = false;
+    var at = -1, raf = 0, then = 0, visible = true, lost = false;
     function progress() {
       var r = section.getBoundingClientRect(), run = r.height - stage.offsetHeight;
       return { p: clamp(-r.top / Math.max(1, run)), top: r.top };
     }
-    function frame() {
+    function frame(time) {
       raf = 0;
+      var dt = Math.min(50, time - then || 16.7);
+      then = time;
       if (!visible || document.hidden || lost) return;
       var now = progress();
       veil();
-      var target = now.p * N, next = at < 0 || Math.abs(target - at) > 1.1 ? target : at + (target - at) * 0.16;
+      var target = now.p * N, next = at < 0 || Math.abs(target - at) > 1.1 ? target : at + (target - at) * (1 - Math.pow(0.84, dt / 16.7)); // the same ease at any refresh rate
       if (Math.abs(target - next) < 0.0015) next = target;
       var moving = next !== at;
       at = next;
@@ -417,8 +421,8 @@
           renderer.clear();
           renderer.render(s.scene, camera);
         }
-        /* the last project leaves into the dark of the exhibition that follows */
-        view.style.opacity = !after ? 1 - span(t, 0.9, 1) : 1;
+        /* the last project only dims: the stage scrolls away with it still in frame */
+        view.style.opacity = !after ? 1 - span(t, 0.9, 1) * 0.35 : 1;
         var face = leaving > 0.5 && after ? i + 1 : i;
         if (face !== shown) { shown = face; caption(face); }
         cap.style.opacity = i === 0 ? span(t, 0.07, 0.2) : (!after ? 1 - span(t, 0.82, 0.92) : 1);
@@ -427,7 +431,7 @@
         for (var k = 0; k < N; k++) if (rooms[k] && (k < i - 1 || k > i + 1)) free(k);
         if (rooms[i - 1]) stop(rooms[i - 1]);
       }
-      if (moving || (playing && s.video && !s.video.paused)) wake();
+      if (moving || (playing && s.video && !s.video.paused && !s.paced)) wake();
     }
     function paint(s, i, k) {
       var u = cover.uniforms, a = W / H, ia = SW / SH;

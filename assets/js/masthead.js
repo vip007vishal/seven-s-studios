@@ -9,7 +9,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   /* ───── chapters: only those that exist on this page ───── */
   var chapters = [];
-  var add = function (el, name) { if (el && el.offsetParent !== null) chapters.push({ el: el, name: name }); };
+  var add = function (el, name) { if (el && el.getClientRects().length) // a pinned chapter has no offsetParent, but it is on the page
+    chapters.push({ el: el, name: name }); };
   [['.hero', 'Opening'], ['#websites', 'Websites'], ['#work', 'Selected frames'], ['.page-home #services', 'Disciplines'],
     ['#studio', 'Studio'], ['.process', 'Process'], ['.creds', 'Credits'], ['#contact', 'Begin'],
     ['.sv-hero', 'Genesis'], ['.journey', 'Six sets'], ['#web-development', 'Web design'], ['#graphic-design', 'Visual design'], ['#app-development', 'Digital products'],
@@ -49,17 +50,38 @@ document.addEventListener('DOMContentLoaded', function () {
     return a;
   });
 
-  var current = -1, queued = false;
+  var current = -1, queued = false, stale = true, starts = [], end = 0, peek = -1;
+  /* chapter positions are measured only when the page changes shape; scrolling is arithmetic */
+  var measure = function () {
+    stale = false;
+    var line = window.innerHeight * 0.45, y = window.scrollY;
+    end = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    var tops = chapters.map(function (c) { // a pinned chapter is measured by the space it holds open
+      var box = c.el.parentNode.classList.contains('pin-spacer') ? c.el.parentNode : c.el;
+      return box.getBoundingClientRect().top + y;
+    });
+    starts = tops.map(function (t, k) { return k ? Math.min(end, Math.max(0, t - line)) : 0; });
+    for (var k = 1; k < starts.length; k++) starts[k] = Math.max(starts[k], starts[k - 1]);
+  };
+  var slate = function (i) {
+    num.textContent = (i < 9 ? '0' : '') + (i + 1) + ' / ' + (chapters.length < 10 ? '0' : '') + chapters.length;
+    title.textContent = chapters[i].name;
+    title.classList.remove('is-new');
+    void title.offsetWidth;
+    title.classList.add('is-new');
+  };
+  var filled = '';
   var mark = function () {
     queued = false;
-    var line = window.innerHeight * 0.45, i = 0, k;
-    for (k = 0; k < chapters.length; k++) if (chapters[k].el.getBoundingClientRect().top <= line) i = k;
-    var max = document.documentElement.scrollHeight - window.innerHeight;
-    if (max > 0 && window.scrollY >= max - 2) i = chapters.length - 1;
-    var r = chapters[i].el.getBoundingClientRect();
-    var p = Math.min(1, Math.max(0, (line - r.top) / Math.max(1, r.height)));
-    segments[i].style.setProperty('--p', p.toFixed(3));
+    if (stale) measure();
+    var y = window.scrollY, i = 0, k;
+    for (k = 1; k < chapters.length; k++) if (y >= starts[k] - 1) i = k;
+    if (end > 0 && y >= end - 2) i = chapters.length - 1;
+    var span = (i < chapters.length - 1 ? starts[i + 1] : end) - starts[i];
+    var p = (span > 0 ? Math.min(1, Math.max(0, (y - starts[i]) / span)) : 1).toFixed(3);
+    if (i !== current || p !== filled) { filled = p; segments[i].style.setProperty('--p', p); }
     if (i === current) return;
+    var moved = current >= 0;
     current = i;
     segments.forEach(function (s, n) {
       s.classList.toggle('is-done', n < i);
@@ -68,17 +90,28 @@ document.addEventListener('DOMContentLoaded', function () {
       s.setAttribute('aria-current', String(n === i));
     });
     links.forEach(function (a, n) { if (n === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-    num.textContent = (i < 9 ? '0' : '') + (i + 1) + ' / ' + (chapters.length < 10 ? '0' : '') + chapters.length;
-    title.textContent = chapters[i].name;
-    title.classList.remove('is-new');
-    void title.offsetWidth;
-    title.classList.add('is-new');
+    if (peek < 0) slate(i);
+    if (moved) { // one pass of light along the edge marks the cut
+      nav.classList.remove('is-cut'); void nav.offsetWidth; nav.classList.add('is-cut');
+    }
   };
   var request = function () { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+  var reshaped = function () { stale = true; request(); };
   if (chapters.length) {
+    /* a segment names itself while it is pointed at or focused */
+    segments.forEach(function (s, i) {
+      var show = function () { peek = i; slate(i); };
+      var hide = function () { if (peek !== i) return; peek = -1; slate(current); };
+      s.addEventListener('pointerenter', show);
+      s.addEventListener('focus', show);
+      s.addEventListener('pointerleave', hide);
+      s.addEventListener('blur', hide);
+    });
     window.addEventListener('scroll', request, { passive: true });
-    window.addEventListener('resize', request);
-    window.addEventListener('load', request);
+    window.addEventListener('resize', reshaped);
+    window.addEventListener('load', reshaped);
+    if (window.ResizeObserver) new ResizeObserver(reshaped).observe(document.body);
+    if (window.ScrollTrigger) window.ScrollTrigger.addEventListener('refresh', reshaped);
     mark();
   }
 

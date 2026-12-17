@@ -184,15 +184,17 @@
     }
 
     var current = -1, k = 1, from = 0, yaw = STATES[0].yaw, raf = 0, visible = false, began = 0, reach = 1;
-    var video = null, live = null;
+    var video = null, live = null, paced = false;
     function footage(on) {
       if (on && !video) {
         video = document.createElement('video');
         video.muted = true; video.loop = true; video.playsInline = true;
         video.src = 'assets/media/work/morrow-sm.mp4';
+        paced = S7.videoFrames(video, function () { if (current === 0 && visible) wake(); });
         video.addEventListener('playing', function () {
           if (live) return;
           live = new THREE.VideoTexture(video);
+          live.needsUpdate = true;
           STATES[0].map = live;
           if (current === 0) mat.uniforms.b.value = live;
           wake();
@@ -231,7 +233,7 @@
       camera.position.set(0, 0.35, reach);
       camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
-      if (k < 1 || (current === 0 && video && !video.paused)) wake();
+      if (k < 1 || (current === 0 && video && !video.paused && !paced)) wake();
     }
     function wake() { if (!raf) raf = requestAnimationFrame(frame); }
     function size() {

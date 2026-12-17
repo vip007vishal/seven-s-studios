@@ -33,14 +33,18 @@
       p.appendChild(hide(make('i', 'column'))); // a pillar in the foreground, passing faster than the wall
     });
     var shown = false, raf = 0;
+    /* each value is written to the one element that uses it, so a step of the walk restyles nothing else */
+    var lamps = panels.map(function (p) { return p.querySelector(':scope > .spot'); });
     function light() {
       raf = 0;
+      /* every measurement first, then every write: interleaved, each panel forced a fresh layout */
       var w = window.innerWidth, x = track.getBoundingClientRect().left;
+      var boxes = panels.map(function (p) { return p.getBoundingClientRect(); });
       floor.style.setProperty('--walk', (x % 240) + 'px');
-      panels.forEach(function (p) {
-        var r = p.getBoundingClientRect(), off = (r.left + r.width / 2 - w / 2) / w;
-        p.style.setProperty('--on', clamp(1.15 - Math.abs(off) * 1.25).toFixed(3));
-        p.style.setProperty('--off', clamp((off + 1) / 2).toFixed(3));
+      panels.forEach(function (p, i) {
+        var r = boxes[i], off = (r.left + r.width / 2 - w / 2) / w;
+        lamps[i].style.setProperty('--on', clamp(1.15 - Math.abs(off) * 1.25).toFixed(3));
+        lamps[i].style.setProperty('--off', clamp((off + 1) / 2).toFixed(3));
         p.lastElementChild.style.transform = 'translate3d(' + ((r.left / w) * 22).toFixed(1) + 'vw,0,0)';
       });
       if (shown) raf = requestAnimationFrame(follow);

@@ -300,19 +300,20 @@
         film.muted = true; film.loop = true; film.playsInline = true; film.preload = 'none';
         var screen = plane(6.4, 6.4 / FRAME_A, null, { color: 0x000000, transparent: true, opacity: 0 });
         screen.position.set(0, 2.55, -1.4); scene.add(screen);
-        var feed = null;
+        var feed = null, paced = false;
         var roll = function (on) {
           if (on) {
             if (!feed) {
               film.src = 'assets/media/studio-ident-sm.mp4';
               feed = new T.VideoTexture(film); feed.colorSpace = T.SRGBColorSpace;
+              paced = S7.videoFrames(film, function () { if (S7.worldsWake) S7.worldsWake(); });
               screen.material.map = feed; screen.material.color.set(0xffffff); screen.material.needsUpdate = true;
             }
             if (film.paused) { var p = film.play(); if (p) p.catch(function () {}); }
           } else if (!film.paused) film.pause();
         };
         var head = plane(0.022, 2.5, null, { color: 0xf4f4f6, transparent: true }); head.position.z = 0.08; scene.add(head);
-        scene.userData = { rest: function () { roll(false); }, live: function () { return !film.paused; }, free: function () { roll(false); film.removeAttribute('src'); film.load(); if (feed) feed.dispose(); } };
+        scene.userData = { rest: function () { roll(false); }, live: function () { return !paced && !film.paused; }, free: function () { roll(false); film.removeAttribute('src'); film.load(); if (feed) feed.dispose(); } };
         return function (v, px, py) {
           var open = ease(v, 0.02, 0.28), run = ease(v, 0.2, 0.84), arrive = ease(v, 0.78, 0.97), free = open * (1 - arrive);
           var offset = run * 7 * gap;
@@ -445,6 +446,7 @@
     }
     /* frames are requested only while something is changing; anything that changes the picture calls wake */
     function wake() { if (!raf && visible && !document.hidden) { last = 0; raf = requestAnimationFrame(draw); } }
+    S7.worldsWake = function () { dirty = true; if (!raf && visible && !document.hidden) raf = requestAnimationFrame(draw); };
     window.addEventListener('scroll', wake, { passive: true });
     if (S7.finePointer) window.addEventListener('pointermove', wake, { passive: true });
     function progress() {

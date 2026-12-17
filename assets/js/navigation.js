@@ -5,25 +5,41 @@
   var nav = $('.site-nav'), menu = $('#menu'), btn = $('.menu-btn');
 
   if (nav) {
-    /* the bar takes its colours from whatever environment is currently under it */
-    var surfaces = null, queued = false;
-    var paint = function () {
-      queued = false;
-      nav.classList.toggle('is-scrolled', window.scrollY > 40);
-      var box = nav.getBoundingClientRect(), y = box.top + box.height / 2, light = false; // what is behind the middle of the rail
-      // re-read when a script has added or removed a section
-      if (!surfaces || !surfaces.every(function (s) { return s.isConnected; }) || surfaces.length !== document.querySelectorAll('main > section, .site-foot').length) surfaces = $$('main > section, .site-foot');
-      surfaces.forEach(function (s) {
-        var r = s.getBoundingClientRect();
-        if (r.height && r.top <= y && r.bottom > y) light = s.classList.contains('env-ivory') || s.classList.contains('env-frost');
-      });
-      document.body.setAttribute('data-nav', light ? 'light' : 'dark');
+    /* the bar takes its colours from whatever environment is under it. An observer on a one-pixel band
+       behind the bar reports the crossings, so scrolling itself measures nothing */
+    var under = [], watcher = null, scrolled = null, later = 0;
+    var compact = function () {
+      var next = window.scrollY > 40;
+      if (next !== scrolled) { scrolled = next; nav.classList.toggle('is-scrolled', next); }
     };
-    var onScroll = function () { if (!queued) { queued = true; requestAnimationFrame(paint); } };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    window.addEventListener('load', onScroll);
-    paint();
+    var tint = function () {
+      var top = null;
+      under.forEach(function (s) { if (!top || top.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) top = s; });
+      var next = top && (top.classList.contains('env-ivory') || top.classList.contains('env-frost')) ? 'light' : 'dark';
+      if (document.body.getAttribute('data-nav') !== next) document.body.setAttribute('data-nav', next);
+    };
+    var watch = function () {
+      if (!window.IntersectionObserver) return;
+      if (watcher) watcher.disconnect();
+      under = [];
+      var y = window.innerWidth > 900 ? 36 : 32; // the middle of the compact bar
+      watcher = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          var i = under.indexOf(e.target);
+          if (e.isIntersecting && i < 0) under.push(e.target);
+          if (!e.isIntersecting && i >= 0) under.splice(i, 1);
+        });
+        tint();
+      }, { rootMargin: -y + 'px 0px ' + -(window.innerHeight - y - 1) + 'px 0px' });
+      $$('main > section, .site-foot').forEach(function (s) { watcher.observe(s); });
+    };
+    var again = function () { clearTimeout(later); later = setTimeout(watch, 150); };
+    window.addEventListener('scroll', compact, { passive: true });
+    window.addEventListener('resize', again);
+    var main = $('main');
+    if (main && window.MutationObserver) new MutationObserver(again).observe(main, { childList: true }); // scripts add and remove sections
+    compact();
+    watch();
   }
 
   if (menu && btn) {

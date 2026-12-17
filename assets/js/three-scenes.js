@@ -275,12 +275,36 @@
       }
 
       var running = false, visible = true, lost = false, last = 0, time = 0;
+      var full = Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.6), ratio = full;
+      var was = { p: -1, e: -1 }, pace = { sum: 0, n: 0, good: 0, bad: 0 };
+      /* every display frame while the camera or the pointer is moving; at rest the slow drift is drawn at
+         60 to 80 a second, which cannot be told apart and halves the work on a fast screen */
+      function step(now) {
+        var busy = api.progress !== was.p || api.enter !== was.e || Math.abs(target.x - look.x) + Math.abs(target.y - look.y) > 0.004;
+        if (!busy && now - last < 12.5) return;
+        was.p = api.progress; was.e = api.enter;
+        if (busy) grade(now - last);
+        draw(now);
+      }
+      /* fewer pixels only after a sustained shortfall, more again only after long stability */
+      function grade(dt) {
+        if (!(dt > 0 && dt < 100)) return;
+        pace.sum += dt; if (++pace.n < 60) return;
+        var mean = pace.sum / pace.n; pace.sum = pace.n = 0;
+        pace.bad = mean > 22 ? pace.bad + 1 : 0;
+        pace.good = mean < 17.5 ? pace.good + 1 : 0;
+        var next = pace.bad >= 2 ? Math.max(1, ratio - 0.3) : (pace.good >= 10 ? Math.min(full, ratio + 0.3) : ratio);
+        if (next === ratio) return;
+        ratio = next; pace.bad = pace.good = 0;
+        renderer.setPixelRatio(ratio); resize();
+      }
       function draw(now) {
         var dt = Math.min((now - last) / 1000 || 0, 0.05);
         last = now;
         if (!S7.reduced) time += dt;
-        look.x += (target.x - look.x) * 0.045;
-        look.y += (target.y - look.y) * 0.045;
+        var follow = 1 - Math.pow(0.955, (dt || 1 / 60) * 60); // the same ease at any refresh rate
+        look.x += (target.x - look.x) * follow;
+        look.y += (target.y - look.y) * follow;
         var p = api.progress, e = api.enter, still = (1 - p) * e;
         emblem.rotation.y = -0.16 + (Math.sin(time * 0.3) * 0.22 + look.x * 0.42) * still + p * 0.4;
         emblem.rotation.x = (Math.sin(time * 0.23) * 0.07 + look.y * 0.22) * still;
@@ -318,7 +342,7 @@
         if (should === running) return;
         running = should;
         last = 0;
-        renderer.setAnimationLoop(should ? draw : null);
+        renderer.setAnimationLoop(should ? step : null);
       }
 
       var io = new IntersectionObserver(function (en) { visible = en[0].isIntersecting; sync(); });
