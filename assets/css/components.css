@@ -1,85 +1,10 @@
-/* ───────── Navigation ───────── */
-.site-nav {
-  position: fixed; inset: 0 0 auto 0; z-index: 100;
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  height: var(--nav-h); padding-inline: var(--gutter);
-  color: var(--soft-white);
-  transition: height var(--d-ui) var(--ease-out), background-color var(--d-ui), color var(--d-ui), border-color var(--d-ui);
-  border-bottom: 1px solid transparent;
-}
-.site-nav.is-scrolled {
-  height: 60px;
-  background: rgba(3, 4, 14, 0.9);
-  border-bottom-color: rgba(244, 244, 246, 0.12);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-}
-body[data-nav="light"] .site-nav:not(.is-open) { color: var(--dark-ink); }
-body[data-nav="light"] .site-nav.is-scrolled:not(.is-open) { background: rgba(229, 229, 234, 0.9); border-bottom-color: rgba(17, 17, 22, 0.12); }
-
-.brand { display: flex; align-items: center; gap: 12px; position: relative; z-index: 2; }
-.brand svg { width: 28px; height: 28px; fill: currentColor; transition: transform 600ms var(--ease-out); }
-.brand:hover svg { transform: rotate(-12deg) scale(1.08); }
-.brand b { font-family: var(--f-display); font-weight: 600; font-size: 0.86rem; letter-spacing: 0.14em; white-space: nowrap; }
-
-.nav-links { display: flex; gap: clamp(18px, 2.6vw, 40px); }
-.nav-links a { font-size: 0.88rem; font-weight: 500; }
-.nav-right { display: flex; align-items: center; gap: 16px; }
-
+/* ───────── Links (the masthead and menu are in masthead.css) ───────── */
 .u-link { position: relative; display: inline-block; padding-block: 4px; }
-.nav-links .u-link::after { height: 2px; background: var(--violet); }
 .u-link::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor;
   transform: scaleX(0); transform-origin: right; transition: transform var(--d-ui) var(--ease-out);
 }
 .u-link:hover::after, .u-link:focus-visible::after, .u-link[aria-current="page"]::after { transform: scaleX(1); transform-origin: left; }
-
-.nav-cta {
-  display: inline-flex; align-items: center; gap: 10px;
-  border: 1px solid currentColor; border-radius: 999px; padding: 8px 18px;
-  font-size: 0.82rem; font-weight: 600; white-space: nowrap;
-  transition: background-color var(--d-micro), color var(--d-micro);
-}
-.nav-cta:hover { background: var(--violet); border-color: var(--violet); color: var(--soft-white); }
-body[data-nav="light"] .site-nav:not(.is-open) .nav-cta:hover { color: var(--soft-white); }
-
-.menu-btn { display: none; width: 44px; height: 44px; position: relative; z-index: 2; margin-right: -10px; }
-.menu-btn span {
-  position: absolute; left: 10px; right: 10px; height: 1.5px; background: currentColor;
-  transition: transform var(--d-ui) var(--ease-out);
-}
-.menu-btn span:nth-child(1) { top: 18px; }
-.menu-btn span:nth-child(2) { top: 25px; }
-.menu-btn[aria-expanded="true"] span:nth-child(1) { transform: translateY(3.5px) rotate(45deg); }
-.menu-btn[aria-expanded="true"] span:nth-child(2) { transform: translateY(-3.5px) rotate(-45deg); }
-
-.menu {
-  position: fixed; inset: 0; z-index: 90;
-  background: var(--black); color: var(--soft-white);
-  display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
-  padding: 96px var(--gutter) 32px; overflow-y: auto;
-  visibility: hidden; clip-path: inset(0 0 100% 0);
-  transition: clip-path 700ms var(--ease-io), visibility 0s 700ms;
-}
-.menu.is-open { visibility: visible; clip-path: inset(0); transition: clip-path 700ms var(--ease-io); }
-.menu li { border-bottom: 1px solid var(--line); overflow: hidden; }
-.menu li a {
-  display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0;
-  font-family: var(--f-display); font-size: clamp(2rem, 10vw, 3.4rem); letter-spacing: -0.035em; line-height: 1.1;
-  transform: translateY(110%); transition: transform 600ms var(--ease-out);
-}
-.menu.is-open li a { transform: none; }
-.menu.is-open li:nth-child(1) a { transition-delay: 220ms; }
-.menu.is-open li:nth-child(2) a { transition-delay: 290ms; }
-.menu.is-open li:nth-child(3) a { transition-delay: 360ms; }
-.menu.is-open li:nth-child(4) a { transition-delay: 430ms; }
-.menu li a small { font-family: var(--f-mono); font-size: var(--t-meta); color: var(--muted); letter-spacing: 0.1em; }
-.menu-foot { display: flex; flex-wrap: wrap; gap: 12px 24px; color: var(--neutral-grey); }
-
-@media (max-width: 900px) {
-  .nav-links, .nav-right .nav-cta { display: none; }
-  .menu-btn { display: block; }
-}
-@media (min-width: 901px) { .menu { display: none; } }
 
 /* ───────── Buttons ───────── */
 .btn {
@@ -166,9 +91,7 @@ html.is-arriving .curtain { visibility: visible; clip-path: circle(150% at 50% 5
   -webkit-mask: url("../img/brand/wordmark-line.webp") center / contain no-repeat;
   mask: url("../img/brand/wordmark-line.webp") center / contain no-repeat;
   background: linear-gradient(100deg, var(--soft-white) 38%, var(--violet) 50%, var(--soft-white) 62%) var(--sweep, 100%) 0 / 280% 100%;
-  transition: background-position 1400ms var(--ease-out);
 }
-.foot-mark:hover .ink { background-position: 0 0; }
 .foot-grid a:hover { color: var(--accent); }
 .foot-pitch { font-family: var(--f-serif); font-style: italic; font-size: clamp(1.8rem, 3vw, 2.9rem) !important; line-height: 1.08 !important; }
 .foot-mark .script { display: block; text-align: right; font-size: clamp(2rem, 6vw, 5.5rem); line-height: 1; color: var(--violet-soft); margin-top: -0.1em; }
@@ -220,23 +143,3 @@ html.is-arriving .curtain { visibility: visible; clip-path: circle(150% at 50% 5
 .trace rect { fill: none; stroke: var(--violet); stroke-width: 2; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
 .drift { transition: translate 700ms var(--ease-out), scale 900ms var(--ease-out); }
 .is-idle, .is-idle *, .is-idle::before, .is-idle::after, .is-idle *::before, .is-idle *::after { animation-play-state: paused !important; }
-
-/* ───────── Navigation details ───────── */
-.brand b { transition: letter-spacing var(--d-ui) var(--ease-out); }
-.brand:hover b { letter-spacing: 0.18em; }
-.nav-links a { transition: translate var(--d-micro) var(--ease-out), opacity var(--d-micro); }
-.nav-links:hover a { opacity: 0.6; }
-.nav-links a:hover, .nav-links a:focus-visible { opacity: 1; translate: 0 -1px; }
-.nav-cta { position: relative; overflow: hidden; isolation: isolate; }
-.nav-cta::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, transparent 35%, rgba(169, 139, 239, 0.55) 50%, transparent 65%); translate: -110% 0; }
-.nav-cta:hover::after, .nav-cta:focus-visible::after { translate: 110% 0; transition: translate 700ms var(--ease-io); }
-.site-nav.is-scrolled .nav-cta::after { animation: cta-glint 1100ms var(--ease-io) 350ms 1; }
-@keyframes cta-glint { from { translate: -110% 0; } to { translate: 110% 0; } }
-
-/* mobile menu: numbers and social links arrive on their own beat */
-.menu li a small { opacity: 0; translate: -14px 0; transition: opacity 500ms 480ms, translate 600ms 480ms var(--ease-out); }
-.menu.is-open li a small { opacity: 1; translate: 0 0; }
-.menu-foot > * { opacity: 0; translate: 0 14px; transition: opacity 400ms, translate 500ms var(--ease-out); }
-.menu.is-open .menu-foot > * { opacity: 1; translate: 0 0; transition-delay: 560ms; }
-.menu li a:hover, .menu li a:focus-visible { color: var(--violet-soft); }
-.menu li a:hover small, .menu li a:focus-visible small { translate: -6px 0; color: var(--violet-soft); }

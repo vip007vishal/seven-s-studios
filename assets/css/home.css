@@ -582,3 +582,9 @@ html.intro-running .intro { animation: none; }
 .field-check { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
 .field-check input { width: 18px; height: 18px; flex: none; accent-color: var(--violet); }
 #enquiry-form input:disabled { opacity: 0.45; }
+
+/* between these widths the emblem's ring reaches the eyebrow line, so it is set on two lines */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .hero-meta { flex-direction: column; gap: 4px; }
+  .hero-meta span + span::before { display: none; }
+}

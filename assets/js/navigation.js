@@ -28,7 +28,7 @@
   meter.className = 'scroll-meter';
   meter.setAttribute('aria-hidden', 'true');
   meter.appendChild(document.createElement('i'));
-  document.body.appendChild(meter);
+  (nav || document.body).appendChild(meter);
   var metering = false;
   function measure() {
     metering = false;
@@ -81,10 +81,10 @@
     if (a.textContent.indexOf('@') > -1) a.textContent = EMAIL;
   });
 
-  var clock = $('[data-clock]');
-  if (clock && window.Intl) {
+  var clocks = $$('[data-clock]');
+  if (clocks.length && window.Intl) {
     var fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
-    var tick = function () { clock.textContent = fmt.format(new Date()) + ' IST'; };
+    var tick = function () { var now = fmt.format(new Date()) + ' IST'; clocks.forEach(function (c) { c.textContent = now; }); };
     tick();
     setInterval(tick, 30000);
   }

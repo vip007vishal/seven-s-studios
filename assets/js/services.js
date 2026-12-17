@@ -229,7 +229,7 @@
     /* graphic design: the title slides into register, a letterform fills, outlines are drawn around the work */
     gsap.fromTo('.ch-graphic-design .ch-title .w', { y: function (i) { return i ? 34 : -22; } }, { y: 0, ease: 'power1.out', scrollTrigger: scrub('.ch-graphic-design .ch-head', 'top 95%', 'top 38%') });
     var glyph = add($('.art-gd'), 'span', 'gd-glyph', '<i>Aa</i><i>Aa</i>');
-    gsap.fromTo(glyph.lastChild, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none', scrollTrigger: scrub('.art-gd', 'top 75%', 'center 45%') });
+    gsap.fromTo(glyph.lastChild, { '--cut': '100%' }, { '--cut': '-12%', ease: 'none', scrollTrigger: scrub('.art-gd', 'top 80%', 'top 30%') });
     gsap.fromTo(glyph, { y: 70 }, { y: -70, ease: 'none', scrollTrigger: scrub('.art-gd') });
     $$('.gd-big, .gd-side').forEach(function (fig, i) {
       gsap.fromTo(S7.trace(fig), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.8, delay: 0.7 + i * 0.25, ease: 'power2.inOut', scrollTrigger: gd });

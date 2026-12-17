@@ -34,7 +34,7 @@
   /* space */
   --gutter: clamp(20px, 4.2vw, 72px);
   --section: clamp(96px, 13vw, 200px);
-  --nav-h: 76px;
+  --nav-h: 100px;
 
   /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -43,6 +43,8 @@
   --d-ui: 380ms;
   --d-reveal: 900ms;
 }
+
+@media (max-width: 900px) { :root { --nav-h: 68px; } }
 
 /* Section environments: obsidian, cool silver (ivory) and frosted silver (frost). Each section picks one;
    components read --bg/--fg/... Violet is never a section background. --accent is safe for small text on that

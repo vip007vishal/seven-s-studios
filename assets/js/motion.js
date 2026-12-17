@@ -258,10 +258,10 @@
     if (mark) {
       gsap.fromTo($('.ink', mark), { yPercent: 60, clipPath: 'inset(0% 0% 100% 0%)' }, {
         yPercent: 0, clipPath: 'inset(0% 0% 0% 0%)', ease: 'none',
-        scrollTrigger: { trigger: mark, start: 'top bottom', end: 'bottom 88%', scrub: 0.6 }
+        scrollTrigger: { trigger: mark, start: 'top bottom', end: 'bottom bottom', scrub: 0.6 }
       });
-      gsap.fromTo($('.ink', mark), { '--sweep': '100%' }, { '--sweep': '0%', ease: 'none', scrollTrigger: { trigger: mark, start: 'top 75%', end: 'bottom 55%', scrub: 1.2 } });
-      gsap.from($('.script', mark), { xPercent: -40, opacity: 0, ease: 'none', scrollTrigger: { trigger: mark, start: 'top 90%', end: 'bottom 80%', scrub: 0.8 } });
+      gsap.fromTo($('.ink', mark), { '--sweep': '100%' }, { '--sweep': '0%', duration: 2.2, ease: 'power2.inOut', scrollTrigger: { trigger: mark, start: 'top 85%', toggleActions: 'play none none reset' } });
+      gsap.from($('.script', mark), { xPercent: -40, opacity: 0, ease: 'none', scrollTrigger: { trigger: mark, start: 'top 90%', end: 'bottom bottom', scrub: 0.8 } });
     }
 
     /* CTA frame draws itself */
