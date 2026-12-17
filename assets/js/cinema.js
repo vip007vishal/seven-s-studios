@@ -147,26 +147,6 @@
     var hero = $('.hero'), emblem = S7.emblem || {};
     var titles = [$('.hero-title .l1'), $('.hero-title .l2'), $('.hero-title .l3')];
     var quiet = $$('.hero-meta, .hero-foot, .hero-side, .hero-grid', hero);
-    var slit = hide(make('i', 'hero-slit'));
-    hero.appendChild(slit);
-    /* on a large screen the last ring the camera passes becomes a frame, and the frame opens on the first piece of work */
-    var portal = hide(make('div', 'hero-portal', '<img alt="" decoding="async">'));
-    var portalShot = $('img', portal);
-    hero.appendChild(portal);
-    var reshape = function (p) {
-      var on = span(p, 0.48, 0.64), open = span(p, 0.62, 0.97);
-      portal.style.opacity = on;
-      portal.style.visibility = on ? 'visible' : 'hidden';
-      if (!on) return;
-      if (!portalShot.getAttribute('src')) portalShot.src = 'portfolio/web-development/autosphere/desktop-1-1440.webp';
-      var w = hero.clientWidth, h = hero.clientHeight, d = h * (0.72 - 0.1 * on);
-      var wide = d + (Math.min(w * 0.84, h * 1.3) - d) * open, tall = d + (h * 0.74 - d) * open;
-      portal.style.width = wide + 'px';
-      portal.style.height = tall + 'px';
-      portal.style.borderRadius = (Math.min(wide, tall) / 2 * (1 - open) + 4 * open) + 'px';
-      portalShot.style.opacity = span(p, 0.7, 0.93);
-      portalShot.style.transform = 'scale(' + (1.3 - 0.3 * span(p, 0.7, 1)) + ')';
-    };
     var exit = function (far) {
       return function (p) {
         emblem.progress = p * far;
@@ -176,11 +156,6 @@
           titles[i].style.opacity = solid;
         });
         quiet.forEach(function (n) { n.style.opacity = gone; n.style.visibility = gone ? '' : 'hidden'; });
-        if (far === 1) reshape(p);
-        else {
-          slit.style.transform = 'scaleX(' + span(p, 0.62, 0.96) + ')';
-          slit.style.opacity = span(p, 0.62, 0.72);
-        }
       };
     };
     var mm = gsap.matchMedia();
@@ -191,15 +166,13 @@
         s.trigger.kill(true);
         titles.concat(quiet).forEach(function (n) { n.style.transform = n.style.opacity = n.style.visibility = ''; });
         emblem.progress = 0;
-        portal.style.opacity = 0;
-        portal.style.visibility = 'hidden';
       };
     };
     mm.add('(min-width: 1024px) and (min-height: 600px)', function () {
       return staged({ start: 'top top', end: '+=110%', pin: true, anticipatePin: 1, refreshPriority: 2 }, 1);
     });
     mm.add('(max-width: 1023px), (max-height: 599px)', function () {
-      return staged({ start: 'top top', end: 'bottom top' }, 0.6);
+      return staged({ start: 'top top', end: '+=80%', pin: true, anticipatePin: 1, refreshPriority: 2 }, 1); // shorter on a phone
     });
 
     /* Scene: the exhibition. Each project is shown under its own light, with its name behind the work. */
@@ -216,14 +189,6 @@
       };
       new MutationObserver(light).observe(workName, { childList: true });
       light();
-    }
-
-    /* Scene: leaving the studio film. The house lights go down and the frame closes to a slit. */
-    var screen = $('.ident-frame');
-    if (screen) {
-      var shutters = hide(make('div', 'shutters', '<i></i><i></i>'));
-      screen.appendChild(shutters);
-      scene(screen, { start: 'bottom 62%', end: 'bottom 8%' }, function (p) { shutters.style.setProperty('--shut', span(p, 0, 1).toFixed(3)); });
     }
 
     var contact = $('#contact');

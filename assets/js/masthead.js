@@ -1,6 +1,7 @@
 /* The Director's Index: the reel (chapters of this page) and the viewfinder in the menu.
    Opening, focus, scroll lock and Escape live in navigation.js. */
-(function () {
+/* built once every script has run, so chapters added by the homepage director are counted */
+document.addEventListener('DOMContentLoaded', function () {
   'use strict';
   var S7 = window.S7, $ = S7.$, $$ = S7.$$;
   var nav = $('.site-nav'), menu = $('#menu');
@@ -14,6 +15,7 @@
     ['.sv-hero', 'Genesis'], ['.journey', 'Six sets'], ['#web-development', 'Web design'], ['#graphic-design', 'Visual design'], ['#app-development', 'Digital products'],
     ['#video-production', 'Motion & film'], ['#vfx-cgi', 'VFX & CGI'], ['[id="3d-animation"]', '3D animation'], ['.toolmap', 'Tools'], ['.sv-process', 'Process'], ['.faq-section', 'Questions']]
     .forEach(function (c) {
+      if (c[0] === '#websites' && $('.corridor')) return add($('.corridor'), 'Digital worlds');
       if (c[0] === '#websites' && document.body.classList.contains('page-portfolio')) return add($('.wx-hero'), 'Archive');
       add($(c[0]), c[1]);
     });
@@ -126,4 +128,4 @@
       finder.style.setProperty('--tx', ((0.5 - e.clientY / window.innerHeight) * 7).toFixed(2) + 'deg');
     });
   }
-})();
+});

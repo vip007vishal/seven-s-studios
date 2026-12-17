@@ -41,11 +41,18 @@
   };
 
   S7.scrollTo = function (target, opts) {
+    if (typeof target === 'number') { // a position inside a pinned sequence rather than an element
+      if (S7.lenis) S7.lenis.resize();
+      if (S7.lenis) S7.lenis.scrollTo(target, { immediate: reduced, duration: 1.3, force: true });
+      else window.scrollTo({ top: target, behavior: reduced ? 'auto' : 'smooth' });
+      return;
+    }
     var el = typeof target === 'string' ? document.getElementById(target.replace(/^#/, '')) : target;
     if (!el) return;
     var offset = (opts && opts.offset !== undefined) ? opts.offset : -(parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
     var immediate = reduced || (opts && opts.immediate);
     if (S7.lenis) {
+      S7.lenis.resize(); // or a page that has just grown is clamped to its old height
       S7.lenis.scrollTo(el, { offset: offset, immediate: immediate, duration: 1.3, force: true });
     } else {
       window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + offset, behavior: immediate ? 'auto' : 'smooth' });

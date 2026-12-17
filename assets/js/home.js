@@ -3,7 +3,8 @@
   'use strict';
   var S7 = window.S7, $ = S7.$, $$ = S7.$$;
   var root = document.documentElement;
-  var emblem = S7.emblemScene ? S7.emblemScene($('.hero-emblem')) : {};
+  var emblem = S7.emblemScene ? S7.emblemScene($('.hero-emblem'), S7.motion ? { portal: 'assets/media/work/autosphere.webp' } : null) : {};
+  var acts = S7.acts || {}; // sections the homepage director has taken over (home-director.js)
   S7.emblem = emblem; // the camera's exit move belongs to the director (cinema.js)
 
   /* ───── introduction + hero entrance ───── */
@@ -123,7 +124,8 @@
       .to('.intro-line', { opacity: 0, scaleY: 40, duration: 0.4, ease: 'power2.in' }, 0.52)
       .to('.i-draw', { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, 0.32)
       .to('.i-ring', { strokeDashoffset: 0, duration: 1.35, ease: 'power2.inOut', stagger: 0.16 }, 0.45)
-      .fromTo('.intro-mark', { scale: 0.92, rotate: -3 }, { scale: 1, rotate: 0, duration: 1.9, ease: 'power2.out', transformOrigin: '50% 50%' }, 0.3)
+      // it opens on a detail: only a short run of the outline is in frame, then the lens pulls back to the whole mark
+      .fromTo('.intro-mark', { scale: 6.5, rotate: -9 }, { scale: 1, rotate: 0, duration: 1.95, ease: 'power3.inOut', transformOrigin: '72% 27%' }, 0.3)
       .to('.i-fill', { opacity: 1, duration: 0.75, ease: 'power1.inOut' }, 1.15)
       .to('.i-draw', { opacity: 0, duration: 0.55 }, 1.45)
       .set('.i-sweep', { opacity: 1 }, 1.45)
@@ -409,6 +411,7 @@
   /* ───── studio + process ───── */
   function story() {
     var statement = $('[data-scrub]');
+    var filmed = acts.studio, staged = acts.process;
     if (statement) {
       var words = S7.splitWords(statement);
       gsap.fromTo(words, { opacity: 0.14 }, {
@@ -427,14 +430,14 @@
       gsap.fromTo(ghost, { strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: '.studio', start: 'top 85%', end: 'top 5%', scrub: 0.8 } });
       gsap.fromTo('.studio-ghost', { opacity: 1 }, { opacity: 0.2, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.ident', start: 'top bottom', end: 'top 40%', scrub: true } });
     }
-    gsap.fromTo('.ident-frame', { clipPath: 'inset(12% 22% 12% 22% round 18px)' }, {
+    if (!filmed) gsap.fromTo('.ident-frame', { clipPath: 'inset(12% 22% 12% 22% round 18px)' }, {
       clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none',
       scrollTrigger: { trigger: '.ident', start: 'top 92%', end: 'center 58%', scrub: true }
     });
 
     /* the screen switches on: one light pass, then its edge is traced and the caption follows */
     var screen = $('.ident-frame');
-    if (screen) {
+    if (screen && !filmed) {
       var band = S7.sheen(screen), edge = S7.trace(screen);
       gsap.timeline({ scrollTrigger: { trigger: '.ident', start: 'center 68%', once: true } })
         .fromTo(band, { x: 0, xPercent: -140, skewX: -14 }, { x: 0, xPercent: 320, skewX: -14, duration: 1.5, ease: 'power2.inOut' }, 0)
@@ -443,10 +446,15 @@
         .from('.ident figcaption > *', { opacity: 0, y: 12, duration: 0.6, stagger: 0.12, ease: 'power3.out' }, 0.5);
     }
 
-    gsap.fromTo('.ident-side > *', { opacity: 0, x: -36 }, { opacity: 1, x: 0, duration: 1, stagger: 0.1, ease: 'power3.out', scrollTrigger: { trigger: '.ident', start: 'top 72%', once: true } });
-    gsap.fromTo('.ident-video', { scale: 1 }, { scale: 1.08, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.ident', start: 'center 45%', end: 'bottom top', scrub: true } });
+    if (!filmed) gsap.fromTo('.ident-side > *', { opacity: 0, x: -36 }, { opacity: 1, x: 0, duration: 1, stagger: 0.1, ease: 'power3.out', scrollTrigger: { trigger: '.ident', start: 'top 72%', once: true } });
+    if (!filmed) gsap.fromTo('.ident-video', { scale: 1 }, { scale: 1.08, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.ident', start: 'center 45%', end: 'bottom top', scrub: true } });
 
     /* process: one continuous line; the stage at the reading height is the current one */
+    if (!staged) processScroll();
+    credentials();
+  }
+
+  function processScroll() {
     var timeline = $('.timeline'), steps = $$('.step', timeline), head = $('.timeline-line b');
     var lineAt = { trigger: timeline, start: 'top 62%', end: 'bottom 62%', scrub: true };
     gsap.fromTo('.timeline-line i', { scaleY: 0 }, { scaleY: 1, ease: 'none', scrollTrigger: lineAt });
@@ -470,7 +478,10 @@
       });
     });
 
-    /* credentials: each rule draws, then its statement follows */
+  }
+
+  /* credentials: each rule draws, then its statement follows */
+  function credentials() {
     $$('.cred-list li').forEach(function (li) {
       var tl = gsap.timeline({ scrollTrigger: { trigger: li, start: 'top 84%', once: true } });
       tl.fromTo(li, { '--draw': 0 }, { '--draw': 1, duration: 1.2, ease: 'power2.inOut' })

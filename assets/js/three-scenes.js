@@ -95,8 +95,10 @@
     return tex;
   }
 
-  S7.emblemScene = function (host) {
+  /* opts.portal: an image address; the exit move then ends by flying into a real plane carrying it */
+  S7.emblemScene = function (host, opts) {
     var api = { progress: 0, enter: 1 };
+    opts = opts || {};
     if (!host || !window.SEVEN_EMBLEM || !webglAvailable()) return api;
 
     import(THREE_URL).then(function (THREE) {
@@ -175,6 +177,65 @@
       var frame = { w: 0, h: 0, x: 0, y: 0, dist: 18 };
       var BASE_HALF = Math.tan(THREE.MathUtils.degToRad(12));
 
+      /* the last ring the camera passes holds a surface: it starts as a disc inside the orbit, squares
+         itself to the lens and ends filling the frame exactly, so the next scene can cut on it */
+      var portal = null, END = null;
+      if (opts.portal) {
+        var shot = new THREE.TextureLoader().load(opts.portal, function () { if (!running) draw(0); });
+        portal = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+          transparent: true,
+          uniforms: { map: { value: shot }, size: { value: new THREE.Vector2(1, 1) }, round: { value: 1 }, show: { value: 0 }, image: { value: 0 }, rim: { value: 1 } },
+          vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: [
+            'uniform sampler2D map; uniform vec2 size; uniform float round, show, image, rim; varying vec2 vUv;',
+            'void main() {',
+            '  vec2 half_ = size * 0.5, q = (vUv - 0.5) * size;',
+            '  float r = round * min(half_.x, half_.y);',
+            '  vec2 d = abs(q) - half_ + r;',
+            '  float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;',
+            '  float px = fwidth(sd) + 1e-5;',
+            '  float inside = 1.0 - smoothstep(-px, px, sd);',
+            '  float a = size.x / size.y, ia = 16.0 / 9.0;',
+            '  vec2 uv = vUv - 0.5; if (a > ia) uv.y *= ia / a; else uv.x *= a / ia; uv += 0.5;',
+            '  float w = min(size.x, size.y);',
+            '  vec3 glass = mix(vec3(0.012, 0.014, 0.05), vec3(0.09, 0.08, 0.17), smoothstep(0.2, 1.0, vUv.x * 0.5 + vUv.y * 0.5));',
+            '  vec3 col = mix(glass, texture2D(map, uv).rgb, image);',
+            '  float edge = (1.0 - smoothstep(0.0, w * 0.012 + px, abs(sd + w * 0.006))) * rim;',
+            '  float halo = (1.0 - smoothstep(0.0, w * 0.006 + px, abs(sd + w * 0.035))) * rim;',
+            '  col = mix(col, vec3(0.835, 0.843, 0.875), edge);',
+            '  col = mix(col, vec3(0.663, 0.545, 0.937), halo * 0.75);',
+            '  gl_FragColor = vec4(col, show * inside);',
+            '}'
+          ].join('\n')
+        }));
+        portal.renderOrder = 4;
+        portal.visible = false;
+        scene.add(portal);
+      }
+      var from = { at: new THREE.Vector3(0, 0, 0.75), turn: new THREE.Quaternion() }, ahead = new THREE.Vector3();
+      var smooth = function (p, a, b) { var t = Math.min(1, Math.max(0, (p - a) / (b - a))); return t * t * (3 - 2 * t); };
+      function measureEnd() { // where the lens finishes, and the size of the picture one unit in front of it
+        shoot(0, 1);
+        camera.updateMatrixWorld();
+        camera.getWorldDirection(ahead);
+        var tall = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+        END = { at: camera.position.clone().addScaledVector(ahead, 1), turn: camera.quaternion.clone(), tall: tall, wide: tall * camera.aspect };
+      }
+      function place(p) {
+        var on = smooth(p, 0.4, 0.58), m = portal.material.uniforms;
+        portal.visible = on > 0.001;
+        if (!portal.visible) return;
+        var k = smooth(p, 0.56, 0.985), d = 2.3;
+        portal.position.lerpVectors(from.at, END.at, k);
+        portal.quaternion.slerpQuaternions(from.turn, END.turn, smooth(p, 0.5, 0.9));
+        portal.scale.set(d + (END.wide * 1.004 - d) * k, d + (END.tall * 1.004 - d) * k, 1);
+        m.size.value.set(portal.scale.x, portal.scale.y);
+        m.round.value = 1 - smooth(p, 0.6, 0.94);
+        m.show.value = on;
+        m.image.value = smooth(p, 0.56, 0.8);
+        m.rim.value = 1 - smooth(p, 0.88, 0.99);
+      }
+
       function resize() {
         var w = stage.clientWidth, h = stage.clientHeight, bw = host.offsetWidth, bh = host.offsetHeight;
         if (!w || !h || !bw || !bh) return;
@@ -184,6 +245,7 @@
         frame.dist = 3.9 / (BASE_HALF * Math.min(1, bw / bh));
         camera.aspect = w / h;
         camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(BASE_HALF * h / bh));
+        if (portal) measureEnd();
         if (!running) draw(0);
       }
 
@@ -247,6 +309,7 @@
           glint.position.set(detail.x - 1.6 + e * 8, detail.y + 0.25, detail.z + 0.7);
         }
         shoot(1 - e, p);
+        if (portal && END) place(p);
         renderer.render(scene, camera);
       }
 

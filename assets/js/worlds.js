@@ -88,7 +88,7 @@
     var loader = new T.TextureLoader(), cache = {};
     var tex = function (url) {
       if (cache[url]) return cache[url];
-      var t = loader.load(url, function () { dirty = true; });
+      var t = loader.load(url, function () { dirty = true; wake(); });
       t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       return (cache[url] = t);
     };
@@ -96,7 +96,7 @@
     var crop = function (url, from, to) {
       var key = url + to;
       if (cache[key]) return cache[key];
-      var t = loader.load(url, function () { dirty = true; });
+      var t = loader.load(url, function () { dirty = true; wake(); });
       t.colorSpace = T.SRGBColorSpace;
       if (to > from) { t.repeat.set(1, from / to); t.offset.set(0, (1 - from / to) / 2); }
       else { t.repeat.set(to / from, 1); t.offset.set((1 - to / from) / 2, 0); }
@@ -441,13 +441,18 @@
       camera.fov = camera.aspect < 1 ? 46 : 38;
       camera.updateProjectionMatrix();
       dirty = true;
+      wake();
     }
+    /* frames are requested only while something is changing; anything that changes the picture calls wake */
+    function wake() { if (!raf && visible && !document.hidden) { last = 0; raf = requestAnimationFrame(draw); } }
+    window.addEventListener('scroll', wake, { passive: true });
+    if (S7.finePointer) window.addEventListener('pointermove', wake, { passive: true });
     function progress() {
       var r = section.getBoundingClientRect(), run = r.height - view.clientHeight;
       return Math.min(1, Math.max(0, -r.top / Math.max(1, run)));
     }
     function draw(now) {
-      raf = requestAnimationFrame(draw);
+      raf = 0;
       var dt = Math.min(now - last || 16, 80);
       last = now;
       var target = progress() * N, jump = Math.abs(target - shown) > 1.2;
@@ -477,6 +482,8 @@
       /* a machine that cannot keep up gets fewer pixels */
       slow = performance.now() - t0 > 24 ? slow + 1 : Math.max(0, slow - 1);
       if (slow > 20 && ratio > 1) { ratio = 1; renderer.setPixelRatio(ratio); size(); slow = 0; }
+      var rolling = built[current] && built[current].scene.userData.live && built[current].scene.userData.live();
+      if ((moved || dirty || rolling) && !raf) raf = requestAnimationFrame(draw);
     }
     function sync() {
       var should = visible && !document.hidden;
