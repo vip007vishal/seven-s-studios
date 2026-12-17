@@ -26,13 +26,15 @@ html.has-blades .menu.is-open { opacity: 1; transition: opacity 0s 230ms, visibi
 @media (max-height: 560px) { .hero-stage { opacity: 0.45; } }
 
 /* ───── the exhibition: each project under its own light ───── */
-@property --lit { syntax: '<color>'; inherits: true; initial-value: rgba(109, 32, 245, 0.3); }
-.work { --lit: rgba(109, 32, 245, 0.3); transition: --lit 1100ms var(--ease-out); }
-.work[data-scene="sponge"] { --lit: rgba(186, 58, 30, 0.46); }
-.work[data-scene="poison-punch"] { --lit: rgba(222, 128, 14, 0.36); }
-.work[data-scene="void-station"] { --lit: rgba(22, 82, 205, 0.42); }
-.work[data-scene="stag-motorcycles"] { --lit: rgba(150, 168, 190, 0.28); }
-.work[data-scene="poster-series"] { --lit: rgba(109, 32, 245, 0.42); }
+@property --lit { syntax: '<color>'; inherits: false; initial-value: rgba(109, 32, 245, 0.3); }
+/* the colour lives on the two backdrop elements that use it. Inherited from the section, its crossfade
+   restyled every element of the exhibition on every frame */
+.work-grade > * { --lit: rgba(109, 32, 245, 0.3); transition: --lit 1100ms var(--ease-out); }
+.work[data-scene="sponge"] .work-grade > * { --lit: rgba(186, 58, 30, 0.46); }
+.work[data-scene="poison-punch"] .work-grade > * { --lit: rgba(222, 128, 14, 0.36); }
+.work[data-scene="void-station"] .work-grade > * { --lit: rgba(22, 82, 205, 0.42); }
+.work[data-scene="stag-motorcycles"] .work-grade > * { --lit: rgba(150, 168, 190, 0.28); }
+.work[data-scene="poster-series"] .work-grade > * { --lit: rgba(109, 32, 245, 0.42); }
 .work-grade { display: none; }
 .work.is-horizontal .work-grade { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .work.is-horizontal .work-track { position: relative; z-index: 1; }

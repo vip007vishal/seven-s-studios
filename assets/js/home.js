@@ -199,17 +199,21 @@
     var mm = gsap.matchMedia();
     mm.add('(min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)', function () {
       work.classList.add('is-horizontal');
-      var added = [], shown = 1;
+      var added = [], shown = 1, span = 0, starts = [];
       var distance = function () { return track.scrollWidth - window.innerWidth; };
+      var measure = function () { span = distance(); starts = projects.map(function (p) { return p.offsetLeft; }); };
       var move = gsap.to(track, {
         x: function () { return -distance(); }, ease: 'none',
+        onUpdate: function () { if (S7.walk) S7.walk(); },
         scrollTrigger: {
           trigger: '.work-pin', start: 'top top', end: function () { return '+=' + distance(); },
           pin: true, scrub: 0.7, invalidateOnRefresh: true, anticipatePin: 1,
+          onRefresh: measure,
           onUpdate: function (self) {
             bar.style.transform = 'scaleX(' + self.progress + ')';
-            var x = self.progress * distance() + window.innerWidth * 0.6, n = 1;
-            projects.forEach(function (p, i) { if (p.offsetLeft < x) n = i + 1; });
+            if (!starts.length) measure();
+            var x = self.progress * span + window.innerWidth * 0.6, n = 1;
+            starts.forEach(function (left, i) { if (left < x) n = i + 1; });
             if (n === shown) return;
             gsap.fromTo([count, label], { y: n > shown ? 12 : -12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', stagger: 0.05, overwrite: true });
             shown = n;

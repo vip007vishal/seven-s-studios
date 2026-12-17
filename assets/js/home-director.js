@@ -26,46 +26,53 @@
     if (!work || !pin || !track) return;
     var wide = window.matchMedia('(min-width: 1024px) and (min-height: 560px)');
     var panels = $$('article.panel', track);
-    var floor = hide(make('div', 'hall', '<i class="hall-floor"></i><i class="hall-ceil"></i>'));
+    var floor = hide(make('div', 'hall', '<i class="hall-floor"><b></b></i><i class="hall-ceil"><b></b></i>'));
     pin.insertBefore(floor, pin.firstChild);
-    panels.forEach(function (p) {
-      p.appendChild(hide(make('i', 'spot')));
-      p.appendChild(hide(make('i', 'column'))); // a pillar in the foreground, passing faster than the wall
+    var grids = $$('b', floor);
+    var rooms = panels.map(function (p) {
+      var spot = hide(make('i', 'spot', '<b></b>')), column = hide(make('i', 'column')); // a pillar in the foreground, passing faster than the wall
+      p.appendChild(spot);
+      p.appendChild(column);
+      return { panel: p, spot: spot, beam: spot.firstChild, column: column, left: 0, width: 0 };
     });
-    var shown = false, raf = 0;
-    /* each value is written to the one element that uses it, so a step of the walk restyles nothing else */
-    var lamps = panels.map(function (p) { return p.querySelector(':scope > .spot'); });
+    var shown = false, stale = true, width = 0, origin = 0;
+    /* positions are measured when the layout changes; during the walk it is arithmetic on the track's offset,
+       and every value goes straight to the one element that shows it */
+    function measure(x) {
+      stale = false;
+      width = window.innerWidth;
+      origin = track.getBoundingClientRect().left - x;
+      rooms.forEach(function (r) { r.left = r.panel.offsetLeft; r.width = r.panel.offsetWidth; });
+    }
     function light() {
-      raf = 0;
-      /* every measurement first, then every write: interleaved, each panel forced a fresh layout */
-      var w = window.innerWidth, x = track.getBoundingClientRect().left;
-      var boxes = panels.map(function (p) { return p.getBoundingClientRect(); });
-      floor.style.setProperty('--walk', (x % 240) + 'px');
-      panels.forEach(function (p, i) {
-        var r = boxes[i], off = (r.left + r.width / 2 - w / 2) / w;
-        lamps[i].style.setProperty('--on', clamp(1.15 - Math.abs(off) * 1.25).toFixed(3));
-        lamps[i].style.setProperty('--off', clamp((off + 1) / 2).toFixed(3));
-        p.lastElementChild.style.transform = 'translate3d(' + ((r.left / w) * 22).toFixed(1) + 'vw,0,0)';
+      if (!shown) return;
+      var x = +gsap.getProperty(track, 'x');
+      if (stale) measure(x);
+      var walk = 'translate3d(' + ((origin + x) % 240).toFixed(1) + 'px,0,0)';
+      grids.forEach(function (g) { g.style.transform = walk; });
+      rooms.forEach(function (r) {
+        var left = origin + x + r.left;
+        if (left > width * 1.5 || left + r.width < -width * 0.5) return; // out of sight: leave it as it was
+        var off = (left + r.width / 2 - width / 2) / width, on = clamp(1.15 - Math.abs(off) * 1.25);
+        r.spot.style.opacity = (1 - on * 0.75).toFixed(3);
+        r.beam.style.opacity = on.toFixed(3);
+        r.beam.style.transform = 'translate3d(' + (clamp((off + 1) / 2) * 250).toFixed(1) + '%,0,0)';
+        r.column.style.transform = 'translate3d(' + ((left / width) * 22).toFixed(1) + 'vw,0,0)';
       });
-      if (shown) raf = requestAnimationFrame(follow);
     }
-    var last = null, still = 0;
-    function follow() { // the walk is eased by the scroll tween, so follow the track until it has rested
-      raf = 0;
-      var x = track.getBoundingClientRect().left;
-      if (x !== last) { last = x; still = 0; light(); }
-      else if (shown && ++still < 30) raf = requestAnimationFrame(follow);
-    }
-    window.addEventListener('scroll', function () { still = 0; if (shown && !raf) raf = requestAnimationFrame(follow); }, { passive: true });
+    S7.walk = light; // home.js calls this as the walk moves, so there is no second loop
+    var again = function () { stale = true; light(); };
+    window.addEventListener('resize', again);
+    if (window.ScrollTrigger) ScrollTrigger.addEventListener('refresh', again);
     function set() {
       work.classList.toggle('is-hall', wide.matches && work.classList.contains('is-horizontal'));
+      stale = true;
     }
     set();
     wide.addEventListener('change', function () { setTimeout(set, 60); });
     new IntersectionObserver(function (en) {
       shown = en[en.length - 1].isIntersecting && work.classList.contains('is-hall');
-      if (shown && !raf) light();
-      if (!shown && raf) { cancelAnimationFrame(raf); raf = 0; }
+      again();
     }).observe(pin);
   }
 
