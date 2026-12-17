@@ -192,7 +192,7 @@
       var aim = new THREE.Vector3(), detail = new THREE.Vector3(0.95, 1.45, 0.4);
       function shoot(open, out) {
         var m = open * open * (3 - 2 * open), p = out * out * (3 - 2 * out);
-        var dist = frame.dist * Math.pow(0.17, m) * Math.pow(0.13, p);
+        var dist = frame.dist * Math.pow(0.11, m) * Math.pow(0.13, p);
         var az = m * 0.78 - p * 0.5, el = -m * 0.34 + p * 0.16;
         aim.copy(detail).multiplyScalar(m);
         aim.x -= p * 0.35;
@@ -238,6 +238,14 @@
         var travel = Math.max(1 - e, p); // while the camera moves, the key light moves with it
         glint.intensity = travel > 0.01 ? 22 * Math.sin(travel * Math.PI) : (pass < 1 ? Math.sin(pass * Math.PI) * 26 : 0);
         glint.position.set(travel > 0.01 ? -3 + travel * 6 : -4.5 + Math.min(pass, 1) * 9, 1.4, 2.2);
+        /* in the macro the room is nearly dark: one thin light runs over the bevel and reveals the material */
+        var close = p > 0 ? 0 : Math.max(0, 1 - e * 2);
+        sweep.intensity = 1.15 * (1 - 0.85 * close);
+        rim.intensity = 3.4 * (1 - 0.6 * close);
+        if (close > 0) {
+          glint.intensity = 7 * Math.sin(Math.min(1, e * 2.6) * Math.PI * 0.92 + 0.12);
+          glint.position.set(detail.x - 1.6 + e * 8, detail.y + 0.25, detail.z + 0.7);
+        }
         shoot(1 - e, p);
         renderer.render(scene, camera);
       }

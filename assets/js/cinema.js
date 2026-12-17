@@ -21,7 +21,9 @@
   /* ───── end credits, on every page: true statements only ───── */
   var mark = $('.site-foot .foot-mark'), card = null;
   if (mark) {
-    card = make('div', 'end-card', '<p class="end-kicker">End of reel</p>'
+    var ask = body.contains('page-home') ? '#enquiry' : 'index.html#contact';
+    card = make('div', 'end-card', '<span class="end-mark" aria-hidden="true"></span>'
+      + '<p class="end-kicker">End of reel</p>'
       + '<p class="fin">Designed, built and <em>directed</em> by one.</p>'
       + '<dl class="credits">'
       + '<div><dt>Direction &amp; design</dt><dd>Vishal V P</dd></div>'
@@ -29,7 +31,8 @@
       + '<div><dt>Built with</dt><dd>HTML, CSS, JavaScript, Three.js, GSAP</dd></div>'
       + '<div><dt>Set in</dt><dd>Space Grotesk &amp; Instrument Serif</dd></div>'
       + '<div><dt>Location</dt><dd>Madurai, India &middot; working worldwide</dd></div>'
-      + '</dl>');
+      + '</dl>'
+      + '<p class="end-next"><a class="btn" href="' + ask + '">Start a Project <span class="arrow" aria-hidden="true">&nearr;</span></a></p>');
     mark.parentNode.insertBefore(card, mark);
   }
 
@@ -146,6 +149,24 @@
     var quiet = $$('.hero-meta, .hero-foot, .hero-side, .hero-grid', hero);
     var slit = hide(make('i', 'hero-slit'));
     hero.appendChild(slit);
+    /* on a large screen the last ring the camera passes becomes a frame, and the frame opens on the first piece of work */
+    var portal = hide(make('div', 'hero-portal', '<img alt="" decoding="async">'));
+    var portalShot = $('img', portal);
+    hero.appendChild(portal);
+    var reshape = function (p) {
+      var on = span(p, 0.48, 0.64), open = span(p, 0.62, 0.97);
+      portal.style.opacity = on;
+      portal.style.visibility = on ? 'visible' : 'hidden';
+      if (!on) return;
+      if (!portalShot.getAttribute('src')) portalShot.src = 'portfolio/web-development/autosphere/desktop-1-1440.webp';
+      var w = hero.clientWidth, h = hero.clientHeight, d = h * (0.72 - 0.1 * on);
+      var wide = d + (Math.min(w * 0.84, h * 1.3) - d) * open, tall = d + (h * 0.74 - d) * open;
+      portal.style.width = wide + 'px';
+      portal.style.height = tall + 'px';
+      portal.style.borderRadius = (Math.min(wide, tall) / 2 * (1 - open) + 4 * open) + 'px';
+      portalShot.style.opacity = span(p, 0.7, 0.93);
+      portalShot.style.transform = 'scale(' + (1.3 - 0.3 * span(p, 0.7, 1)) + ')';
+    };
     var exit = function (far) {
       return function (p) {
         emblem.progress = p * far;
@@ -155,8 +176,11 @@
           titles[i].style.opacity = solid;
         });
         quiet.forEach(function (n) { n.style.opacity = gone; n.style.visibility = gone ? '' : 'hidden'; });
-        slit.style.transform = 'scaleX(' + span(p, 0.62, 0.96) + ')';
-        slit.style.opacity = span(p, 0.62, 0.72);
+        if (far === 1) reshape(p);
+        else {
+          slit.style.transform = 'scaleX(' + span(p, 0.62, 0.96) + ')';
+          slit.style.opacity = span(p, 0.62, 0.72);
+        }
       };
     };
     var mm = gsap.matchMedia();
@@ -167,6 +191,8 @@
         s.trigger.kill(true);
         titles.concat(quiet).forEach(function (n) { n.style.transform = n.style.opacity = n.style.visibility = ''; });
         emblem.progress = 0;
+        portal.style.opacity = 0;
+        portal.style.visibility = 'hidden';
       };
     };
     mm.add('(min-width: 1024px) and (min-height: 600px)', function () {
@@ -192,6 +218,14 @@
       light();
     }
 
+    /* Scene: leaving the studio film. The house lights go down and the frame closes to a slit. */
+    var screen = $('.ident-frame');
+    if (screen) {
+      var shutters = hide(make('div', 'shutters', '<i></i><i></i>'));
+      screen.appendChild(shutters);
+      scene(screen, { start: 'bottom 62%', end: 'bottom 8%' }, function (p) { shutters.style.setProperty('--shut', span(p, 0, 1).toFixed(3)); });
+    }
+
     var contact = $('#contact');
     if (contact) scene(contact, { start: 'top 90%', end: 'top 20%' }, function (p) {
       contact.style.setProperty('--lamp', span(p, 0, 1).toFixed(3));
@@ -209,41 +243,100 @@
       host.appendChild(el);
       return el.children;
     };
-    /* each recipe is how this project's camera behaves. p runs from entering (0) to leaving (1). */
+    /* The live footage of a project: recorded from its own site, silent, and only ever in memory
+       while its film is near the screen. The still capture underneath is the fallback. */
+    var link = navigator.connection || {};
+    var lean = link.saveData || /2g/.test(link.effectiveType || '');
+    var small = window.matchMedia('(max-width: 760px)');
+    var rolls = [];
+    var roll = function (r) {
+      if (r.on && r.near && !document.hidden) {
+        var playing = r.video.play();
+        if (playing && playing.catch) playing.catch(function () {});
+      } else r.video.pause();
+    };
+    var footage = function (film, shot, id) {
+      if (lean || !window.IntersectionObserver) return;
+      var video = hide(make('video', 'film-take'));
+      video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'none'; video.tabIndex = -1;
+      video.disablePictureInPicture = true;
+      shot.appendChild(video);
+      var r = { video: video, near: false, on: false };
+      rolls.push(r);
+      video.addEventListener('playing', function () { film.classList.add('is-rolling'); });
+      video.addEventListener('error', function () { film.classList.remove('is-rolling'); });
+      new IntersectionObserver(function (seen) {
+        r.near = seen[0].isIntersecting;
+        if (r.near && !video.getAttribute('src')) video.src = 'assets/media/work/' + id + (small.matches ? '-sm' : '') + '.mp4';
+        else if (!r.near && video.getAttribute('src')) { video.pause(); video.removeAttribute('src'); video.load(); film.classList.remove('is-rolling'); }
+        roll(r);
+      }, { rootMargin: '60% 0px' }).observe(film);
+      new IntersectionObserver(function (seen) { r.on = seen[0].intersectionRatio >= 0.3; roll(r); }, { threshold: [0, 0.3] }).observe(film);
+    };
+    document.addEventListener('visibilitychange', function () { rolls.forEach(roll); });
+
+    /* each recipe is how this project's camera behaves: how it arrives, what it holds on, how it leaves.
+       p runs from entering (0) to gone (1); out() is the exit. */
+    var out = function (p) { return span(p, 0.66, 0.96); };
     var RECIPES = {
-      autosphere: function (s) { // automotive tracking shot, a strip light running along it
-        return function (p) { s.img.style.transform = 'translate3d(' + (7 - 14 * p) + '%,0,0) scale(1.2)'; s.screen.style.setProperty('--sweep', (p * 180 - 40) + '%'); };
+      autosphere: function (s) { // automotive tracking shot, a strip light running along it; wipes off like a passing car
+        return function (p) {
+          s.shot.style.transform = 'translate3d(' + (7 - 14 * p) + '%,0,0) scale(1.2)';
+          s.screen.style.setProperty('--sweep', (p * 180 - 40) + '%');
+          s.screen.style.clipPath = 'polygon(0 0,' + (112 - 112 * out(p)) + '% 0,' + (100 - 112 * out(p)) + '% 100%,0 100%)';
+        };
       },
-      morrow: function (s) { // a slow, warm push-in as the light comes up
-        return function (p) { s.img.style.transform = 'scale(' + (1.02 + 0.16 * p) + ')'; s.img.style.filter = 'brightness(' + (0.4 + 0.65 * span(p, 0.05, 0.5)) + ') sepia(' + (0.4 * (1 - span(p, 0.1, 0.6))) + ')'; };
+      morrow: function (s) { // a slow, warm push-in as the light comes up; the evening takes it away
+        return function (p) {
+          s.shot.style.transform = 'scale(' + (1.02 + 0.16 * p) + ')';
+          s.shot.style.filter = 'brightness(' + ((0.4 + 0.65 * span(p, 0.05, 0.5)) * (1 - 0.85 * out(p))) + ') sepia(' + (0.4 * (1 - span(p, 0.1, 0.6)) + 0.5 * out(p)) + ')';
+        };
       },
-      'chicken-dinner': function (s) { // handheld energy: it rises, tilts and settles
-        return function (p) { var a = span(p, 0, 0.5); s.img.style.transform = 'translate3d(0,' + (16 * (1 - a) - 6 * p) + '%,0) rotate(' + (-5 * (1 - a)) + 'deg) scale(1.16)'; };
+      'chicken-dinner': function (s) { // handheld energy: it rises, tilts, settles, then is tossed aside
+        return function (p) {
+          var a = span(p, 0, 0.5), z = out(p);
+          s.shot.style.transform = 'translate3d(' + (-24 * z) + '%,' + (16 * (1 - a) - 6 * p + 14 * z) + '%,0) rotate(' + (-5 * (1 - a) - 8 * z) + 'deg) scale(' + (1.16 - 0.3 * z) + ')';
+        };
       },
-      pixtruct: function (s) { // assembled block by block
+      pixtruct: function (s) { // assembled block by block, and taken apart the same way
         var cells = tiles(s.screen, 10, 6), order = [];
         for (var i = 0; i < cells.length; i++) order.push(((i % 10) * 0.55 + (5 - Math.floor(i / 10)) * 1.1 + (i * 7 % 5) * 0.5) / 13);
         return function (p) {
-          s.img.style.transform = 'scale(' + (1.12 - 0.08 * p) + ')';
-          var build = span(p, 0.08, 0.5);
-          for (var i = 0; i < cells.length; i++) cells[i].style.transform = 'scale(' + (1.03 * (1 - clamp((build * 1.25 - order[i]) * 4))) + ')';
+          s.shot.style.transform = 'scale(' + (1.12 - 0.08 * p) + ')';
+          var built = span(p, 0.08, 0.5) * (1 - out(p));
+          for (var i = 0; i < cells.length; i++) cells[i].style.transform = 'scale(' + (1.03 * (1 - clamp((built * 1.25 - order[i]) * 4))) + ')';
         };
       },
-      curalor: function (s) { // the atelier curtain parts
-        return function (p) { var a = span(p, 0.06, 0.48); s.img.style.clipPath = 'inset(0% ' + (46 * (1 - a)) + '% 0% ' + (46 * (1 - a)) + '%)'; s.img.style.transform = 'scale(' + (1.22 - 0.16 * a) + ')'; };
+      curalor: function (s) { // the atelier curtain parts, and closes again
+        return function (p) {
+          var a = span(p, 0.06, 0.48), side = 46 * Math.max(1 - a, out(p));
+          s.screen.style.clipPath = 'inset(0% ' + side + '% 0% ' + side + '%)';
+          s.shot.style.transform = 'scale(' + (1.22 - 0.16 * a + 0.1 * out(p)) + ')';
+        };
       },
-      construct: function (s) { // raised column by column, like a structure
+      construct: function (s) { // raised column by column, like a structure, then lowered
         var cells = tiles(s.screen, 7, 1);
         return function (p) {
-          s.img.style.transform = 'translate3d(0,' + (4 - 8 * p) + '%,0) scale(1.1)';
-          for (var i = 0; i < cells.length; i++) cells[i].style.transform = 'scaleY(' + (1.01 * (1 - span(p, 0.08 + i * 0.045, 0.3 + i * 0.045))) + ')';
+          s.shot.style.transform = 'translate3d(0,' + (4 - 8 * p) + '%,0) scale(1.1)';
+          for (var i = 0; i < cells.length; i++) {
+            var up = span(p, 0.08 + i * 0.045, 0.3 + i * 0.045), down = span(p, 0.66 + i * 0.028, 0.8 + i * 0.028);
+            cells[i].style.transform = 'scaleY(' + (1.01 * Math.max(1 - up, down)) + ')';
+          }
         };
       },
-      gargantua: function (s) { // scale: a distant object in the dark that grows past the frame
-        return function (p) { var a = span(p, 0.02, 0.62); s.screen.style.transform = 'scale(' + (0.16 + 0.84 * a) + ')'; s.img.style.transform = 'scale(' + (1.02 + 0.3 * p) + ')'; };
+      gargantua: function (s) { // scale: a distant object that grows past the frame, then falls through the horizon
+        return function (p) {
+          var a = span(p, 0.02, 0.62), z = out(p);
+          s.screen.style.transform = 'scale(' + ((0.16 + 0.84 * a) * (1 - 0.9 * z)) + ') rotate(' + (24 * z) + 'deg)';
+          s.screen.style.borderRadius = (50 * z) + '%';
+          s.shot.style.transform = 'scale(' + (1.02 + 0.3 * p) + ')';
+        };
       },
       gtr: function (s) { // trackside: arrives at speed, brakes, moves off
-        return function (p) { var a = 1 - Math.pow(1 - clamp(p / 0.45), 4); s.img.style.transform = 'translate3d(' + (38 * (1 - a) - 10 * span(p, 0.6, 1)) + '%,0,0) skewX(' + (-12 * (1 - a)) + 'deg) scale(1.16)'; };
+        return function (p) {
+          var a = 1 - Math.pow(1 - clamp(p / 0.45), 4), z = out(p);
+          s.shot.style.transform = 'translate3d(' + (38 * (1 - a) - 70 * z * z) + '%,0,0) skewX(' + (-12 * (1 - a) - 10 * z) + 'deg) scale(1.16)';
+        };
       }
     };
     $$('.wx-project').forEach(function (p) {
@@ -254,11 +347,12 @@
       var src = (shot.getAttribute('src') || '').replace(/desktop-\d-\d+/, 'desktop-' + take + '-1440');
       var live = $('.wx-info a[target="_blank"]', p);
       var film = make('div', 'film film--' + p.id,
-        '<div class="film-screen" aria-hidden="true"><img src="' + src + '" alt="" loading="lazy" decoding="async"></div>'
+        '<div class="film-screen" aria-hidden="true"><div class="film-shot"><img src="' + src + '" alt="" loading="lazy" decoding="async"></div></div>'
         + '<p class="film-title" aria-hidden="true">' + name + '</p>'
         + (live ? '<a class="film-live meta" href="' + live.href + '" target="_blank" rel="noopener">Visit the live site <span aria-hidden="true">&nearr;</span><span class="sr-only"> of ' + name + ', opens in a new tab</span></a>' : ''));
       p.insertBefore(film, p.firstChild);
-      var parts = { screen: $('.film-screen', film), img: $('img', film) };
+      var parts = { screen: $('.film-screen', film), shot: $('.film-shot', film) };
+      footage(film, parts.shot, p.id);
       var run = (RECIPES[p.id] || RECIPES.morrow)(parts), title = $('.film-title', film);
       scene(film, {}, function (v) {
         run(v);
@@ -270,10 +364,12 @@
 
   /* ───── the credits roll up into place ───── */
   if (card) {
-    var lines = $$('.end-kicker, .fin, .credits > div', card);
+    var lines = $$('.end-kicker, .fin, .credits > div, .end-next', card), emblemMark = $('.end-mark', card);
     scene(card, { start: 'top 100%', end: 'top 30%' }, function (p) {
+      emblemMark.style.setProperty('--lit', span(p, 0, 1).toFixed(3)); // one light crosses the mark as the reel ends
+      emblemMark.style.opacity = span(p, 0, 0.3);
       lines.forEach(function (line, i) {
-        var a = span(p, i * 0.07, 0.42 + i * 0.07);
+        var a = span(p, i * 0.06, 0.4 + i * 0.06);
         line.style.opacity = a;
         line.style.transform = 'translate3d(0,' + ((1 - a) * 46) + 'px,0)';
       });

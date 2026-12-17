@@ -11,10 +11,8 @@
       queued = false;
       nav.classList.toggle('is-scrolled', window.scrollY > 40);
       var box = nav.getBoundingClientRect(), y = box.top + box.height / 2, light = false; // what is behind the middle of the rail
-      // dark sets built by the director sit inside light chapters, so they are read too
-      if (!surfaces || document.querySelectorAll('.world').length !== surfaces.worlds) {
-        surfaces = $$('main > section, main .world, .site-foot'); surfaces.worlds = document.querySelectorAll('.world').length;
-      }
+      // re-read when a script has added or removed a section
+      if (!surfaces || !surfaces.every(function (s) { return s.isConnected; }) || surfaces.length !== document.querySelectorAll('main > section, .site-foot').length) surfaces = $$('main > section, .site-foot');
       surfaces.forEach(function (s) {
         var r = s.getBoundingClientRect();
         if (r.height && r.top <= y && r.bottom > y) light = s.classList.contains('env-ivory') || s.classList.contains('env-frost');

@@ -11,7 +11,7 @@
   var add = function (el, name) { if (el && el.offsetParent !== null) chapters.push({ el: el, name: name }); };
   [['.hero', 'Opening'], ['#websites', 'Websites'], ['#work', 'Selected frames'], ['.page-home #services', 'Disciplines'],
     ['#studio', 'Studio'], ['.process', 'Process'], ['.creds', 'Credits'], ['#contact', 'Begin'],
-    ['.sv-hero', 'Genesis'], ['#web-development', 'Web design'], ['#graphic-design', 'Visual design'], ['#app-development', 'Digital products'],
+    ['.sv-hero', 'Genesis'], ['.journey', 'Six sets'], ['#web-development', 'Web design'], ['#graphic-design', 'Visual design'], ['#app-development', 'Digital products'],
     ['#video-production', 'Motion & film'], ['#vfx-cgi', 'VFX & CGI'], ['[id="3d-animation"]', '3D animation'], ['.toolmap', 'Tools'], ['.sv-process', 'Process'], ['.faq-section', 'Questions']]
     .forEach(function (c) {
       if (c[0] === '#websites' && document.body.classList.contains('page-portfolio')) return add($('.wx-hero'), 'Archive');
@@ -84,20 +84,27 @@
   var finder = $('.viewfinder', menu), shots = $$('.vf-shot', menu), label = $('.vf-caption span', menu);
   var items = $$('nav ul a', menu);
   var here = Math.max(0, items.findIndex(function (a) { return a.hasAttribute('aria-current'); }));
-  var load = function () { $$('img[data-src]', menu).forEach(function (img) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src'); }); };
-  /* the studio's destination is a moving shot from its own film; it is fetched only when asked for */
-  var film = $('.viewfinder video', menu);
-  var roll = function (on) {
-    if (!film) return;
-    if (on && !S7.reduced && !(navigator.connection && navigator.connection.saveData)) {
-      if (!film.getAttribute('src')) film.src = film.getAttribute('data-src');
-      var p = film.play();
+  var small = window.matchMedia('(max-width: 760px)');
+  var lean = navigator.connection && navigator.connection.saveData;
+  /* every destination is previewed by footage of the real page; posters first, one take fetched and playing at a time */
+  var takes = shots.map(function (s) { return $('video', s); });
+  var load = function () { takes.forEach(function (v) { if (v && !v.getAttribute('poster')) v.poster = v.getAttribute('data-poster'); }); };
+  var roll = function (i) {
+    takes.forEach(function (v, n) {
+      if (!v) return;
+      if (n !== i || S7.reduced || lean) return v.pause();
+      v.muted = true;
+      if (!v.getAttribute('src')) {
+        var src = v.getAttribute('data-src');
+        v.src = small.matches ? src.replace(/(-sm)?\.mp4$/, '-sm.mp4') : src;
+      }
+      var p = v.play();
       if (p) p.catch(function () {});
-    } else film.pause();
+    });
   };
   var show = function (i) {
     menu.setAttribute('data-at', i);
-    roll(!!(film && shots[i] && shots[i].contains(film)));
+    roll(i);
     shots.forEach(function (s, n) { s.classList.toggle('is-on', n === i); });
     if (label && shots[i]) label.textContent = shots[i].getAttribute('data-caption');
   };
@@ -106,7 +113,7 @@
     a.addEventListener('focus', function () { show(i); });
   });
   new MutationObserver(function () {
-    if (!menu.classList.contains('is-open')) return roll(false);
+    if (!menu.classList.contains('is-open')) return roll(-1);
     load();
     show(here);
   }).observe(menu, { attributes: true, attributeFilter: ['class'] });

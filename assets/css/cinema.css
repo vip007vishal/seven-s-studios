@@ -24,6 +24,8 @@ html.has-blades .menu.is-open { opacity: 1; transition: opacity 0s 230ms, visibi
 .hero-stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; transition: opacity 900ms; }
 .hero-stage.is-live canvas { opacity: 1; }
 @media (max-height: 560px) { .hero-stage { opacity: 0.45; } }
+.hero-portal { position: absolute; z-index: 3; left: 50%; top: 52%; transform: translate(-50%, -50%); overflow: hidden; pointer-events: none; opacity: 0; visibility: hidden; border: 1px solid rgba(213, 215, 223, 0.8); box-shadow: 0 0 0 10px rgba(3, 4, 14, 0.35), 0 0 0 11px rgba(169, 139, 239, 0.35), 0 40px 120px rgba(3, 4, 14, 0.8); }
+.hero-portal img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; opacity: 0; }
 .hero-slit { position: absolute; z-index: 3; left: 0; right: 0; bottom: 14%; height: 1px; opacity: 0; transform: scaleX(0); transform-origin: left; pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--violet) 30%, #f4f4f6 70%, transparent); box-shadow: 0 0 22px 2px rgba(109, 32, 245, 0.55); }
 
@@ -57,22 +59,41 @@ html.has-blades .menu.is-open { opacity: 1; transition: opacity 0s 230ms, visibi
 /* the last lamp comes up under the invitation */
 .contact .cta-frame { background: radial-gradient(70% 90% at 50% calc(125% - var(--lamp, 1) * 60%), rgba(109, 32, 245, calc(var(--lamp, 1) * 0.3)), transparent 70%); }
 
-/* ───── services: six sets ───── */
-.world { position: relative; height: clamp(420px, 90svh, 880px); margin: clamp(36px, 6vw, 90px) 0; overflow: hidden; background: #03040e; color: var(--soft-white); isolation: isolate; }
-.world-stage, .world-stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
-.world-stage canvas { display: block; }
-.world::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(3, 4, 14, 0.94), rgba(3, 4, 14, 0) 38%), linear-gradient(180deg, rgba(3, 4, 14, 0.7), transparent 18%); }
-.world-cap { position: absolute; z-index: 1; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 4vw, 48px); display: grid; gap: 8px; }
-.world-cap .meta { color: var(--violet-soft); }
-.world-cap b { font: italic 400 clamp(2.4rem, 5.6vw, 5.4rem)/1 var(--f-serif); }
-.world-cap > span:last-child { max-width: 46ch; color: var(--frost); }
+/* ───── services: one camera move through six sets ───── */
+.journey { position: relative; height: 640svh; background: #03040e; color: var(--soft-white); }
+.j-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; }
+.j-view, .j-view canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.j-view canvas { display: block; }
+.j-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(3, 4, 14, 0.94), rgba(3, 4, 14, 0.72) 22%, rgba(3, 4, 14, 0) 46%), linear-gradient(180deg, rgba(3, 4, 14, 0.6), transparent 16%); }
+.j-cap { position: absolute; z-index: 1; left: var(--gutter); bottom: clamp(48px, 7vw, 84px); right: var(--gutter); display: grid; justify-items: start; gap: 8px; text-shadow: 0 2px 18px rgba(3, 4, 14, 0.9); }
+.j-cap .meta:first-child { color: var(--violet-soft); }
+.j-title { font: italic 400 clamp(2.4rem, 5.6vw, 5.4rem)/1 var(--f-serif); }
+.j-line { max-width: 46ch; color: var(--frost); }
+.j-read { padding: 10px 0; border-bottom: 1px solid var(--violet); }
+.j-cap.is-new > * { animation: j-in 700ms var(--ease-out) both; }
+.j-cap.is-new > :nth-child(2) { animation-delay: 70ms; }
+.j-cap.is-new > :nth-child(3) { animation-delay: 140ms; }
+@keyframes j-in { from { opacity: 0; translate: 0 18px; } }
+.j-skip { position: absolute; z-index: 1; right: var(--gutter); bottom: clamp(48px, 7vw, 84px); padding: 10px 0; color: var(--frost); }
+.j-bar { position: absolute; z-index: 1; left: var(--gutter); right: var(--gutter); bottom: 22px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.j-bar i { height: 2px; background: linear-gradient(90deg, var(--violet) calc(var(--p, 0) * 100%), rgba(213, 215, 223, 0.24) 0); }
+/* a light crosses the frame on each cut */
+.j-stage::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; width: 1px; left: -2px; pointer-events: none; opacity: 0; background: linear-gradient(transparent, #f4f4f6 40%, var(--violet) 70%, transparent); box-shadow: 0 0 40px 6px rgba(109, 32, 245, 0.5); }
+.journey.is-cut .j-stage::before { animation: j-cut 650ms var(--ease-io); }
+@keyframes j-cut { 0% { left: 0; opacity: 0; } 30% { opacity: 0.85; } 100% { left: 100%; opacity: 0; } }
+@media (max-width: 760px) { .journey { height: 560svh; } .j-skip { bottom: auto; top: 84px; } .j-cap { bottom: 46px; } }
+@media (max-height: 560px) { .j-line, .j-read { display: none; } }
 
 /* ───── selected work: the establishing shot ───── */
 .wx-project.has-film, .wx-project:has(> .film) { padding-top: calc(var(--film-h) + clamp(44px, 6vw, 90px)); }
 .wx-project { --film-h: min(84svh, 820px); }
 .wx-project > .film { position: absolute; left: 0; right: 0; top: 0; height: var(--film-h); overflow: hidden; background: #03040e; color: var(--soft-white); }
 .film-screen { position: absolute; inset: 0; overflow: hidden; }
-.film-screen img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; will-change: transform; }
+.film-shot { position: absolute; inset: 0; will-change: transform; }
+.film-shot > img, .film-take { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+/* the still establishes the frame, then the live footage takes over */
+.film-take { opacity: 0; transition: opacity 0.9s var(--ease-io); }
+.film.is-rolling .film-take { opacity: 1; }
 .film::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(3, 4, 14, 0.97) 3%, rgba(3, 4, 14, 0.7) 24%, rgba(3, 4, 14, 0) 56%), radial-gradient(110% 90% at 50% 40%, transparent 55%, rgba(3, 4, 14, 0.8)); }
 .film-title { position: absolute; z-index: 1; left: var(--gutter); bottom: clamp(58px, 7vw, 92px); white-space: nowrap; font: 500 clamp(3rem, 11vw, 12rem)/0.95 var(--f-display); letter-spacing: -0.055em; }
 .film--morrow .film-title, .film--curalor .film-title { font-family: var(--f-serif); font-weight: 400; letter-spacing: -0.01em; }
@@ -88,6 +109,14 @@ html.has-blades .menu.is-open { opacity: 1; transition: opacity 0s 230ms, visibi
 
 /* ───── end credits ───── */
 .end-card { display: grid; justify-items: center; gap: 18px; text-align: center; padding: clamp(64px, 10vw, 150px) 0 0; border-top: 1px solid var(--line); margin-top: clamp(40px, 6vw, 80px); }
+.end-mark { width: clamp(84px, 11vw, 150px); aspect-ratio: 1; margin-bottom: 10px; -webkit-mask: url(../img/brand/emblem.svg) center / contain no-repeat; mask: url(../img/brand/emblem.svg) center / contain no-repeat;
+  background-image: linear-gradient(112deg, transparent 38%, #f4f4f6 50%, transparent 62%), linear-gradient(150deg, #d5d7df, #6c6e82 55%, #a98bef);
+  background-size: 300% 100%, 100% 100%; background-repeat: no-repeat; background-position-x: calc(100% - var(--lit, 1) * 78%), 0; }
+.end-next { margin-top: clamp(30px, 4vw, 52px); }
+/* the studio film closes like a shutter as it is left behind */
+.shutters { position: absolute; inset: 0; pointer-events: none; }
+.shutters i { position: absolute; left: 0; right: 0; height: 50.5%; background: #03040e; transform: scaleY(calc(var(--shut, 0) * 0.96)); transform-origin: top; top: 0; }
+.shutters i + i { top: auto; bottom: 0; transform-origin: bottom; }
 .end-kicker { font: 500 var(--t-meta) var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }
 .end-card .fin { font: italic 400 clamp(2.6rem, 7vw, 6.4rem)/1 var(--f-serif); letter-spacing: -0.01em; color: var(--fg); }
 .end-card .fin em { color: var(--violet-soft); }
@@ -98,10 +127,11 @@ html.has-blades .menu.is-open { opacity: 1; transition: opacity 0s 230ms, visibi
 .end-card + .foot-mark { margin-top: clamp(48px, 6vw, 96px); }
 
 @media (max-width: 760px) {
-  .world { height: clamp(380px, 76svh, 640px); }
-  .wx-project { --film-h: min(66svh, 560px); }
+  .wx-project { --film-h: min(64svh, 470px); }
+  /* on a phone the take is framed whole, letterboxed, so the real interface can be read */
+  .film-screen { inset: 88px 0 auto; aspect-ratio: 16 / 10; }
   .film-title { bottom: 66px; }
   .credits div { grid-template-columns: 1fr; gap: 4px; }
   .credits dt, .credits dd { justify-self: center; text-align: center; }
 }
-@media print { .world, .film, .hero-stage { display: none; } .wx-project.has-film, .wx-project:has(> .film) { padding-top: 40px; } }
+@media print { .journey, .film, .hero-stage { display: none; } .wx-project.has-film, .wx-project:has(> .film) { padding-top: 40px; } }
