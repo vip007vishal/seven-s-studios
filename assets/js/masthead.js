@@ -163,4 +163,5 @@ document.addEventListener('DOMContentLoaded', function () {
       finder.style.setProperty('--tx', ((0.5 - e.clientY / window.innerHeight) * 7).toFixed(2) + 'deg');
     });
   }
+
 });

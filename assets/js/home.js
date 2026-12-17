@@ -27,13 +27,13 @@
       .from('.hero-side', { opacity: 0, duration: 0.9 }, 1.25)
       .from('.hero-scroll', { opacity: 0, y: -16, duration: 0.8, clearProps: 'all' }, 1.45);
     if (S7.orbitEntrance) S7.orbitEntrance(tl, 0.35);
-    // cold open after the introduction: the lens starts on a detail of the metal and pulls back
-    // to the hero frame, and the words wait for it. Otherwise it is a short settle.
-    emblem.enter = fromIntro ? 0 : 0.6;
-    gsap.to(emblem, { enter: 1, duration: fromIntro ? 3.1 : 1.8, ease: fromIntro ? 'power2.inOut' : 'expo.out', delay: delay || 0 });
-    if (fromIntro) tl.delay(1.25);
-    if (!fromIntro) tl.from('.hero-emblem > img', { scale: 0.7, rotate: -14, duration: 1.7, ease: 'expo.out' }, 0.12);
-    if (!fromIntro) tl.timeScale(1.45); // without the intro in front of it, the buttons should not be kept waiting
+    // after the opening the emblem is already in place: the film brought it there
+    if (!fromIntro) {
+      emblem.enter = 0.6;
+      gsap.to(emblem, { enter: 1, duration: 1.8, ease: 'expo.out', delay: delay || 0 });
+      tl.from('.hero-emblem > img', { scale: 0.7, rotate: -14, duration: 1.7, ease: 'expo.out' }, 0.12);
+      tl.timeScale(1.45); // without the opening in front of it, the buttons should not be kept waiting
+    }
     whenCalm(function () { if (tl.progress() === 0) tl.restart(true); });
   }
 
@@ -87,61 +87,35 @@
     var rest = $$('.site-nav, main, footer');
     rest.forEach(function (n) { n.inert = true; });
     var skip = $('.intro-skip', intro);
-    skip.focus({ preventScroll: true });
+    skip.focus({ preventScroll: true, focusVisible: false });
 
-    var finished = false;
+    /* one take: the same emblem, the same lens, from darkness to its place in the hero */
+    var finished = false, shown = false, tl = null;
+    var reveal = function (fromIntro) {
+      if (shown) return;
+      shown = true;
+      root.classList.remove('intro-veil');
+      heroEntrance(0, fromIntro);
+    };
     function finish() {
       if (finished) return;
       finished = true;
+      if (tl) tl.kill();
+      emblem.film = null;
       intro.remove();
-      root.classList.remove('intro-pending', 'intro-running');
+      root.classList.remove('intro-pending', 'intro-running', 'intro-veil');
       rest.forEach(function (n) { n.inert = false; });
       S7.unlockScroll();
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('wheel', skipNow);
+      window.removeEventListener('touchmove', skipNow);
       S7.refresh();
     }
-
-    var hole = { p: 0 };
-    function aperture() {
-      // a seven-sided hole, turning as it widens past the corners of the screen
-      var w = intro.offsetWidth, h = intro.offsetHeight, r = hole.p * Math.hypot(w, h) * 0.6, turn = hole.p * 1.2 - Math.PI / 2, pts = [];
-      for (var i = 0; i <= 7; i++) {
-        var a = turn + (i % 7) * Math.PI * 2 / 7;
-        pts.push((w / 2 + r * Math.cos(a)).toFixed(1) + 'px ' + (h / 2 + r * Math.sin(a)).toFixed(1) + 'px');
-      }
-      intro.style.clipPath = 'polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ' + pts.join(', ') + ')';
-    }
-
-    var tl = gsap.timeline({ onComplete: finish, paused: true });
-    // the 3D emblem compiles during load and stalls the page; starting before that would skip the intro
-    var waited = performance.now();
-    (function ready() {
-      if (finished) return;
-      if (!emblem.ready && performance.now() - waited < 2500) return setTimeout(ready, 60);
-      whenCalm(function () { if (!finished) tl.play(); });
-    })();
-    tl.fromTo('.intro-line', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power3.inOut' }, 0)
-      .to('.intro-line', { opacity: 0, scaleY: 40, duration: 0.4, ease: 'power2.in' }, 0.52)
-      .to('.i-draw', { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, 0.32)
-      .to('.i-ring', { strokeDashoffset: 0, duration: 1.35, ease: 'power2.inOut', stagger: 0.16 }, 0.45)
-      // it opens on a detail: only a short run of the outline is in frame, then the lens pulls back to the whole mark
-      .fromTo('.intro-mark', { scale: 6.5, rotate: -9 }, { scale: 1, rotate: 0, duration: 1.95, ease: 'power3.inOut', transformOrigin: '72% 27%' }, 0.3)
-      .to('.i-fill', { opacity: 1, duration: 0.75, ease: 'power1.inOut' }, 1.15)
-      .to('.i-draw', { opacity: 0, duration: 0.55 }, 1.45)
-      .set('.i-sweep', { opacity: 1 }, 1.45)
-      .fromTo('.i-sweep', { attr: { x: -600 } }, { attr: { x: 1600 }, duration: 1.05, ease: 'power2.inOut' }, 1.45)
-      .to('.intro-word span', { y: 0, duration: 0.85, ease: 'expo.out', stagger: 0.1 }, 1.35)
-      .to('.intro-word', { opacity: 0, y: 16, duration: 0.4, ease: 'power2.in' }, 2.35)
-      .to('.intro-mark', { scale: 2.6, opacity: 0, duration: 0.8, ease: 'power3.in' }, 2.3)
-      .to(skip, { opacity: 0, duration: 0.2 }, 2.35)
-      .to(hole, { p: 1, duration: 0.95, ease: 'expo.inOut', onUpdate: aperture }, 2.55)
-      .add(function () { heroEntrance(0, true); }, 2.65);
-
     function skipNow() {
       if (finished) return;
-      tl.kill();
+      var was = shown;
       finish();
-      heroEntrance(0);
+      if (!was) reveal(false);
     }
     function onKey(e) {
       if (e.key === 'Escape') skipNow();
@@ -149,6 +123,29 @@
     }
     skip.addEventListener('click', skipNow);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('wheel', skipNow, { passive: true });
+    window.addEventListener('touchmove', skipNow, { passive: true });
+
+    // the 3D emblem compiles during load and stalls the page; the take starts once frames arrive steadily
+    var waited = performance.now();
+    (function ready() {
+      if (finished) return;
+      if (!emblem.ready && performance.now() - waited < 4500) return setTimeout(ready, 60);
+      if (!emblem.ready) return skipNow(); // no 3D: straight to the hero
+      emblem.film = 0;
+      root.classList.add('intro-veil');
+      whenCalm(function () {
+        if (finished) return;
+        intro.classList.add('is-film');
+        var length = S7.filmLength;
+        tl = gsap.timeline({ onComplete: finish });
+        tl.to(emblem, { film: length, duration: length, ease: 'none' }, 0)
+          .to('.intro-word span', { y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.1 }, 3.55)
+          .to('.intro-word', { opacity: 0, y: 14, duration: 0.45, ease: 'power2.in' }, 4.4)
+          .add(function () { reveal(true); }, 4.55)
+          .to(skip, { opacity: 0, duration: 0.3 }, 4.6);
+      });
+    })();
   }
 
   /* ───── marquee ───── */

@@ -74,6 +74,62 @@
     return (glyphs[small] = geo);
   }
 
+  /* fine horizontal brushing, only visible when the lens is close to the metal */
+  function brushed(THREE) {
+    var c = document.createElement('canvas'), ctx = c.getContext('2d'), seed = 7;
+    var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    c.width = c.height = 512;
+    ctx.fillStyle = 'rgb(222,222,222)'; ctx.fillRect(0, 0, 512, 512);
+    for (var i = 0; i < 2600; i++) {
+      var v = 170 + Math.round(rnd() * 85);
+      ctx.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.55)';
+      var x = rnd() * 512, y = rnd() * 512, len = 40 + rnd() * 240;
+      ctx.fillRect(x, y, len, 1); ctx.fillRect(x - 512, y, len, 1);
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(0.42, 0.42);
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  /* the opening, as one take. Columns: time, place on the contour, pull towards the whole mark, distance,
+     azimuth, elevation, roll, centred, lift, exposure, reflections, key, rim, travelling light, rings */
+  var FILM = [
+    [0.0, 0.03, 0.0, 0.085, 0.95, -0.38, -0.40, 1, 0.00, 1.00, 0.00, 0.00, 0.0, 0.0, 0.0],
+    [0.8, 0.07, 0.0, 0.090, 0.86, -0.34, -0.35, 1, 0.00, 1.00, 0.04, 0.00, 0.2, 2.2, 0.0],
+    [2.2, 0.17, 0.0, 0.125, 0.62, -0.24, -0.22, 1, 0.00, 1.05, 0.42, 0.25, 0.55, 3.6, 0.0],
+    [3.2, 0.23, 0.7, 0.440, 0.30, -0.09, -0.08, 1, 0.03, 1.06, 0.80, 0.80, 1.8, 2.4, 0.2],
+    [4.1, 0.25, 1.0, 1.100, 0.03, 0.00, 0.00, 1, 0.07, 1.08, 1.00, 1.15, 3.4, 0.0, 1.0],
+    [4.5, 0.25, 1.0, 1.070, -0.02, 0.00, 0.00, 1, 0.07, 1.08, 1.00, 1.15, 3.4, 0.0, 1.0],
+    [5.6, 0.25, 1.0, 1.000, 0.00, 0.00, 0.00, 0, 0.00, 1.08, 1.00, 1.15, 3.4, 0.0, 1.0]
+  ];
+  S7.filmLength = FILM[FILM.length - 1][0];
+  /* monotone cubic through the keys: the camera never stops between them and never overshoots */
+  function sample(t) {
+    var n = FILM.length, i = 0, out = [];
+    while (i < n - 2 && t > FILM[i + 1][0]) i++;
+    var a = FILM[i], b = FILM[i + 1], h = b[0] - a[0], s = Math.min(1, Math.max(0, (t - a[0]) / h));
+    var slope = function (k, c) {
+      if (k <= 0 || k >= n - 1) return 0;
+      var p = (FILM[k][c] - FILM[k - 1][c]) / (FILM[k][0] - FILM[k - 1][0]), q = (FILM[k + 1][c] - FILM[k][c]) / (FILM[k + 1][0] - FILM[k][0]);
+      return p * q <= 0 ? 0 : 2 * p * q / (p + q);
+    };
+    var s2 = s * s, s3 = s2 * s;
+    for (var c = 1; c < a.length; c++) {
+      out[c] = a[c] * (2 * s3 - 3 * s2 + 1) + slope(i, c) * h * (s3 - 2 * s2 + s) + b[c] * (3 * s2 - 2 * s3) + slope(i + 1, c) * h * (s3 - s2);
+    }
+    return { u: out[1], whole: out[2], dist: out[3], az: out[4], el: out[5], roll: out[6], centre: out[7], lift: out[8], exposure: out[9], env: out[10], key: out[11], rim: out[12], light: out[13], draw: out[14] };
+  }
+
+  /* a torus draws radial strip by strip; re-ordered around the circle it can be drawn like a line */
+  function drawable(THREE, radius, tube, radial, tubular) {
+    var g = new THREE.TorusGeometry(radius, tube, radial, tubular), from = g.index.array, to = [];
+    for (var i = 0; i < tubular; i++) for (var j = 0; j < radial; j++) for (var k = 0; k < 6; k++) to.push(from[(j * tubular + i) * 6 + k]);
+    g.setIndex(to);
+    return g;
+  }
+
   function environment(THREE, renderer) {
     var env = new THREE.Scene();
     env.background = new THREE.Color(0x03040E);
@@ -146,15 +202,16 @@
 
       /* the S */
       var geo = glyphGeometry(THREE, small);
-      var face = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 1, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.32 });
+      var grain = brushed(THREE);
+      var face = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 1, roughness: 0.4, roughnessMap: grain, clearcoat: 0.25, clearcoatRoughness: 0.32 });
       var edge = new THREE.MeshPhysicalMaterial({ color: 0xdcdde4, metalness: 1, roughness: 0.22, clearcoat: 0.2 });
       var glyph = new THREE.Mesh(geo, [face, edge]);
 
       /* badge rings + lettering */
       var ringMat = new THREE.MeshStandardMaterial({ color: 0x8a8c99, metalness: 1, roughness: 0.3 });
       var seg = small ? 128 : 220;
-      var ringOuter = new THREE.Mesh(new THREE.TorusGeometry(3.42, 0.022, 10, seg), ringMat);
-      var ringInner = new THREE.Mesh(new THREE.TorusGeometry(2.78, 0.014, 10, seg), ringMat);
+      var ringOuter = new THREE.Mesh(drawable(THREE, 3.42, 0.022, 10, seg), ringMat);
+      var ringInner = new THREE.Mesh(drawable(THREE, 2.78, 0.014, 10, seg), ringMat);
       var textTex = letteringTexture(THREE);
       var lettering = new THREE.Mesh(
         new THREE.PlaneGeometry(6.55, 6.55),
@@ -166,6 +223,23 @@
       var emblem = new THREE.Group();
       emblem.add(glyph, orbit);
       scene.add(emblem);
+
+      /* the contour of the artwork: the path of the opening's light, and of the lens behind it */
+      var contour = [];
+      (function () {
+        var path = new THREE.ShapePath(), vx = function (x) { return (x - 500) / 230; }, vy = function (y) { return (500 - y) / 230; };
+        window.SEVEN_EMBLEM.segments.forEach(function (s) {
+          if (s[0] === 'M') path.moveTo(vx(s[1]), vy(s[2]));
+          else if (s[0] === 'L') path.lineTo(vx(s[1]), vy(s[2]));
+          else if (s[0] === 'Q') path.quadraticCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]));
+          else if (s[0] === 'C') path.bezierCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]), vx(s[5]), vy(s[6]));
+        });
+        contour = path.subPaths[0].getSpacedPoints(360);
+      })();
+      var onContour = function (u, into, z) {
+        var f = ((u % 1) + 1) % 1 * (contour.length - 1), i = Math.floor(f), a = contour[i], b = contour[Math.min(contour.length - 1, i + 1)];
+        return into.set(a.x + (b.x - a.x) * (f - i), a.y + (b.y - a.y) * (f - i), z);
+      };
 
       var sweep = new THREE.DirectionalLight(0xffffff, 1.15);
       scene.add(sweep);
@@ -261,6 +335,23 @@
       /* two camera moves share one rig: the opening (from a macro detail of the metal out to the
          hero frame) and the exit (through the rings, into the face of the letter) */
       var aim = new THREE.Vector3(), detail = new THREE.Vector3(0.95, 1.45, 0.4);
+      var spot = new THREE.Vector3();
+      function film(k) {
+        onContour(k.u, spot, 0.42);
+        aim.copy(spot).multiplyScalar(1 - k.whole);
+        var dist = frame.dist * k.dist;
+        camera.position.set(aim.x + dist * Math.sin(k.az) * Math.cos(k.el), aim.y + dist * Math.sin(k.el), aim.z + dist * Math.cos(k.az) * Math.cos(k.el));
+        camera.lookAt(aim);
+        camera.rotateZ(k.roll);
+        camera.setViewOffset(frame.w, frame.h, (frame.w / 2 - frame.x) * (1 - k.centre), (frame.h / 2 - frame.y) * (1 - k.centre) + frame.h * k.lift, frame.w, frame.h);
+        renderer.toneMappingExposure = k.exposure;
+      }
+      var lit = function (env, k, whole) {
+        face.envMapIntensity = ringMat.envMapIntensity = env;
+        edge.envMapIntensity = env * (0.3 + 0.7 * whole); // up close the side walls would mirror the violet strip as a neon tube
+        ringOuter.geometry.setDrawRange(0, Math.round(Math.min(1, k * 1.15) * seg) * 60);
+        ringInner.geometry.setDrawRange(0, Math.round(Math.max(0, k * 1.3 - 0.3) * seg) * 60);
+      };
       function shoot(open, out) {
         var m = open * open * (3 - 2 * open), p = out * out * (3 - 2 * out);
         var dist = frame.dist * Math.pow(0.11, m) * Math.pow(0.13, p);
@@ -289,7 +380,7 @@
       /* every display frame while the camera or the pointer is moving; at rest the slow drift is drawn at
          60 to 80 a second, which cannot be told apart and halves the work on a fast screen */
       function step(now) {
-        var busy = api.progress !== was.p || api.enter !== was.e || Math.abs(target.x - look.x) + Math.abs(target.y - look.y) > 0.004;
+        var busy = api.film != null || api.progress !== was.p || api.enter !== was.e || Math.abs(target.x - look.x) + Math.abs(target.y - look.y) > 0.004;
         if (!busy && now - last < 12.5) return;
         was.p = api.progress; was.e = api.enter;
         if (busy) grade(now - last);
@@ -314,7 +405,8 @@
         var follow = 1 - Math.pow(0.955, (dt || 1 / 60) * 60); // the same ease at any refresh rate
         look.x += (target.x - look.x) * follow;
         look.y += (target.y - look.y) * follow;
-        var p = api.progress, e = api.enter, still = (1 - p) * e;
+        var p = api.progress, e = api.enter, k = api.film == null ? null : sample(api.film);
+        var still = k ? Math.max(0, 1 - k.centre * 1.6) : (1 - p) * e;
         emblem.rotation.y = -0.16 + (Math.sin(time * 0.3) * 0.22 + look.x * 0.42) * still + p * 0.4;
         emblem.rotation.x = (Math.sin(time * 0.23) * 0.07 + look.y * 0.22) * still;
         emblem.position.y = Math.sin(time * 0.6) * 0.06 * still;
@@ -341,7 +433,23 @@
           glint.intensity = 7 * Math.sin(Math.min(1, e * 2.6) * Math.PI * 0.92 + 0.12);
           glint.position.set(detail.x - 1.6 + e * 8, detail.y + 0.25, detail.z + 0.7);
         }
-        shoot(1 - e, p);
+        if (k) {
+          var settled = 1 - k.centre;
+          lit(k.env, k.draw, k.whole);
+          sweep.intensity = k.key;
+          rim.intensity = k.rim;
+          orbit.rotation.set(0, -0.5 * (1 - k.draw), 0);
+          orbit.scale.setScalar(1.04);
+          ringOuter.rotation.x *= settled; ringOuter.rotation.y *= settled;
+          ringInner.rotation.x *= settled; ringInner.rotation.y *= settled;
+          lettering.material.opacity = 0.7 * Math.max(0, k.draw * 2 - 1);
+          onContour(k.u + 0.018, glint.position, 0.75);
+          glint.intensity = k.light;
+          film(k);
+        } else {
+          lit(1, 1, 1);
+          shoot(1 - e, p);
+        }
         if (portal && END) place(p);
         renderer.render(scene, camera);
       }

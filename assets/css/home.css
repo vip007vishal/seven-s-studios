@@ -6,15 +6,16 @@ html.intro-pending .intro {
 }
 @keyframes intro-failsafe { to { visibility: hidden; } }
 html.intro-running .intro { animation: none; }
-.intro-stage { display: grid; justify-items: center; gap: 12px; }
-.intro-mark { width: min(56vmin, 440px); height: auto; overflow: visible; }
-.i-ring, .i-draw { fill: none; stroke: var(--violet); stroke-width: 3; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-.i-ring { stroke: var(--neutral-grey); stroke-width: 1.6; stroke-opacity: 0.55; }
-.i-fill, .i-sweep { opacity: 0; }
-.intro-word { display: flex; gap: 0.35em; align-items: baseline; overflow: hidden; padding-bottom: 6px; font-family: var(--f-display); font-size: clamp(1.4rem, 4vw, 2.6rem); font-weight: 500; letter-spacing: 0.12em; color: var(--soft-white); }
+/* the opening is played by the hero's own 3D scene. This layer is the darkness before it, the name, and the way out */
+.intro-point { position: absolute; left: 50%; top: 50%; width: 2px; height: 2px; margin: -1px; border-radius: 50%; background: var(--violet-soft); box-shadow: 0 0 18px 5px rgba(109, 32, 245, 0.55); animation: intro-point 1.6s var(--ease-io) infinite alternate; }
+@keyframes intro-point { from { opacity: 0.15; } to { opacity: 0.85; } }
+html.intro-pending .intro.is-film { background: none; }
+.intro.is-film .intro-point { display: none; }
+.intro-word { position: absolute; left: 0; right: 0; bottom: 13svh; display: flex; justify-content: center; gap: 0.4em; align-items: baseline; overflow: hidden; padding-bottom: 6px; font-family: var(--f-display); font-size: clamp(1.1rem, 2.2vw, 1.7rem); font-weight: 500; letter-spacing: 0.34em; color: var(--soft-white); }
 .intro-word span { display: block; transform: translateY(115%); }
-.intro-word em { letter-spacing: 0.02em; color: var(--violet); padding-right: 0.08em; }
-.intro-line { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, var(--soft-white) 50%, transparent); transform: scaleX(0); }
+.intro-word em { letter-spacing: 0.02em; font-size: 1.5em; color: var(--violet-soft); padding-right: 0.08em; }
+html.intro-veil .hero > :not(.hero-stage) { visibility: hidden; }
+html.intro-veil .hero::before, html.intro-veil .hero::after { opacity: 0; }
 .intro-skip { position: absolute; right: var(--gutter); bottom: 28px; color: var(--neutral-grey); padding: 12px 0; }
 .intro-skip:hover { color: var(--soft-white); }
 
@@ -437,8 +438,7 @@ html.intro-running .intro { animation: none; }
 /* Homepage-only dark environments: related to the hero, with distinct light placement per section. */
 .env-home-work,
 .env-home-services,
-.env-home-studio,
-.env-home-creds {
+.env-home-studio {
   --fg: #F4F4F6;
   --muted: #9EA0AE;
   --line: rgba(213, 215, 223, 0.18);
@@ -479,19 +479,9 @@ html.intro-running .intro { animation: none; }
     linear-gradient(155deg, #191323 0%, #100A1B 48%, #03040E 100%);
 }
 
-.env-home-creds {
-  --bg: #080611;
-  background:
-    var(--home-grain),
-    radial-gradient(ellipse at 26% 62%, rgba(79, 25, 183, 0.075), transparent 40%),
-    radial-gradient(ellipse at 88% 12%, rgba(109, 32, 245, 0.065), transparent 36%),
-    linear-gradient(145deg, #100A1B 0%, #080611 58%, #03040E 100%);
-}
-
 .env-home-work,
 .env-home-services,
-.env-home-studio,
-.env-home-creds {
+.env-home-studio {
   background-blend-mode: soft-light, normal, normal, normal;
   background-repeat: repeat, no-repeat, no-repeat, no-repeat;
   background-size: 160px 160px, auto, auto, auto;
@@ -506,9 +496,7 @@ html.intro-running .intro { animation: none; }
 .env-home-studio .section-head,
 .env-home-studio .ident-side > .meta,
 .env-home-studio .ident figcaption,
-.env-home-studio .studio-tags,
-.env-home-creds .section-head,
-.env-home-creds .cred-list > li > .meta {
+.env-home-studio .studio-tags {
   color: var(--home-meta);
 }
 
@@ -517,15 +505,13 @@ html.intro-running .intro { animation: none; }
 .env-home-work .p-copy .text-link,
 .env-home-services .svc-body-in > p,
 .env-home-studio .ident-side > .muted,
-.env-home-studio .studio-notes .lede,
-.env-home-creds .cred-list p {
+.env-home-studio .studio-notes .lede {
   color: var(--home-support);
 }
 
 .env-home-work .p-title,
 .env-home-services .services-title,
-.env-home-studio .studio-statement,
-.env-home-creds .creds-title {
+.env-home-studio .studio-statement {
   color: var(--fg);
 }
 
@@ -533,8 +519,7 @@ html.intro-running .intro { animation: none; }
 .env-home-work .panel--intro h2 em,
 .env-home-services .services-title em,
 .env-home-services .services-title .t-sub,
-.env-home-studio .ident-title,
-.env-home-creds .cred-list h3 {
+.env-home-studio .ident-title {
   color: var(--home-secondary);
 }
 
@@ -544,12 +529,10 @@ html.intro-running .intro { animation: none; }
 .env-home-services .svc.is-active .svc-title .meta { color: var(--home-meta); }
 .env-home-studio .studio-statement em,
 .env-home-studio .ident-title em,
-.env-home-creds .creds-title em,
 .env-home-work .panel--intro h2 em,
 .env-home-services .services-title em {
   color: #6D20F5;
 }
-.env-home-creds .cred-list li:hover h3 { color: #6D20F5; }
 
 /* ───────── Websites (homepage) ───────── */
 .web-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px 48px; margin-bottom: clamp(48px, 7vw, 104px); }
