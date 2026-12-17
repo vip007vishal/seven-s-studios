@@ -1,0 +1,46 @@
+/* Cinematography shared by the three pages. Everything decorative here is added by cinema.js,
+   so without motion (or without scripts) the pages are simply themselves. */
+
+/* page to page: the same seven blades close over one page and open on the next */
+.curtain { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); }
+.curtain.is-leaving, html.is-arriving .curtain {
+  --x: 50%; --y: 50%; --r: 170vmax;
+  clip-path: polygon(
+    calc(var(--x) + var(--r) * 0.623) calc(var(--y) + var(--r) * 0.782), calc(var(--x) - var(--r) * 0.223) calc(var(--y) + var(--r) * 0.975),
+    calc(var(--x) - var(--r) * 0.901) calc(var(--y) + var(--r) * 0.434), calc(var(--x) - var(--r) * 0.901) calc(var(--y) - var(--r) * 0.434),
+    calc(var(--x) - var(--r) * 0.223) calc(var(--y) - var(--r) * 0.975), calc(var(--x) + var(--r) * 0.623) calc(var(--y) - var(--r) * 0.782),
+    calc(var(--x) + var(--r)) var(--y));
+}
+.curtain.is-leaving { transition: clip-path 460ms var(--ease-io); animation: none; }
+.curtain.is-ready:not(.is-leaving) { clip-path: polygon(var(--x) var(--y), var(--x) var(--y), var(--x) var(--y), var(--x) var(--y), var(--x) var(--y), var(--x) var(--y), var(--x) var(--y)); }
+@keyframes curtain-out { to { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); visibility: hidden; } }
+
+/* a chapter opening through the aperture */
+.iris { clip-path: polygon(var(--p1x) var(--p1y), var(--p2x) var(--p2y), var(--p3x) var(--p3y), var(--p4x) var(--p4y), var(--p5x) var(--p5y), var(--p6x) var(--p6y), var(--p7x) var(--p7y)); }
+
+/* title cards: monumental type set behind the scene, moving at another depth than the content */
+.depth-title {
+  position: absolute; z-index: 0; left: 0; top: clamp(24px, 6vw, 90px); pointer-events: none; white-space: nowrap; user-select: none;
+  font: italic 400 clamp(8rem, 24vw, 26rem)/0.9 var(--f-serif); letter-spacing: -0.02em;
+  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--fg, #F4F4F6) 13%, transparent);
+}
+.has-depth { isolation: isolate; }
+.has-depth > .depth-title { z-index: -1; }
+.wx-project > .depth-title { top: 8px; -webkit-text-stroke-color: color-mix(in srgb, var(--tone, #A98BEF) 30%, transparent); }
+
+/* a light that belongs to the scene and crosses it as you pass */
+.scene-light { position: absolute; z-index: -1; pointer-events: none; inset: 0; overflow: hidden; }
+.scene-light::before { content: ""; position: absolute; width: 70vw; height: 70vw; left: var(--lx, 0%); top: -30vw; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, var(--glow, rgba(109, 32, 245, 0.22)), transparent); }
+
+/* end credits */
+.end-card { display: grid; justify-items: center; gap: 14px; text-align: center; padding: clamp(56px, 9vw, 130px) 0 0; border-top: 1px solid var(--line); margin-top: clamp(40px, 6vw, 80px); }
+.end-card p { font: 500 var(--t-meta) var(--f-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+.end-card .fin { font: italic 400 clamp(2.6rem, 7vw, 6.4rem)/1 var(--f-serif); letter-spacing: -0.01em; text-transform: none; color: var(--fg); }
+.end-card .fin em { color: var(--violet-soft); }
+.end-card + .foot-mark { margin-top: clamp(32px, 4vw, 64px); }
+
+/* the intro's last light before the aperture opens */
+.intro-flare { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(40% 40% at 50% 50%, rgba(169, 139, 239, 0.28), transparent 70%); opacity: 0; }
+
+@media (max-width: 900px) { .depth-title { font-size: 34vw; } }
+@media print { .depth-title, .scene-light { display: none; } }

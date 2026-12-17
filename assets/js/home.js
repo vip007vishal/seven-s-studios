@@ -99,9 +99,13 @@
 
     var hole = { p: 0 };
     function aperture() {
-      var x = 50 - hole.p * 50, y = 50 - hole.p * 50;
-      var a = x + '% ' + y + '%', b = (100 - x) + '% ' + y + '%', c = (100 - x) + '% ' + (100 - y) + '%', d = x + '% ' + (100 - y) + '%';
-      intro.style.clipPath = 'polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ' + [a, b, c, d, a].join(', ') + ')';
+      // a seven-sided hole, turning as it widens past the corners of the screen
+      var w = intro.offsetWidth, h = intro.offsetHeight, r = hole.p * Math.hypot(w, h) * 0.6, turn = hole.p * 1.2 - Math.PI / 2, pts = [];
+      for (var i = 0; i <= 7; i++) {
+        var a = turn + (i % 7) * Math.PI * 2 / 7;
+        pts.push((w / 2 + r * Math.cos(a)).toFixed(1) + 'px ' + (h / 2 + r * Math.sin(a)).toFixed(1) + 'px');
+      }
+      intro.style.clipPath = 'polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ' + pts.join(', ') + ')';
     }
 
     /* where the 3D emblem will sit, expressed as a move of the intro mark (same S, same size) */

@@ -24,21 +24,6 @@
     paint();
   }
 
-  var meter = document.createElement('div');
-  meter.className = 'scroll-meter';
-  meter.setAttribute('aria-hidden', 'true');
-  meter.appendChild(document.createElement('i'));
-  (nav || document.body).appendChild(meter);
-  var metering = false;
-  function measure() {
-    metering = false;
-    var max = document.documentElement.scrollHeight - window.innerHeight;
-    meter.firstChild.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ')';
-  }
-  window.addEventListener('scroll', function () { if (!metering) { metering = true; requestAnimationFrame(measure); } }, { passive: true });
-  window.addEventListener('resize', measure);
-  measure();
-
   if (menu && btn) {
     var open = false;
     var rest = function () { return $$('body > main, body > footer'); };
@@ -48,11 +33,11 @@
       menu.classList.toggle('is-open', open);
       nav.classList.toggle('is-open', open);
       btn.setAttribute('aria-expanded', String(open));
-      btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      btn.setAttribute('aria-label', open ? 'Close index' : 'Open index');
       rest().forEach(function (n) { n.inert = open; });
       if (open) {
         S7.lockScroll();
-        setTimeout(function () { var first = $('a', menu); if (open && first) first.focus({ preventScroll: true }); }, 350);
+        setTimeout(function () { var first = $('a[aria-current="page"]', menu) || $('a', menu); if (open && first) first.focus({ preventScroll: true, focusVisible: false }); }, 350);
       } else {
         S7.unlockScroll();
         if (restoreFocus) btn.focus({ preventScroll: true });
@@ -71,7 +56,8 @@
         items[(i + (e.shiftKey ? -1 : 1) + items.length) % items.length].focus();
       }
     });
-    window.matchMedia('(min-width: 901px)').addEventListener('change', function (m) { if (m.matches) set(false); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) set(false); });
+    document.documentElement.classList.add('nav-js'); // the plain links step aside for the Index
   }
 
   /* The contact address. Change it here (and in the HTML fallbacks) once a business domain exists. */

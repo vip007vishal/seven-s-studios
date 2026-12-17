@@ -1,52 +1,110 @@
-/* The masthead's marker: it rests under the current page and measures out to whatever is approached.
-   Everything is event-driven; nothing runs while the bar is still. */
+/* The Director's Index: the reel (chapters of this page) and the viewfinder in the menu.
+   Opening, focus, scroll lock and Escape live in navigation.js. */
 (function () {
   'use strict';
   var S7 = window.S7, $ = S7.$, $$ = S7.$$;
-  var nav = $('.site-nav'), list = nav && $('.nav-links', nav);
-  if (!list) return;
+  var nav = $('.site-nav'), menu = $('#menu');
+  if (!nav || !menu) return;
 
-  var add = function (name) {
-    var el = document.createElement('i');
-    el.className = name;
-    el.setAttribute('aria-hidden', 'true');
-    nav.appendChild(el);
-    return el;
-  };
-  var marker = add('mast-marker'), tick = add('mast-tick');
-  var page = $('a[aria-current="page"]', list), here = page, approach = null;
+  /* ───── chapters: only those that exist on this page ───── */
+  var chapters = [];
+  var add = function (el, name) { if (el && el.offsetParent !== null) chapters.push({ el: el, name: name }); };
+  [['.hero', 'Opening'], ['#websites', 'Websites'], ['#work', 'Selected frames'], ['.page-home #services', 'Disciplines'],
+    ['#studio', 'Studio'], ['.process', 'Process'], ['.creds', 'Credits'], ['#contact', 'Begin'],
+    ['.sv-hero', 'Genesis'], ['#web-development', 'Web design'], ['#graphic-design', 'Visual design'], ['#app-development', 'Digital products'],
+    ['#video-production', 'Motion & film'], ['#vfx-cgi', 'VFX & CGI'], ['[id="3d-animation"]', '3D animation'], ['.toolmap', 'Tools'], ['.sv-process', 'Process'], ['.faq-section', 'Questions']]
+    .forEach(function (c) {
+      if (c[0] === '#websites' && document.body.classList.contains('page-portfolio')) return add($('.wx-hero'), 'Archive');
+      add($(c[0]), c[1]);
+    });
+  $$('.wx-project').forEach(function (p) { add(p, p.getAttribute('data-name')); });
+  add($('#artwork'), 'Artwork');
 
-  var place = function () {
-    var a = approach || here;
-    marker.style.opacity = tick.style.opacity = a && a.offsetWidth ? 1 : 0;
-    if (!a) return;
-    var box = a.getBoundingClientRect(), left = box.left - nav.getBoundingClientRect().left;
-    marker.style.transform = 'translateX(' + left + 'px) scaleX(' + (box.width / 100) + ')';
-    tick.style.translate = (left + box.width / 2) + 'px 0';
-  };
+  var reel = document.createElement('div');
+  reel.className = 'reel';
+  reel.innerHTML = '<p class="reel-slate" aria-hidden="true"><b></b><span></span></p><div class="reel-track" role="group" aria-label="Chapters of this page"></div>';
+  nav.insertBefore(reel, $('.nav-right', nav));
+  var num = $('b', reel), title = $('.reel-slate span', reel), track = $('.reel-track', reel);
 
-  $$('a', list).forEach(function (a) {
-    a.addEventListener('pointerenter', function () { approach = a; place(); });
-    a.addEventListener('focus', function () { if (a.matches(':focus-visible')) { approach = a; place(); } });
-    a.addEventListener('blur', function () { approach = null; place(); });
+  var list = $('.menu-reel div', menu);
+  var go = function (i) { S7.scrollTo(chapters[i].el, { focus: true }); };
+  var segments = chapters.map(function (c, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Chapter ' + (i + 1) + ': ' + c.name);
+    b.title = c.name;
+    b.addEventListener('click', function () { go(i); });
+    track.appendChild(b);
+    return b;
   });
-  list.addEventListener('pointerleave', function () { approach = null; place(); });
-  window.addEventListener('resize', place);
-  // the columns change width as the bar condenses
-  nav.addEventListener('transitionend', function (e) { if (e.target === nav || e.propertyName === 'width') place(); });
-  new ResizeObserver(place).observe(list);
-  if (document.fonts) document.fonts.ready.then(place);
-  place();
+  var links = chapters.map(function (c, i) {
+    var a = document.createElement('a');
+    a.href = '#' + (c.el.id || '');
+    a.textContent = c.name;
+    // capture phase on the menu closes it first; wait for the scroll lock to lift
+    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setTimeout(function () { go(i); }, 60); });
+    if (list) list.appendChild(a);
+    return a;
+  });
 
-  /* on the home page "Studio" is a section: the setting moves there while it is being read */
-  var studio = document.getElementById('studio'), toStudio = $('a[href="#studio"]', list);
-  if (studio && toStudio && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (en) {
-      var reading = en[0].isIntersecting;
-      here = reading ? toStudio : page;
-      toStudio.classList.toggle('is-here', reading);
-      list.classList.toggle('on-section', reading);
-      place();
-    }, { rootMargin: '-45% 0px -50% 0px' }).observe(studio);
+  var current = -1, queued = false;
+  var mark = function () {
+    queued = false;
+    var line = window.innerHeight * 0.45, i = 0, k;
+    for (k = 0; k < chapters.length; k++) if (chapters[k].el.getBoundingClientRect().top <= line) i = k;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    if (max > 0 && window.scrollY >= max - 2) i = chapters.length - 1;
+    var r = chapters[i].el.getBoundingClientRect();
+    var p = Math.min(1, Math.max(0, (line - r.top) / Math.max(1, r.height)));
+    segments[i].style.setProperty('--p', p.toFixed(3));
+    if (i === current) return;
+    current = i;
+    segments.forEach(function (s, n) {
+      s.classList.toggle('is-done', n < i);
+      if (n > i) s.style.setProperty('--p', 0);
+      if (n < i) s.style.removeProperty('--p');
+      s.setAttribute('aria-current', String(n === i));
+    });
+    links.forEach(function (a, n) { if (n === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    num.textContent = (i < 9 ? '0' : '') + (i + 1) + ' / ' + (chapters.length < 10 ? '0' : '') + chapters.length;
+    title.textContent = chapters[i].name;
+    title.classList.remove('is-new');
+    void title.offsetWidth;
+    title.classList.add('is-new');
+  };
+  var request = function () { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+  if (chapters.length) {
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
+    window.addEventListener('load', request);
+    mark();
+  }
+
+  /* ───── viewfinder ───── */
+  var finder = $('.viewfinder', menu), shots = $$('.vf-shot', menu), label = $('.vf-caption span', menu);
+  var items = $$('nav ul a', menu);
+  var here = Math.max(0, items.findIndex(function (a) { return a.hasAttribute('aria-current'); }));
+  var load = function () { $$('img[data-src]', menu).forEach(function (img) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src'); }); };
+  var show = function (i) {
+    shots.forEach(function (s, n) { s.classList.toggle('is-on', n === i); });
+    if (label && shots[i]) label.textContent = shots[i].getAttribute('data-caption');
+  };
+  items.forEach(function (a, i) {
+    a.addEventListener('pointerenter', function () { show(i); });
+    a.addEventListener('focus', function () { show(i); });
+  });
+  new MutationObserver(function () {
+    if (!menu.classList.contains('is-open')) return;
+    load();
+    show(here);
+  }).observe(menu, { attributes: true, attributeFilter: ['class'] });
+  var button = $('.menu-btn');
+  if (button) button.addEventListener('pointerenter', load, { once: true });
+
+  if (finder && S7.finePointer && !S7.reduced) {
+    menu.addEventListener('pointermove', function (e) {
+      finder.style.setProperty('--ty', ((e.clientX / window.innerWidth - 0.5) * 9).toFixed(2) + 'deg');
+      finder.style.setProperty('--tx', ((0.5 - e.clientY / window.innerHeight) * 7).toFixed(2) + 'deg');
+    });
   }
 })();
