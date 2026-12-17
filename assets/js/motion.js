@@ -177,11 +177,14 @@
       }
       e.preventDefault();
       var at = e.clientX || e.clientY ? [e.clientX, e.clientY] : [window.innerWidth / 2, window.innerHeight / 2];
-      curtain.style.setProperty('--x', at[0] + 'px');
-      curtain.style.setProperty('--y', at[1] + 'px');
-      curtain.classList.add('is-ready');
-      curtain.getBoundingClientRect();
-      curtain.classList.add('is-leaving');
+      if (S7.blades) S7.blades.close(); // the seven-blade iris; the flat curtain is its fallback
+      else {
+        curtain.style.setProperty('--x', at[0] + 'px');
+        curtain.style.setProperty('--y', at[1] + 'px');
+        curtain.classList.add('is-ready');
+        curtain.getBoundingClientRect();
+        curtain.classList.add('is-leaving');
+      }
       try { sessionStorage.setItem('s7-transit', '1'); } catch (err) { /* private mode */ }
       setTimeout(function () { location.href = url.href; }, 470);
     });

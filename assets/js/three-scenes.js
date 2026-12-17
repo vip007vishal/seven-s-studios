@@ -164,18 +164,44 @@
       rim.position.set(5, -2, -3);
       scene.add(rim);
 
-      host.appendChild(renderer.domElement);
-      renderer.domElement.setAttribute('aria-hidden', 'true');
+      /* The canvas covers the whole hero, so the camera has room to move. The projection is offset
+         so that at rest the emblem sits exactly where its layout box (the host) is. */
+      var hero = host.parentElement;
+      var stage = document.createElement('div');
+      stage.className = 'hero-stage';
+      stage.setAttribute('aria-hidden', 'true');
+      stage.appendChild(renderer.domElement);
+      hero.insertBefore(stage, host);
+      var frame = { w: 0, h: 0, x: 0, y: 0, dist: 18 };
+      var BASE_HALF = Math.tan(THREE.MathUtils.degToRad(12));
 
       function resize() {
-        var w = host.clientWidth, h = host.clientHeight;
-        if (!w || !h) return;
+        var w = stage.clientWidth, h = stage.clientHeight, bw = host.offsetWidth, bh = host.offsetHeight;
+        if (!w || !h || !bw || !bh) return;
         renderer.setSize(w, h, false);
+        frame.w = w; frame.h = h;
+        frame.x = host.offsetLeft + bw / 2; frame.y = host.offsetTop + bh / 2;
+        frame.dist = 3.9 / (BASE_HALF * Math.min(1, bw / bh));
         camera.aspect = w / h;
-        var half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-        camera.position.z = 3.9 / (half * Math.min(1, camera.aspect));
-        camera.updateProjectionMatrix();
+        camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(BASE_HALF * h / bh));
         if (!running) draw(0);
+      }
+
+      /* two camera moves share one rig: the opening (from a macro detail of the metal out to the
+         hero frame) and the exit (through the rings, into the face of the letter) */
+      var aim = new THREE.Vector3(), detail = new THREE.Vector3(0.95, 1.45, 0.4);
+      function shoot(open, out) {
+        var m = open * open * (3 - 2 * open), p = out * out * (3 - 2 * out);
+        var dist = frame.dist * Math.pow(0.17, m) * Math.pow(0.13, p);
+        var az = m * 0.78 - p * 0.5, el = -m * 0.34 + p * 0.16;
+        aim.copy(detail).multiplyScalar(m);
+        aim.x -= p * 0.35;
+        camera.position.set(aim.x + dist * Math.sin(az) * Math.cos(el), aim.y + dist * Math.sin(el), aim.z + dist * Math.cos(az) * Math.cos(el));
+        camera.lookAt(aim);
+        camera.rotateZ(-m * 0.26 + p * 0.2);
+        var centre = Math.max(m, Math.min(1, p * 1.5));
+        camera.setViewOffset(frame.w, frame.h, (frame.w / 2 - frame.x) * (1 - centre), (frame.h / 2 - frame.y) * (1 - centre), frame.w, frame.h);
+        renderer.toneMappingExposure = 1.08 * (1 - 0.34 * m) * (1 - 0.3 * p);
       }
 
       var target = { x: 0, y: 0 }, look = { x: 0, y: 0 };
@@ -193,24 +219,26 @@
         if (!S7.reduced) time += dt;
         look.x += (target.x - look.x) * 0.045;
         look.y += (target.y - look.y) * 0.045;
-        var p = api.progress, e = api.enter;
-        emblem.rotation.y = -0.16 + Math.sin(time * 0.3) * 0.22 + look.x * 0.42 + p * 2.4 - (1 - e) * 1.9;
-        emblem.rotation.x = Math.sin(time * 0.23) * 0.07 + look.y * 0.22 - p * 0.35;
-        emblem.position.y = Math.sin(time * 0.6) * 0.06 + p * 0.9;
-        emblem.scale.setScalar((0.55 + e * 0.45) * (1 - p * 0.18));
+        var p = api.progress, e = api.enter, still = (1 - p) * e;
+        emblem.rotation.y = -0.16 + (Math.sin(time * 0.3) * 0.22 + look.x * 0.42) * still + p * 0.4;
+        emblem.rotation.x = (Math.sin(time * 0.23) * 0.07 + look.y * 0.22) * still;
+        emblem.position.y = Math.sin(time * 0.6) * 0.06 * still;
         ringOuter.rotation.set(Math.sin(time * 0.27) * 0.34 + p, Math.cos(time * 0.21) * 0.3, 0);
         ringInner.rotation.set(Math.cos(time * 0.31) * 0.42, Math.sin(time * 0.24) * 0.36 - p, 0);
         lettering.rotation.z = -time * 0.075;
         sweep.position.set(Math.sin(time * 0.55) * 7, 2.5, 4 + Math.cos(time * 0.55) * 2);
         // the rings sit behind the letter and answer the pointer the other way, which reads as depth
-        orbit.position.z = -0.45;
-        orbit.rotation.set(-look.y * 0.2, -look.x * 0.3 - (1 - e) * 0.9, 0);
-        orbit.scale.setScalar(1.04 + (1 - e) * 0.35);
+        // on the way out the rings travel past the lens: the visitor passes through them
+        orbit.position.z = -0.45 + p * p * frame.dist * 0.75;
+        orbit.rotation.set(-look.y * 0.2, -look.x * 0.3 - (1 - e) * 0.5, p * 0.8);
+        orbit.scale.setScalar(1.04 + (1 - e) * 0.3);
         lettering.material.opacity = 0.7 * Math.min(1, Math.max(0, e * 1.6 - 0.6));
         // every nine seconds a narrow light crosses the face once
         var pass = (time + 6.5) % 9 / 1.9;
-        glint.intensity = pass < 1 ? Math.sin(pass * Math.PI) * 26 : 0;
-        glint.position.set(-4.5 + Math.min(pass, 1) * 9, 1.4, 2.2);
+        var travel = Math.max(1 - e, p); // while the camera moves, the key light moves with it
+        glint.intensity = travel > 0.01 ? 22 * Math.sin(travel * Math.PI) : (pass < 1 ? Math.sin(pass * Math.PI) * 26 : 0);
+        glint.position.set(travel > 0.01 ? -3 + travel * 6 : -4.5 + Math.min(pass, 1) * 9, 1.4, 2.2);
+        shoot(1 - e, p);
         renderer.render(scene, camera);
       }
 
@@ -226,17 +254,18 @@
       io.observe(host);
       var ro = new ResizeObserver(resize);
       ro.observe(host);
+      ro.observe(stage);
       document.addEventListener('visibilitychange', sync);
 
       renderer.domElement.addEventListener('webglcontextlost', function (e) {
-        e.preventDefault(); lost = true; host.classList.remove('is-live'); sync();
+        e.preventDefault(); lost = true; host.classList.remove('is-live'); stage.classList.remove('is-live'); sync();
       });
       renderer.domElement.addEventListener('webglcontextrestored', function () {
         lost = false;
         envTarget.dispose();
         envTarget = environment(THREE, renderer);
         scene.environment = envTarget.texture;
-        host.classList.add('is-live');
+        host.classList.add('is-live'); stage.classList.add('is-live');
         sync();
         if (!running) draw(0);
       });
@@ -256,7 +285,7 @@
       resize();
       draw(0);
       sync();
-      host.classList.add('is-live');
+      host.classList.add('is-live'); stage.classList.add('is-live');
       api.ready = true;
 
       if (document.fonts && document.fonts.load) {

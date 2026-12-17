@@ -4,6 +4,7 @@
   var S7 = window.S7, $ = S7.$, $$ = S7.$$;
   var root = document.documentElement;
   var emblem = S7.emblemScene ? S7.emblemScene($('.hero-emblem')) : {};
+  S7.emblem = emblem; // the camera's exit move belongs to the director (cinema.js)
 
   /* ───── introduction + hero entrance ───── */
   /* each element arrives from its own direction, overlapping the one before it */
@@ -25,9 +26,11 @@
       .from('.hero-side', { opacity: 0, duration: 0.9 }, 1.25)
       .from('.hero-scroll', { opacity: 0, y: -16, duration: 0.8, clearProps: 'all' }, 1.45);
     if (S7.orbitEntrance) S7.orbitEntrance(tl, 0.35);
-    // after the intro the mark has already travelled here, so the object only has to settle
-    emblem.enter = fromIntro ? 0.78 : 0;
-    tl.to(emblem, { enter: 1, duration: 1.9, ease: 'expo.out' }, 0.12);
+    // cold open after the introduction: the lens starts on a detail of the metal and pulls back
+    // to the hero frame, and the words wait for it. Otherwise it is a short settle.
+    emblem.enter = fromIntro ? 0 : 0.6;
+    gsap.to(emblem, { enter: 1, duration: fromIntro ? 3.1 : 1.8, ease: fromIntro ? 'power2.inOut' : 'expo.out', delay: delay || 0 });
+    if (fromIntro) tl.delay(1.25);
     if (!fromIntro) tl.from('.hero-emblem > img', { scale: 0.7, rotate: -14, duration: 1.7, ease: 'expo.out' }, 0.12);
     if (!fromIntro) tl.timeScale(1.45); // without the intro in front of it, the buttons should not be kept waiting
     whenCalm(function () { if (tl.progress() === 0) tl.restart(true); });
@@ -108,19 +111,14 @@
       intro.style.clipPath = 'polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ' + pts.join(', ') + ')';
     }
 
-    /* where the 3D emblem will sit, expressed as a move of the intro mark (same S, same size) */
-    function landing() {
-      var host = $('.hero-emblem').getBoundingClientRect(), mark = $('.intro-mark').getBoundingClientRect();
-      var perUnit = host.height * Math.min(1, host.width / host.height) / (7.8 * 230);
-      return {
-        x: host.left + host.width / 2 - (mark.left + mark.width / 2),
-        y: host.top + host.height / 2 - (mark.top + mark.height / 2),
-        scale: perUnit / (mark.width / 1400)
-      };
-    }
-    var to = landing();
-
-    var tl = gsap.timeline({ onComplete: finish });
+    var tl = gsap.timeline({ onComplete: finish, paused: true });
+    // the 3D emblem compiles during load and stalls the page; starting before that would skip the intro
+    var waited = performance.now();
+    (function ready() {
+      if (finished) return;
+      if (!emblem.ready && performance.now() - waited < 2500) return setTimeout(ready, 60);
+      whenCalm(function () { if (!finished) tl.play(); });
+    })();
     tl.fromTo('.intro-line', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power3.inOut' }, 0)
       .to('.intro-line', { opacity: 0, scaleY: 40, duration: 0.4, ease: 'power2.in' }, 0.52)
       .to('.i-draw', { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, 0.32)
@@ -132,11 +130,10 @@
       .fromTo('.i-sweep', { attr: { x: -600 } }, { attr: { x: 1600 }, duration: 1.05, ease: 'power2.inOut' }, 1.45)
       .to('.intro-word span', { y: 0, duration: 0.85, ease: 'expo.out', stagger: 0.1 }, 1.35)
       .to('.intro-word', { opacity: 0, y: 16, duration: 0.4, ease: 'power2.in' }, 2.35)
-      .to('.intro-mark', { x: to.x, y: to.y, scale: to.scale, duration: 0.9, ease: 'power3.inOut' }, 2.35)
+      .to('.intro-mark', { scale: 2.6, opacity: 0, duration: 0.8, ease: 'power3.in' }, 2.3)
       .to(skip, { opacity: 0, duration: 0.2 }, 2.35)
       .to(hole, { p: 1, duration: 0.95, ease: 'expo.inOut', onUpdate: aperture }, 2.55)
-      .to('.intro-mark', { opacity: 0, duration: 0.3 }, 3.05)
-      .add(function () { heroEntrance(0, true); }, 2.7);
+      .add(function () { heroEntrance(0, true); }, 2.65);
 
     function skipNow() {
       if (finished) return;
@@ -150,22 +147,6 @@
     }
     skip.addEventListener('click', skipNow);
     document.addEventListener('keydown', onKey);
-  }
-
-  /* ───── hero scroll ───── */
-  function heroScroll() {
-    var st = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
-    ScrollTrigger.create(Object.assign({ onUpdate: function (self) { emblem.progress = self.progress; } }, st));
-    gsap.to('.hero-title .l1', { xPercent: -8, ease: 'none', scrollTrigger: st });
-    gsap.to('.hero-title .l2', { xPercent: 7, ease: 'none', scrollTrigger: st });
-    gsap.to('.hero-title .l3', { xPercent: -3, ease: 'none', scrollTrigger: st });
-    gsap.to('.hero-emblem', { yPercent: 24, ease: 'none', scrollTrigger: st });
-    gsap.to('.hero-grid', { yPercent: 8, opacity: 0.3, ease: 'none', scrollTrigger: st });
-    /* architectural aperture: the hero closes into a frame as you leave it */
-    gsap.fromTo('.hero', { clipPath: 'inset(0% 0% 0% 0% round 0px)' }, {
-      clipPath: 'inset(5% 3.5% 0% 3.5% round 28px)', ease: 'none',
-      scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 20%', scrub: true }
-    });
   }
 
   /* ───── marquee ───── */
@@ -580,7 +561,6 @@
   if (S7.motion) {
     marquee();
     workCinema();   // pinned first, so later triggers account for its spacing
-    heroScroll();
     websites();
     S7.initScroll();
     story();

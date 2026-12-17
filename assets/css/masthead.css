@@ -139,32 +139,43 @@ body[data-nav="light"] .site-nav:not(.is-open) .nav-cta { --c: var(--violet); }
 .menu li:last-child a:hover > span, .menu li:last-child a:focus-visible > span { color: var(--soft-white); }
 .menu li:last-child a:focus-visible { outline: 2px solid var(--soft-white); outline-offset: -5px; }
 
-/* the viewfinder: what is behind each destination */
+/* the archive: what is behind each destination. On wide screens it is the room itself. */
 .viewfinder {
-  --tx: 0deg; --ty: 0deg;
-  position: relative; aspect-ratio: 4 / 3; max-height: 62svh; width: 100%; justify-self: end;
-  transform: perspective(1400px) rotateX(var(--tx)) rotateY(var(--ty)); transition: transform 600ms var(--ease-out), opacity 700ms 300ms;
-  opacity: 0;
+  --tx: 0deg; --ty: 0deg; --pan: -7deg;
+  position: relative; aspect-ratio: 4 / 3; max-height: 62svh; width: 100%; justify-self: end; overflow: hidden;
+  opacity: 0; transition: opacity 700ms 300ms, transform 1100ms var(--ease-out);
 }
 .menu.is-open .viewfinder { opacity: 1; }
-.viewfinder::before { content: ""; position: absolute; inset: -12px; pointer-events: none;
-  --c: rgba(213, 215, 223, 0.7);
-  background:
-    linear-gradient(var(--c), var(--c)) 0 0 / 26px 1px, linear-gradient(var(--c), var(--c)) 0 0 / 1px 26px,
-    linear-gradient(var(--c), var(--c)) 100% 0 / 26px 1px, linear-gradient(var(--c), var(--c)) 100% 0 / 1px 26px,
-    linear-gradient(var(--c), var(--c)) 0 100% / 26px 1px, linear-gradient(var(--c), var(--c)) 0 100% / 1px 26px,
-    linear-gradient(var(--c), var(--c)) 100% 100% / 26px 1px, linear-gradient(var(--c), var(--c)) 100% 100% / 1px 26px;
-  background-repeat: no-repeat;
-}
-.vf-shot { position: absolute; inset: 0; display: grid; gap: 4px; overflow: hidden; background: #070716; clip-path: circle(0% at 50% 50%); transition: clip-path 700ms var(--ease-io); }
-.vf-shot img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: top; scale: 1.18; transition: scale 2400ms var(--ease-out); }
-.vf-shot.is-on { clip-path: circle(75% at 50% 50%); z-index: 1; }
-.vf-shot.is-on img { scale: 1.01; }
+.menu[data-at="1"] .viewfinder { --pan: -3deg; }
+.menu[data-at="2"] .viewfinder { --pan: 4deg; }
+.menu[data-at="3"] .viewfinder { --pan: 8deg; }
+.vf-shot { position: absolute; inset: 0; display: grid; gap: 6px; overflow: hidden; background: #070716; opacity: 0; transform: scale(1.12); transition: opacity 650ms var(--ease-out), transform 1400ms var(--ease-out); }
+.vf-shot.is-on { opacity: 1; transform: none; z-index: 1; }
+.vf-shot img, .vf-shot video { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: top; }
+.vf-shot video { object-position: center; filter: contrast(1.2) brightness(0.85); }
+.vf-shot > img:only-child { animation: vf-drift 16s ease-in-out infinite alternate; }
+@keyframes vf-drift { to { scale: 1.1; translate: -2% -1.5%; } }
 .vf-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+/* selected work hangs as a wall seen at an angle, slowly passing */
+.vf-grid + .vf-grid { padding: 4% 2%; }
+.vf-grid + .vf-grid img { transform: perspective(900px) rotateY(-19deg) rotateX(5deg); animation: vf-wall 13s ease-in-out infinite alternate; }
+.vf-grid + .vf-grid img:nth-child(even) { animation-delay: -6.5s; }
+@keyframes vf-wall { from { translate: 0 2%; } to { translate: -5% -3%; } }
 .vf-mark { place-items: center; background: radial-gradient(closest-side, rgba(109, 32, 245, 0.45), transparent), #070716; }
-.vf-mark img { width: 72%; height: auto; max-height: 70%; object-fit: contain; object-position: center; }
-.vf-caption { position: absolute; left: 0; right: 0; bottom: -44px; display: flex; justify-content: space-between; gap: 16px; font: 500 var(--t-meta) var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--neutral-grey); }
-.vf-caption i { font-style: normal; color: var(--violet-soft); }
+.vf-mark img { width: 46%; height: auto; max-height: 56%; object-fit: contain; object-position: center; }
+.vf-caption { position: absolute; z-index: 2; right: 0; bottom: 14px; left: 0; display: flex; justify-content: flex-end; align-items: baseline; gap: 18px; padding-inline: 20px; font: italic 400 clamp(1.4rem, 3.2vw, 3rem)/1 var(--f-serif); color: var(--soft-white); }
+.vf-caption i { font: 500 var(--t-meta) var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--violet-soft); }
+@media (min-width: 901px) {
+  .menu-world { grid-template-columns: minmax(0, 1fr); }
+  .menu ul { justify-self: start; max-width: 62%; }
+  .viewfinder {
+    position: fixed; z-index: -1; top: 0; right: 0; bottom: 0; width: 66vw; max-height: none; aspect-ratio: auto;
+    transform: perspective(1600px) rotateX(var(--tx)) rotateY(calc(var(--pan) + var(--ty))) scale(1.1);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 48%); mask-image: linear-gradient(90deg, transparent, #000 48%);
+  }
+  .vf-shot::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(3, 4, 14, 0.94) 4%, rgba(3, 4, 14, 0.34) 34%, rgba(3, 4, 14, 0.42)); }
+  .vf-caption { bottom: 22%; right: 6%; }
+}
 
 .menu-reel { display: flex; align-items: center; gap: 20px; border-top: 1px solid var(--line); margin-top: 36px; }
 .menu-reel > span { flex: none; font: 500 var(--t-meta) var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--neutral-grey); }
@@ -215,9 +226,10 @@ body[data-nav="light"] .site-nav:not(.is-open) .nav-cta { --c: var(--violet); }
   .menu-place { margin-left: 0; width: 100%; justify-content: space-between; padding-block: 6px; }
 }
 @media (max-width: 900px) and (max-height: 700px) { .viewfinder { display: none; } }
-@media (min-width: 901px) and (max-height: 620px) { .viewfinder { max-height: 48svh; } .menu li a { font-size: 9svh; } }
+@media (min-width: 901px) and (max-height: 620px) { .menu li a { font-size: 9svh; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu, .menu.is-open, .menu li a > span, .vf-shot, .vf-shot img, .viewfinder, .menu-iris { transition: none; }
+  .menu, .menu.is-open, .menu li a > span, .vf-shot, .viewfinder, .menu-iris { transition: none; }
+  .vf-shot img { animation: none !important; }
   .reel-slate span.is-new, .nav-cta:hover .nav-arrow i { animation: none; }
 }

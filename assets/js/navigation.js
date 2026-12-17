@@ -6,11 +6,15 @@
 
   if (nav) {
     /* the bar takes its colours from whatever environment is currently under it */
-    var surfaces = $$('main > section, .site-foot'), queued = false;
+    var surfaces = null, queued = false;
     var paint = function () {
       queued = false;
       nav.classList.toggle('is-scrolled', window.scrollY > 40);
       var box = nav.getBoundingClientRect(), y = box.top + box.height / 2, light = false; // what is behind the middle of the rail
+      // dark sets built by the director sit inside light chapters, so they are read too
+      if (!surfaces || document.querySelectorAll('.world').length !== surfaces.worlds) {
+        surfaces = $$('main > section, main .world, .site-foot'); surfaces.worlds = document.querySelectorAll('.world').length;
+      }
       surfaces.forEach(function (s) {
         var r = s.getBoundingClientRect();
         if (r.height && r.top <= y && r.bottom > y) light = s.classList.contains('env-ivory') || s.classList.contains('env-frost');

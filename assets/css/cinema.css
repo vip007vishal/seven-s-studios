@@ -1,7 +1,7 @@
-/* Cinematography shared by the three pages. Everything decorative here is added by cinema.js,
-   so without motion (or without scripts) the pages are simply themselves. */
+/* Cinematography shared by the three pages. The sets and scenes are built by cinema.js (the director)
+   and worlds.js, so without motion or scripts the pages are simply themselves. */
 
-/* page to page: the same seven blades close over one page and open on the next */
+/* ───── page to page ───── the flat curtain is the fallback; with scripts the seven-blade iris takes over */
 .curtain { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); }
 .curtain.is-leaving, html.is-arriving .curtain {
   --x: 50%; --y: 50%; --r: 170vmax;
@@ -14,33 +14,94 @@
 .curtain.is-leaving { transition: clip-path 460ms var(--ease-io); animation: none; }
 .curtain.is-ready:not(.is-leaving) { clip-path: polygon(var(--x) var(--y), var(--x) var(--y), var(--x) var(--y), var(--x) var(--y), var(--x) var(--y), var(--x) var(--y), var(--x) var(--y)); }
 @keyframes curtain-out { to { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); visibility: hidden; } }
+.iris-blades { position: fixed; inset: 0; z-index: 9999; display: none; pointer-events: none; }
+html.has-blades .menu, html.has-blades .menu.is-open { clip-path: none; }
+html.has-blades .menu { opacity: 0; transition: opacity 180ms, visibility 0s 180ms; }
+html.has-blades .menu.is-open { opacity: 1; transition: opacity 0s 230ms, visibility 0s; }
 
-/* a chapter opening through the aperture */
-.iris { clip-path: polygon(var(--p1x) var(--p1y), var(--p2x) var(--p2y), var(--p3x) var(--p3y), var(--p4x) var(--p4y), var(--p5x) var(--p5y), var(--p6x) var(--p6y), var(--p7x) var(--p7y)); }
+/* ───── the opening: the camera owns the whole frame ───── */
+.hero-stage { position: absolute; inset: 0; pointer-events: none; }
+.hero-stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; transition: opacity 900ms; }
+.hero-stage.is-live canvas { opacity: 1; }
+@media (max-height: 560px) { .hero-stage { opacity: 0.45; } }
+.hero-slit { position: absolute; z-index: 3; left: 0; right: 0; bottom: 14%; height: 1px; opacity: 0; transform: scaleX(0); transform-origin: left; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--violet) 30%, #f4f4f6 70%, transparent); box-shadow: 0 0 22px 2px rgba(109, 32, 245, 0.55); }
 
-/* title cards: monumental type set behind the scene, moving at another depth than the content */
-.depth-title {
-  position: absolute; z-index: 0; left: 0; top: clamp(24px, 6vw, 90px); pointer-events: none; white-space: nowrap; user-select: none;
-  font: italic 400 clamp(8rem, 24vw, 26rem)/0.9 var(--f-serif); letter-spacing: -0.02em;
-  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--fg, #F4F4F6) 13%, transparent);
+/* ───── the exhibition: each project under its own light ───── */
+@property --lit { syntax: '<color>'; inherits: true; initial-value: rgba(109, 32, 245, 0.3); }
+.work { --lit: rgba(109, 32, 245, 0.3); transition: --lit 1100ms var(--ease-out); }
+.work[data-scene="sponge"] { --lit: rgba(186, 58, 30, 0.46); }
+.work[data-scene="poison-punch"] { --lit: rgba(222, 128, 14, 0.36); }
+.work[data-scene="void-station"] { --lit: rgba(22, 82, 205, 0.42); }
+.work[data-scene="stag-motorcycles"] { --lit: rgba(150, 168, 190, 0.28); }
+.work[data-scene="poster-series"] { --lit: rgba(109, 32, 245, 0.42); }
+.work-grade { display: none; }
+.work.is-horizontal .work-grade { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.work.is-horizontal .work-track { position: relative; z-index: 1; }
+.work-grade i { position: absolute; inset: 0; background: radial-gradient(70% 90% at 18% 0%, var(--lit), transparent 62%), radial-gradient(60% 50% at 82% 108%, var(--lit), transparent 70%); }
+.work-grade p { position: absolute; left: 4vw; bottom: -0.12em; white-space: nowrap; font: italic 400 min(19vw, 30vh)/1 var(--f-serif); color: transparent; -webkit-text-stroke: 1px var(--lit); }
+
+/* ───── the studio film gets the whole screen ───── */
+.studio { overflow-x: clip; }
+.ident-frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 45%, rgba(3, 4, 14, 0.82)); }
+.ident-video { filter: contrast(1.22) brightness(0.8); }
+.ident-controls { z-index: 2; }
+@media (min-width: 901px) {
+  .ident { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ident-frame { grid-column: 1 / -1; grid-row: 1; width: 100vw; max-height: 92svh; margin-left: calc(50% - 50vw); }
+  .ident-side { grid-column: 1; grid-row: 2; margin-top: 34px; border-top: 0; }
+  .ident figcaption { grid-column: 2; grid-row: 2; align-self: end; }
+  .ident-controls { right: var(--gutter); bottom: 22px; }
 }
-.has-depth { isolation: isolate; }
-.has-depth > .depth-title { z-index: -1; }
-.wx-project > .depth-title { top: 8px; -webkit-text-stroke-color: color-mix(in srgb, var(--tone, #A98BEF) 30%, transparent); }
 
-/* a light that belongs to the scene and crosses it as you pass */
-.scene-light { position: absolute; z-index: -1; pointer-events: none; inset: 0; overflow: hidden; }
-.scene-light::before { content: ""; position: absolute; width: 70vw; height: 70vw; left: var(--lx, 0%); top: -30vw; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, var(--glow, rgba(109, 32, 245, 0.22)), transparent); }
+/* the last lamp comes up under the invitation */
+.contact .cta-frame { background: radial-gradient(70% 90% at 50% calc(125% - var(--lamp, 1) * 60%), rgba(109, 32, 245, calc(var(--lamp, 1) * 0.3)), transparent 70%); }
 
-/* end credits */
-.end-card { display: grid; justify-items: center; gap: 14px; text-align: center; padding: clamp(56px, 9vw, 130px) 0 0; border-top: 1px solid var(--line); margin-top: clamp(40px, 6vw, 80px); }
-.end-card p { font: 500 var(--t-meta) var(--f-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
-.end-card .fin { font: italic 400 clamp(2.6rem, 7vw, 6.4rem)/1 var(--f-serif); letter-spacing: -0.01em; text-transform: none; color: var(--fg); }
+/* ───── services: six sets ───── */
+.world { position: relative; height: clamp(420px, 90svh, 880px); margin: clamp(36px, 6vw, 90px) 0; overflow: hidden; background: #03040e; color: var(--soft-white); isolation: isolate; }
+.world-stage, .world-stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.world-stage canvas { display: block; }
+.world::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(3, 4, 14, 0.94), rgba(3, 4, 14, 0) 38%), linear-gradient(180deg, rgba(3, 4, 14, 0.7), transparent 18%); }
+.world-cap { position: absolute; z-index: 1; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 4vw, 48px); display: grid; gap: 8px; }
+.world-cap .meta { color: var(--violet-soft); }
+.world-cap b { font: italic 400 clamp(2.4rem, 5.6vw, 5.4rem)/1 var(--f-serif); }
+.world-cap > span:last-child { max-width: 46ch; color: var(--frost); }
+
+/* ───── selected work: the establishing shot ───── */
+.wx-project.has-film, .wx-project:has(> .film) { padding-top: calc(var(--film-h) + clamp(44px, 6vw, 90px)); }
+.wx-project { --film-h: min(84svh, 820px); }
+.wx-project > .film { position: absolute; left: 0; right: 0; top: 0; height: var(--film-h); overflow: hidden; background: #03040e; color: var(--soft-white); }
+.film-screen { position: absolute; inset: 0; overflow: hidden; }
+.film-screen img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; will-change: transform; }
+.film::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(3, 4, 14, 0.97) 3%, rgba(3, 4, 14, 0.7) 24%, rgba(3, 4, 14, 0) 56%), radial-gradient(110% 90% at 50% 40%, transparent 55%, rgba(3, 4, 14, 0.8)); }
+.film-title { position: absolute; z-index: 1; left: var(--gutter); bottom: clamp(58px, 7vw, 92px); white-space: nowrap; font: 500 clamp(3rem, 11vw, 12rem)/0.95 var(--f-display); letter-spacing: -0.055em; }
+.film--morrow .film-title, .film--curalor .film-title { font-family: var(--f-serif); font-weight: 400; letter-spacing: -0.01em; }
+.film--pixtruct .film-title { font-family: var(--f-mono); }
+.film--gargantua .film-title { text-transform: uppercase; letter-spacing: 0.14em; font-weight: 400; font-size: clamp(2.4rem, 9vw, 10rem); }
+.film--gtr .film-title { font-style: italic; }
+.film-live { position: absolute; z-index: 2; left: var(--gutter); bottom: clamp(16px, 2.6vw, 34px); padding: 10px 0; border-bottom: 1px solid var(--tone); color: var(--soft-white); }
+.film-live:hover { color: var(--violet-soft); }
+.film--autosphere .film-screen::after { content: ""; position: absolute; top: -10%; bottom: -10%; width: 16%; left: var(--sweep, -20%); transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(244, 244, 246, 0.42), transparent); mix-blend-mode: overlay; }
+.film-tiles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); }
+.film-tiles b { background: #03040e; box-shadow: 0 0 0 1px rgba(185, 162, 122, 0.22); transform-origin: top; }
+.film--gargantua .film-screen { transform-origin: 50% 42%; }
+
+/* ───── end credits ───── */
+.end-card { display: grid; justify-items: center; gap: 18px; text-align: center; padding: clamp(64px, 10vw, 150px) 0 0; border-top: 1px solid var(--line); margin-top: clamp(40px, 6vw, 80px); }
+.end-kicker { font: 500 var(--t-meta) var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }
+.end-card .fin { font: italic 400 clamp(2.6rem, 7vw, 6.4rem)/1 var(--f-serif); letter-spacing: -0.01em; color: var(--fg); }
 .end-card .fin em { color: var(--violet-soft); }
-.end-card + .foot-mark { margin-top: clamp(32px, 4vw, 64px); }
+.credits { display: grid; gap: 14px; margin-top: clamp(30px, 5vw, 64px); width: min(720px, 100%); }
+.credits div { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: baseline; }
+.credits dt { justify-self: end; text-align: right; font: 500 var(--t-meta) var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.credits dd { justify-self: start; text-align: left; margin: 0; font: 500 1rem var(--f-display); color: var(--fg); }
+.end-card + .foot-mark { margin-top: clamp(48px, 6vw, 96px); }
 
-/* the intro's last light before the aperture opens */
-.intro-flare { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(40% 40% at 50% 50%, rgba(169, 139, 239, 0.28), transparent 70%); opacity: 0; }
-
-@media (max-width: 900px) { .depth-title { font-size: 34vw; } }
-@media print { .depth-title, .scene-light { display: none; } }
+@media (max-width: 760px) {
+  .world { height: clamp(380px, 76svh, 640px); }
+  .wx-project { --film-h: min(66svh, 560px); }
+  .film-title { bottom: 66px; }
+  .credits div { grid-template-columns: 1fr; gap: 4px; }
+  .credits dt, .credits dd { justify-self: center; text-align: center; }
+}
+@media print { .world, .film, .hero-stage { display: none; } .wx-project.has-film, .wx-project:has(> .film) { padding-top: 40px; } }

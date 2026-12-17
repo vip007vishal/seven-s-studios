@@ -85,7 +85,19 @@
   var items = $$('nav ul a', menu);
   var here = Math.max(0, items.findIndex(function (a) { return a.hasAttribute('aria-current'); }));
   var load = function () { $$('img[data-src]', menu).forEach(function (img) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src'); }); };
+  /* the studio's destination is a moving shot from its own film; it is fetched only when asked for */
+  var film = $('.viewfinder video', menu);
+  var roll = function (on) {
+    if (!film) return;
+    if (on && !S7.reduced && !(navigator.connection && navigator.connection.saveData)) {
+      if (!film.getAttribute('src')) film.src = film.getAttribute('data-src');
+      var p = film.play();
+      if (p) p.catch(function () {});
+    } else film.pause();
+  };
   var show = function (i) {
+    menu.setAttribute('data-at', i);
+    roll(!!(film && shots[i] && shots[i].contains(film)));
     shots.forEach(function (s, n) { s.classList.toggle('is-on', n === i); });
     if (label && shots[i]) label.textContent = shots[i].getAttribute('data-caption');
   };
@@ -94,7 +106,7 @@
     a.addEventListener('focus', function () { show(i); });
   });
   new MutationObserver(function () {
-    if (!menu.classList.contains('is-open')) return;
+    if (!menu.classList.contains('is-open')) return roll(false);
     load();
     show(here);
   }).observe(menu, { attributes: true, attributeFilter: ['class'] });
