@@ -1,0 +1,56 @@
+/* Type in motion, image treatments and small interactions shared by the three pages. */
+
+/* decoding: the real character keeps the space, a stand-in glyph sits over it */
+.gw { display: inline-block; white-space: nowrap; }
+.gc { display: inline-block; position: relative; }
+.gc.is-coded { -webkit-text-fill-color: transparent; -webkit-text-stroke: 0; }
+.gc.is-coded::after { content: attr(data-g); position: absolute; left: 50%; translate: -50% 0; -webkit-text-fill-color: var(--violet-soft); opacity: 0.85; }
+
+/* outline that fills: the glyphs are clipped to a solid that advances from the left */
+.type-fill {
+  --fill: 1;
+  color: transparent !important;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--ink) 62%, transparent);
+  background: linear-gradient(90deg, var(--ink) calc(var(--fill) * 108% - 8%), color-mix(in srgb, var(--violet) 75%, transparent) calc(var(--fill) * 108% - 4%), transparent calc(var(--fill) * 108%));
+  -webkit-background-clip: text; background-clip: text;
+}
+.wx-name.type-fill { padding: 0.04em 0.06em 0.16em 0; margin-bottom: -0.12em; }
+.hero-title .l3 > span.type-fill { display: inline-block; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+
+.hero-signal { position: absolute; top: 0; bottom: 0; width: 1px; z-index: 1; pointer-events: none; background: linear-gradient(transparent, var(--violet) 30%, var(--violet-soft) 52%, var(--violet) 70%, transparent); box-shadow: 0 0 26px 5px rgba(109, 32, 245, 0.42); }
+
+/* archive surfaces */
+.wx-stage.is-tilting { transform: perspective(1600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 700ms var(--ease-out); }
+.wx-stage.is-tilting .wx-phone { transition: translate 700ms var(--ease-out); }
+.wx-screen > .wx-blue { --cut: 0%; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; clip-path: inset(0 0 0 var(--cut)); pointer-events: none; }
+.wx-sweep { position: absolute; top: 0; bottom: 0; width: 2px; z-index: 3; pointer-events: none; background: var(--violet-soft); box-shadow: -10px 0 26px 6px rgba(109, 32, 245, 0.55), 2px 0 6px rgba(232, 120, 160, 0.6); animation: wx-sweep 800ms var(--ease-io) both; }
+@keyframes wx-sweep { from { left: 100%; } to { left: -2px; } }
+.wx-dialog.is-closing { animation: wx-close 320ms var(--ease-io) forwards; }
+.wx-dialog.is-closing::backdrop { opacity: 0; transition: opacity 320ms; }
+@keyframes wx-close { to { clip-path: inset(10% 6% 10% 6%); opacity: 0; translate: 0 18px; } }
+.wx-bar i { transition: background-color var(--d-ui); }
+.wx-project:hover .wx-bar i:first-child { background: var(--violet); }
+.wx-rail a { position: relative; }
+.wx-rail a[aria-current]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 1px; background: linear-gradient(90deg, var(--violet), transparent); animation: line-in 600ms var(--ease-out) both; transform-origin: left; }
+@keyframes line-in { from { transform: scaleX(0); } }
+
+/* service tools light up once, one after another */
+.tools li { transition: border-color var(--d-ui), color var(--d-ui), translate var(--d-ui) var(--ease-out); }
+.tools li:hover { border-color: var(--violet); translate: 0 -2px; }
+
+/* form: the line under the field you are in draws itself; a rejected field answers once */
+#enquiry-form .field { position: relative; }
+#enquiry-form .field::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--violet), var(--violet-soft)); transform: scaleX(0); transform-origin: left; transition: transform 500ms var(--ease-out); pointer-events: none; }
+#enquiry-form .field:focus-within::after { transform: scaleX(1); }
+#enquiry-form .field:has(.field-check)::after { display: none; }
+#enquiry-form [aria-invalid="true"] { animation: refuse 420ms var(--ease-io) 1; }
+@keyframes refuse { 25% { translate: -5px 0; } 55% { translate: 4px 0; } 80% { translate: -2px 0; } }
+
+/* back to top */
+[data-top] { transition: color var(--d-micro), translate var(--d-ui) var(--ease-out); }
+[data-top]:hover, [data-top]:focus-visible { translate: 0 -3px; color: var(--violet-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-sweep { display: none; }
+  .wx-dialog.is-closing, #enquiry-form [aria-invalid="true"], .wx-rail a[aria-current]::after { animation: none; }
+}

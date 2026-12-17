@@ -7,9 +7,13 @@
 
   /* ───── introduction + hero entrance ───── */
   /* each element arrives from its own direction, overlapping the one before it */
+  var entrance = null;
   function heroEntrance(delay, fromIntro) {
     if (!S7.motion) return;
-    var tl = gsap.timeline({ delay: delay || 0 });
+    // it runs once: a second set of from() tweens would record the hidden start state as the finish
+    if (entrance) { entrance.progress(1); return; }
+    var tl = entrance = gsap.timeline({ delay: delay || 0, paused: true });
+    signal(tl);
     tl.from('.hero', { '--amb': 0, duration: 1.8, ease: 'power2.out' }, 0)
       .from('.hero-grid i', { scaleY: 0, transformOrigin: 'top', duration: 1.5, ease: 'power2.inOut', stagger: 0.12 }, 0.05)
       .from('.hero-title .l1 > span', { yPercent: 108, rotationX: -38, letterSpacing: '0.04em', transformOrigin: '50% 100%', duration: 1.35, ease: 'expo.out', clearProps: 'letterSpacing' }, 0.3)
@@ -25,6 +29,43 @@
     emblem.enter = fromIntro ? 0.78 : 0;
     tl.to(emblem, { enter: 1, duration: 1.9, ease: 'expo.out' }, 0.12);
     if (!fromIntro) tl.from('.hero-emblem > img', { scale: 0.7, rotate: -14, duration: 1.7, ease: 'expo.out' }, 0.12);
+    if (!fromIntro) tl.timeScale(1.45); // without the intro in front of it, the buttons should not be kept waiting
+    whenCalm(function () { if (tl.progress() === 0) tl.restart(true); });
+  }
+
+  /* the 3D scene compiles while the page loads and can hold a frame for seconds; an animation
+     already running would jump to its end, so wait until frames are arriving steadily */
+  function whenCalm(run) {
+    var began = performance.now(), last = began, calm = 0;
+    requestAnimationFrame(function frame(now) {
+      calm = now - last < 150 ? calm + 1 : 0;
+      last = now;
+      if (calm >= 2 || now - began > 2500) run();
+      else requestAnimationFrame(frame);
+    });
+  }
+
+  /* the creative signal: a violet light crosses the frame, the first word is decoded,
+     the second warms from silver to violet, the third arrives as an outline and is filled and weighted */
+  function signal(tl) {
+    var line = document.createElement('i');
+    line.className = 'hero-signal';
+    line.setAttribute('aria-hidden', 'true');
+    $('.hero').appendChild(line);
+    tl.fromTo(line, { left: '-2%', opacity: 1 }, { left: '102%', duration: 1.5, ease: 'power2.inOut', onComplete: function () { line.remove(); } }, 0.1);
+    tl.add(function () { S7.decode($('.hero-title .l1 > span'), { duration: 0.75 }); }, 0.3);
+    $$('.hero-meta span').forEach(function (s, i) {
+      tl.add(function () { S7.decode(s, { duration: 0.7, order: 'centre' }); }, 1.05 + i * 0.12);
+    });
+    var em = $('.hero-title .l2 em'), last = $('.hero-title .l3 > span');
+    tl.from(em, { color: '#D5D7DF', duration: 1.1, ease: 'power1.inOut', clearProps: 'color' }, 0.95);
+    var weight = getComputedStyle(last).fontWeight;
+    last.style.setProperty('--ink', getComputedStyle(last).color);
+    last.classList.add('type-fill');
+    tl.fromTo(last, { '--fill': 0, fontWeight: 300 }, {
+      '--fill': 1, fontWeight: weight, duration: 1.2, ease: 'power2.inOut',
+      onComplete: function () { last.classList.remove('type-fill'); gsap.set(last, { clearProps: 'fontWeight' }); }
+    }, 0.95);
   }
 
   function introduction() {
@@ -291,6 +332,10 @@
       gsap.fromTo($('.web-shot', li), { clipPath: 'inset(14% 10% 14% 10%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'expo.out', clearProps: 'clipPath', scrollTrigger: at });
       gsap.fromTo($('.web-phone', li), { yPercent: 18 }, { yPercent: -6, ease: 'none', scrollTrigger: { trigger: li, start: 'top bottom', end: 'bottom top', scrub: true } });
       S7.drift($('.web-shot', li), $('.web-shot img', li), 8);
+      if (!S7.finePointer) ScrollTrigger.create({
+        trigger: li, start: 'top 30%', once: true,
+        onEnter: function () { li.classList.add('is-peek'); setTimeout(function () { li.classList.remove('is-peek'); }, 1900); }
+      });
     });
   }
 

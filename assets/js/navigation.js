@@ -6,19 +6,14 @@
 
   if (nav) {
     /* the bar takes its colours from whatever environment is currently under it */
-    var surfaces = $$('main > section, .site-foot'), stuck = $$('.sv-index, .pf-filter'), queued = false;
+    var surfaces = $$('main > section, .site-foot'), queued = false;
     var paint = function () {
       queued = false;
       nav.classList.toggle('is-scrolled', window.scrollY > 40);
-      var y = nav.offsetHeight / 2, light = false;
+      var box = nav.getBoundingClientRect(), y = box.top + box.height / 2, light = false; // what is behind the middle of the rail
       surfaces.forEach(function (s) {
         var r = s.getBoundingClientRect();
         if (r.height && r.top <= y && r.bottom > y) light = s.classList.contains('env-ivory') || s.classList.contains('env-frost');
-      });
-      // a dark index bar docked under the nav keeps the nav dark too, so they read as one unit
-      stuck.forEach(function (s) {
-        var r = s.getBoundingClientRect();
-        if (r.top <= 64 && r.bottom > 64) light = false;
       });
       document.body.setAttribute('data-nav', light ? 'light' : 'dark');
     };

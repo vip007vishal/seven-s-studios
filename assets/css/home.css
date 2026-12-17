@@ -567,7 +567,7 @@ html.intro-running .intro { animation: none; }
 .web-shot .web-alt { position: absolute; inset: 0; clip-path: inset(0 0 0 100%); transition: clip-path 800ms var(--ease-io); }
 .web-item a:focus-visible .web-alt { clip-path: inset(0); }
 @media (hover: hover) { .web-item a:hover .web-alt { clip-path: inset(0); } }
-@media (hover: none) { .web-shot .web-alt { display: none; } }
+@media (hover: none) { .web-item.is-peek .web-alt { clip-path: inset(0); } }
 .web-status { flex-basis: 100%; }
 .web-status::before { content: ""; display: inline-block; width: 2px; height: 0.9em; margin-right: 10px; vertical-align: -0.1em; background: var(--tone); }
 .web-item:nth-child(4) { grid-column: 2 / 12; }
