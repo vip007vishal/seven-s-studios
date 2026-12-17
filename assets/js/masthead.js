@@ -57,6 +57,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var line = window.innerHeight * 0.45, y = window.scrollY;
     end = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     var tops = chapters.map(function (c) { // a pinned chapter is measured by the space it holds open
+      // the corridor removes itself if WebGL fails, and the plain list of websites takes its place
+      if (!c.el.isConnected) c.el = $('#websites') || document.body;
       var box = c.el.parentNode.classList.contains('pin-spacer') ? c.el.parentNode : c.el;
       return box.getBoundingClientRect().top + y;
     });
