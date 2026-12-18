@@ -54,7 +54,16 @@
     /* the outline is the studio's own Illustrator artwork, kept as exact quadratic / cubic segments (see gen_emblem.mjs) */
     var shape = new THREE.Shape();
     var vx = function (x) { return (x - 500) / 230; }, vy = function (y) { return (500 - y) / 230; };
-    window.SEVEN_EMBLEM.segments.forEach(function (s) {
+    /* the two cut ends of the stroke are drawn in the artwork as ten-segment bows (about 5 units of wobble), which reads as a wavy edge on the front face.
+       Replace each run with one straight line between its true end points. */
+    var segs = window.SEVEN_EMBLEM.segments.slice();
+    var straighten = function (from, to, x, y) {
+      var e = segs[to];
+      if (e && e[0] === 'C' && Math.abs(e[5] - x) < 0.01 && Math.abs(e[6] - y) < 0.01) segs.splice(from, to - from + 1, ['L', x, y]);
+    };
+    straighten(167, 176, 187.428, 638.052);   // later run first so the indices of the earlier one stay valid
+    straighten(1, 10, 764.453, 303.828);
+    segs.forEach(function (s) {
       if (s[0] === 'M') shape.moveTo(vx(s[1]), vy(s[2]));
       else if (s[0] === 'L') shape.lineTo(vx(s[1]), vy(s[2]));
       else if (s[0] === 'Q') shape.quadraticCurveTo(vx(s[1]), vy(s[2]), vx(s[3]), vy(s[4]));
